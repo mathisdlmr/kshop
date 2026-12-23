@@ -6,7 +6,8 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "lint": "eslint . && prettier --check .",
+    "generate": "buf generate",
+    "lint": "eslint . && prettier --check . && buf lint",
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "./scripts/check-simplicity.test.sh && pnpm -r test"
@@ -15,6 +16,7 @@
     "@bufbuild/buf": "^1.76.0",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
+    "ts-proto": "^2.25.5",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0"
   }
