@@ -1,0 +1,8 @@
+# Run with `pnpm generate`. The output is committed (ADR 0001).
+version: v2
+clean: true
+plugins:
+  - local: protoc-gen-ts_proto
+    out: contracts/gen/ts
+    # The services load the .proto files at startup: only types and NestJS decorators are needed.
+    opt: [nestJs=true]

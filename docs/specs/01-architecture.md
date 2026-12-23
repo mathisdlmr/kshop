@@ -50,13 +50,15 @@ Un même message ne passe jamais par les deux brokers.
 
 ## Opérations gRPC
 
-Trois ou quatre opérations par service au maximum. Le fichier `contracts/proto/kshop/<service>/v1/<service>.proto` est écrit et relu avant le code. Les montants sont en centimes d'euro (`int64`, suffixe `_cents`).
+Trois ou quatre opérations par service au maximum. Le fichier `contracts/proto/kshop/<service>/v1/<service>.proto` est écrit et relu avant le code. Les montants sont en centimes d'euro (`int64`, suffixe `_cents`). `attributes` voyage en JSON dans une chaîne, `attributes_json` : c'est plus simple à lire et à déboguer que le type `Struct` de Protobuf, dans les trois langages.
+
+Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et `defaults: true`. Sans ces options, les objets reçus ne correspondent pas aux types générés.
 
 | Service | Opération | Entrée | Sortie |
 |---|---|---|---|
 | `catalog` | `GetProduct` | `id` | un produit, ou `NOT_FOUND` |
-| | `GetProducts` | liste d'`id` | les produits trouvés, sans erreur pour les absents |
-| | `ListProducts` | `category?`, `page`, `page_size` (100 au plus) | produits visibles, `total`, `categories` (toutes celles qui ont un produit visible) |
+| | `GetProducts` | liste d'`id` (100 au plus) | les produits trouvés, même masqués, sans erreur pour les absents |
+| | `ListProducts` | `category?`, `page`, `page_size` (100 au plus) | produits visibles, `total`, `categories` (toutes celles qui ont un produit visible, avec leur nombre de produits) |
 | | `UpsertProduct` | un produit sans `id`, identifié par `sku`. `sale_mode` est facultatif : `direct` à la création, inchangé à la mise à jour | le produit avec son `id` |
 | `order` | `CreateOrder` | `idempotency_key`, lignes (`product_id`, `quantity`), `payment_method` | la commande `PENDING` |
 | | `GetOrder` | `id` | la commande et ses lignes. `NOT_FOUND` si elle est à quelqu'un d'autre |

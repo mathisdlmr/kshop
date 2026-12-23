@@ -1,0 +1,19 @@
+{
+  "name": "@kshop/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./catalog": "./dist/kshop/catalog/v1/catalog.js",
+    "./proto/*": "./proto/*"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/microservices": "^12.7.6",
+    "rxjs": "^7.8.2"
+  }
+}

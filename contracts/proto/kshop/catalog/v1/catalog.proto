@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package kshop.catalog.v1;
+
+// Owns the products: names, prices, images and categories. Stock belongs to inventory.
+service CatalogService {
+  // Fails with NOT_FOUND if the product does not exist. Hidden products are returned.
+  rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+
+  // Returns the products that exist, hidden ones included, in no particular order.
+  // Unknown ids are not an error.
+  rpc GetProducts(GetProductsRequest) returns (GetProductsResponse);
+
+  // Lists visible products, sorted by category then sku.
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+
+  // Creates the product, or updates the one with the same sku.
+  rpc UpsertProduct(UpsertProductRequest) returns (UpsertProductResponse);
+}
+
+enum SaleMode {
+  // Only valid in UpsertProductRequest, never returned.
+  SALE_MODE_UNSPECIFIED = 0;
+  // Anyone can buy it.
+  SALE_MODE_DIRECT = 1;
+  // Visible, but only sold through an auction.
+  SALE_MODE_AUCTION = 2;
+  // Withdrawn: absent from lists, cannot be bought. Replaces deletion (ADR 0011).
+  SALE_MODE_HIDDEN = 3;
+}
+
+message Product {
+  string id = 1;
+  // Identifier in the source catalogue, unique.
+  string sku = 2;
+  string name = 3;
+  string description = 4;
+  int64 price_cents = 5;
+  // Path relative to the shop, such as /api/images/<sku>.webp.
+  string image_url = 6;
+  string category = 7;
+  SaleMode sale_mode = 8;
+  // Free-form JSON object. Only the importer and the theme know its keys.
+  string attributes_json = 9;
+}
+
+message GetProductRequest {
+  string id = 1;
+}
+
+message GetProductResponse {
+  Product product = 1;
+}
+
+message GetProductsRequest {
+  // 100 at most.
+  repeated string ids = 1;
+}
+
+message GetProductsResponse {
+  repeated Product products = 1;
+}
+
+message ListProductsRequest {
+  // Empty: all categories.
+  string category = 1;
+  // Starts at 1.
+  int32 page = 2;
+  // Between 1 and 100.
+  int32 page_size = 3;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+  // Number of products over all pages, for this category.
+  int32 total = 2;
+  // Every category with a visible product, whatever the requested one.
+  repeated Category categories = 3;
+}
+
+message Category {
+  string name = 1;
+  // Number of visible products.
+  int32 product_count = 2;
+}
+
+message UpsertProductRequest {
+  string sku = 1;
+  string name = 2;
+  string description = 3;
+  // Must be positive.
+  int64 price_cents = 4;
+  string image_url = 5;
+  string category = 6;
+  // Unspecified: DIRECT for a new product, unchanged for an existing one.
+  // A new import therefore never puts a hidden product back on sale.
+  SaleMode sale_mode = 7;
+  // Empty: no attributes.
+  string attributes_json = 8;
+}
+
+message UpsertProductResponse {
+  Product product = 1;
+}
