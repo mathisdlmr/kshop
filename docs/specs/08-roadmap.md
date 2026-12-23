@@ -27,7 +27,7 @@ Six jalons. Chacun introduit une grande notion et laisse une boutique qui foncti
 | [x] | 1.2 Contrat `catalog.proto`, génération TypeScript avec buf et ts-proto | `buf lint` passe, les types sont dans `contracts/gen` | 1.1 |
 | [x] | 1.3 Service `catalog` : schéma, quatre opérations, tests d'intégration | `grpcurl` crée un produit puis le relit. Un second envoi du même `sku` le met à jour | 1.2 |
 | [x] | 1.4 `gateway` : routes produits, conversion des erreurs gRPC, `packages/nest-kit` (logs) | `curl localhost:4001/api/products` renvoie du JSON, un identifiant inconnu renvoie 404 | 1.3 |
-| [ ] | 1.5 Importeur : TCGdex vers `UpsertProduct`, images vers Garage | 576 produits en base. Une seconde exécution n'en ajoute aucun | 1.3 |
+| [x] | 1.5 Importeur : TCGdex vers `UpsertProduct`, images vers Garage | 576 produits en base. Une seconde exécution n'en ajoute aucun | 1.3 |
 | [ ] | 1.6 Images servies par la gateway | Une carte s'affiche à `localhost:4001/api/images/me01-001.webp` | 1.4, 1.5 |
 | [ ] | 1.7 `web` : liste paginée, filtre par extension, page produit, badge de rareté, thème `pokemon`, d'après [09-interface](09-interface.md) | On parcourt les cartes sur `localhost:4000` | 1.4, 1.6 |
 | [ ] | 1.8 Dockerfiles et CI des images : construction, Trivy, GHCR | Trois images publiées depuis `main` | 1.7 |
