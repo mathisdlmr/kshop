@@ -23,6 +23,7 @@ services/inventory/                services/order/
   main.go       démarrage            src/main.ts              démarrage
   grpc.go       entrées gRPC         src/order.controller.ts  entrées gRPC
   consumer.go   entrées RabbitMQ     src/order.consumer.ts    entrées RabbitMQ
+                                     src/order.module.ts      assemblage NestJS
   service.go    logique              src/order.service.ts     logique
   store.go      SQL                  prisma/schema.prisma     tables
   migrations/   tables               Dockerfile
@@ -56,14 +57,16 @@ Les versions sont épinglées dans les fichiers du dépôt et suivies par Renova
 
 | Outil | Version | Outil | Version |
 |---|---|---|---|
-| Node.js | 22 (22.18 au minimum, exigé par Prisma 8) | RabbitMQ | 4.4 (4.3 au minimum) |
+| Node.js | 22 (22.18 au minimum) | RabbitMQ | 4.4 (4.3 au minimum) |
 | NestJS | 12.7 | Strimzi | 1.4 (Kafka 4.4) |
-| Prisma | 8.0 | Keycloak | 26.8 |
+| Prisma | 7.10 (voir ci-dessous) | Keycloak | 26.8 |
 | Next.js | 16.5 | Meilisearch | 1.60 |
 | Go | 1.27 | PostgreSQL | 18 |
 | pgx | 5.11 | buf | 1.76 |
 | amqplib | 2.4 | amqp091-go | 1.17 |
 | franz-go | 1.22 | goose | 3.30 |
+
+Prisma reste en 7.10. La version 8 remplace le client et les commandes de migration, et son guide de migration ne dit pas comment garder les contraintes `CHECK` écrites à la main. À revoir quand ce sera documenté.
 
 Plusieurs de ces versions majeures sont récentes. Avant d'utiliser une de leurs API, lire la documentation de la version installée plutôt que se fier à sa mémoire.
 
