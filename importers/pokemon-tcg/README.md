@@ -1,0 +1,85 @@
+# Importeur pokemon-tcg
+
+Un script lancé à la main. Il lit les cartes sur TCGdex, copie leurs images dans le bucket S3, puis les envoie à `catalog` en gRPC. On peut le relancer sans risque : le `sku` évite les doublons, une image déjà copiée n'est pas téléchargée de nouveau, et une carte masquée le reste.
+
+La correspondance entre une carte et un produit est dans la [spec 06](../../docs/specs/06-catalogue-et-themes.md#correspondance).
+
+## Lancer
+
+PostgreSQL, Garage et [catalog](../../services/catalog/README.md) doivent tourner. Depuis la racine :
+
+```sh
+P=@kshop/importer-pokemon-tcg
+pnpm --filter $P start               # me01, me02 et sv01 : 576 cartes, moins d'une minute
+pnpm --filter $P start base1 neo1    # seulement ces extensions
+pnpm --filter $P start --all         # toutes les cartes papier
+pnpm --filter $P test                # sans réseau
+```
+
+## Importer presque toutes les cartes
+
+Chiffres relevés le 2026-12-23 : 188 extensions papier en français, soit 20 233 cartes. Les 15 extensions du jeu mobile Pocket sont exclues.
+
+1. Prévoir 2 Go de disque. Les images occupent environ 1,4 Go.
+2. Démarrer l'infrastructure, puis `catalog` dans un premier terminal. Sur un poste neuf, suivre d'abord « Démarrer » dans le [README](../../README.md#démarrer) de la racine, pour le `.env` et les dépendances.
+
+   ```sh
+   docker compose up -d --wait
+   ./deploy/local/garage-init.sh
+   pnpm --filter @kshop/catalog migrate
+   pnpm --filter @kshop/catalog start
+   ```
+
+3. Lancer l'import dans un second terminal. Compter environ 25 minutes, d'après la vitesse des 576 premières cartes. Une ligne s'affiche par extension.
+
+   ```sh
+   pnpm --filter @kshop/importer-pokemon-tcg start --all 2>&1 | tee /tmp/import.log
+   ```
+
+4. Lire la fin du journal. Si des cartes ont échoué, une ligne à la fin donne les extensions à relancer : `import these sets again: sm3 xy2`. Il suffit de les passer en arguments :
+
+   ```sh
+   pnpm --filter @kshop/importer-pokemon-tcg start sm3 xy2
+   ```
+
+5. Vérifier le nombre de cartes par extension :
+
+   ```sh
+   docker compose exec postgres psql -U catalog -d catalog \
+     -c 'SELECT category, count(*) FROM products GROUP BY 1 ORDER BY 2 DESC'
+   ```
+
+En cas d'interruption, relancer la même commande : elle repart du début, mais va plus vite car les images sont déjà là.
+
+### Ce qui manquera
+
+- Les images d'environ 2 950 cartes, que TCGdex n'a pas en français. Elles reçoivent l'image par défaut. Cela touche 63 extensions entières, surtout des promos, des kits du dresseur et une partie de Diamant & Perle.
+- Trois extensions vides sur TCGdex : `wp`, `jumbo` et `rc`.
+- Un prix Cardmarket pour environ 4 % des cartes. Elles reçoivent un prix fixe selon leur rareté.
+
+### Choisir ses extensions
+
+Cette commande affiche l'identifiant, le nombre de cartes et le nom de chaque extension. Celles du jeu mobile y figurent aussi : leur identifiant commence par `A`, `B` ou `P-A`. Le nombre affiché est celui annoncé par l'éditeur : TCGdex a parfois moins de cartes.
+
+```sh
+curl -s https://api.tcgdex.net/v2/fr/sets | jq -r '.[] | "\(.id)\t\(.cardCount.total)\t\(.name)"'
+```
+
+### Revenir en arrière
+
+`catalog` ne supprime pas de produit. En local, le plus simple est de repartir de zéro. **Ces commandes effacent toute la base et toutes les images locales :**
+
+```sh
+docker compose down -v
+docker compose up -d --wait
+./deploy/local/garage-init.sh
+pnpm --filter @kshop/catalog migrate
+```
+
+## Variables
+
+| Variable | Rôle |
+|---|---|
+| `CATALOG_GRPC_URL` | adresse gRPC de `catalog` |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | bucket des images |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | clé avec droit d'écriture |
