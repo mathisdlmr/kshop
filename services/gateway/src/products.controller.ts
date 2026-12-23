@@ -4,21 +4,29 @@ import {
   type Product,
   SaleMode,
 } from '@kshop/contracts/catalog';
-import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  DefaultValuePipe,
+  Get,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Query,
+} from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 
 @Controller('api/products')
 export class ProductsController {
   constructor(@Inject(CATALOG_SERVICE_NAME) private readonly catalog: CatalogServiceClient) {}
 
-  // Catalog checks the values: a page that is not a number arrives as 0, which it refuses.
+  // Only the type is checked here. Catalog refuses the values out of range.
   @Get()
   async list(
     @Query('category') category = '',
-    @Query('page') page = '1',
-    @Query('pageSize') pageSize = '24',
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('pageSize', new DefaultValuePipe(24), ParseIntPipe) pageSize: number,
   ) {
-    const request = { category, page: Number(page), pageSize: Number(pageSize) };
+    const request = { category, page, pageSize };
     const result = await firstValueFrom(this.catalog.listProducts(request));
     return { ...result, products: result.products.map(toJson) };
   }

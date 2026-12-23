@@ -11,7 +11,7 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 
 Une erreur a toujours la forme `{ "error": { "code", "message" } }`. La correspondance entre codes gRPC et HTTP est dans la [spec 01](../../docs/specs/01-architecture.md#routes-rest-de-la-gateway). Le détail d'une erreur 500 ou 503 reste dans les logs.
 
-La gateway ne valide pas les paramètres : `catalog` le fait et répond `INVALID_ARGUMENT`, qui devient un 400. Un appel gRPC échoue au bout de 2 secondes.
+La gateway vérifie seulement que `page` et `pageSize` sont des entiers. `catalog` refuse les valeurs hors limites avec `INVALID_ARGUMENT`, qui devient un 400. Un appel gRPC échoue au bout de 2 secondes.
 
 ## Fichiers
 
