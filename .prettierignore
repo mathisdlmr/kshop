@@ -1,0 +1,6 @@
+.claude/
+contracts/gen/
+deploy/chart/
+docs/
+pnpm-lock.yaml
+*.md

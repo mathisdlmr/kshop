@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - services/*
+  - packages/*
+  - importers/*
+
+# Dependency install scripts, decided one by one. buf's only speeds up its launcher.
+allowBuilds:
+  '@bufbuild/buf': false
