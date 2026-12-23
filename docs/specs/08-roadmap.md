@@ -99,7 +99,7 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 - KEDA sur la taille des files et le retard Kafka.
 - Debezium à la place du relais, avec un ADR qui compare les deux.
 - Tests de charge k6.
-- Second thème et second importeur, sans modifier un service.
+- Second thème et second importeur, sans modifier un service. Sortir de `web` les mots « carte » et « extension ».
 - Bilan final.
 
 ## Bilan
