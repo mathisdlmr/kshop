@@ -54,6 +54,7 @@ Si une spec est fausse ou incomplète, la corriger dans la même PR et le dire. 
 - Langues : code, commentaires, commits et branches en anglais ; `docs/` et README en français, relus avec le skill `humanizer` ; échanges en français, avec le skill `i-have-adhd`.
 - Commits : conventional commits `type(scope): description`. Scopes : le nom du service (`catalog`, `order`, ...), `web`, `importer`, `theme`, `packages`, `chart`, `contracts`, `docs`, `ci`. Pas de scope pour l'outillage de la racine. Un commit par sujet, une PR par tâche de la roadmap.
 - **Pas de trailer `Co-Authored-By: Claude`** dans les commits.
+- Les PRs ouvertes ne comportent jamais de description.
 - **Ne jamais pousser ni fusionner sans accord explicite.** `main` est protégée : PR et CI verte obligatoires.
 - Le dépôt est public : aucune information interne du homelab (IP, nom de nœud, tailnet, chemin Infisical réel). Elles vont dans `CLAUDE.local.md` (gitignoré). Aucune image de carte officielle non plus.
 - Une décision d'architecture nouvelle ou modifiée donne un nouvel ADR dans `docs/adr/`.
