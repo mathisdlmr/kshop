@@ -1,5 +1,5 @@
 import { status } from '@grpc/grpc-js';
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { Prisma, PrismaClient } from './generated/prisma/client.js';
 
@@ -21,7 +21,7 @@ const MAX_ITEMS = 100;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 @Injectable()
-export class CatalogService implements OnModuleDestroy {
+export class CatalogService implements OnApplicationShutdown {
   constructor(private readonly prisma: PrismaClient) {}
 
   async getProduct(id: string) {
@@ -81,7 +81,8 @@ export class CatalogService implements OnModuleDestroy {
     await this.prisma.$queryRaw`SELECT 1`;
   }
 
-  onModuleDestroy() {
+  // Runs after the gRPC server has closed: the last calls still need the database.
+  onApplicationShutdown() {
     return this.prisma.$disconnect();
   }
 }
