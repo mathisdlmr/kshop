@@ -7,7 +7,8 @@ service CatalogService {
   // Fails with NOT_FOUND if the product does not exist. Hidden products are returned.
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);
 
-  // Returns the products that exist, in no particular order. Unknown ids are not an error.
+  // Returns the products that exist, hidden ones included, in no particular order.
+  // Unknown ids are not an error.
   rpc GetProducts(GetProductsRequest) returns (GetProductsResponse);
 
   // Lists visible products, sorted by category then sku.
@@ -74,7 +75,13 @@ message ListProductsResponse {
   // Number of products over all pages, for this category.
   int32 total = 2;
   // Every category with a visible product, whatever the requested one.
-  repeated string categories = 3;
+  repeated Category categories = 3;
+}
+
+message Category {
+  string name = 1;
+  // Number of visible products.
+  int32 product_count = 2;
 }
 
 message UpsertProductRequest {

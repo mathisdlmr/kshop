@@ -6,7 +6,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "generate": "buf generate",
+    "generate": "buf generate && pnpm --filter @kshop/contracts build",
     "lint": "eslint . && prettier --check . && buf lint",
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",

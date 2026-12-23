@@ -70,7 +70,13 @@ export interface ListProductsResponse {
   /** Number of products over all pages, for this category. */
   total: number;
   /** Every category with a visible product, whatever the requested one. */
-  categories: string[];
+  categories: Category[];
+}
+
+export interface Category {
+  name: string;
+  /** Number of visible products. */
+  productCount: number;
 }
 
 export interface UpsertProductRequest {
@@ -103,7 +109,10 @@ export interface CatalogServiceClient {
 
   getProduct(request: GetProductRequest): Observable<GetProductResponse>;
 
-  /** Returns the products that exist, in no particular order. Unknown ids are not an error. */
+  /**
+   * Returns the products that exist, hidden ones included, in no particular order.
+   * Unknown ids are not an error.
+   */
 
   getProducts(request: GetProductsRequest): Observable<GetProductsResponse>;
 
@@ -125,7 +134,10 @@ export interface CatalogServiceController {
     request: GetProductRequest,
   ): Promise<GetProductResponse> | Observable<GetProductResponse> | GetProductResponse;
 
-  /** Returns the products that exist, in no particular order. Unknown ids are not an error. */
+  /**
+   * Returns the products that exist, hidden ones included, in no particular order.
+   * Unknown ids are not an error.
+   */
 
   getProducts(
     request: GetProductsRequest,

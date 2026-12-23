@@ -5,5 +5,4 @@ plugins:
   - local: protoc-gen-ts_proto
     out: contracts/gen/ts
     # The services load the .proto files at startup: only types and NestJS decorators are needed.
-    # forceLong=number: amounts in cents stay far below 2^53.
-    opt: [nestJs=true, forceLong=number, importSuffix=.js]
+    opt: [nestJs=true]

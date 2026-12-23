@@ -23,7 +23,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - name: Generated code matches the contracts
-        run: pnpm generate && git add -N contracts/gen && git diff --exit-code contracts/gen
+        run: pnpm generate && git add -N contracts/gen && git diff --exit-code HEAD -- contracts/gen
       - run: pnpm typecheck
       - run: pnpm test
       - run: ./scripts/check-simplicity.sh
