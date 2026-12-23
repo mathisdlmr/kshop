@@ -122,6 +122,7 @@ test('an unknown product is NOT_FOUND', async () => {
 test.each<[string, () => Promise<unknown>]>([
   ['malformed id', () => firstValueFrom(catalog.getProduct({ id: 'x' }))],
   ['101 ids', () => firstValueFrom(catalog.getProducts({ ids: Array(101).fill(UNKNOWN_ID) }))],
+  ['category with a null byte', () => list('\0')],
   ['page 0', () => list('', 0)],
   ['page of 0 products', () => list('', 1, 0)],
   ['page of 101 products', () => list('', 1, 101)],
