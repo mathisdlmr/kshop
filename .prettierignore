@@ -1,6 +1,7 @@
 .claude/
 contracts/gen/
 deploy/chart/
+services/*/src/generated/
 docs/
 pnpm-lock.yaml
 *.md

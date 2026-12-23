@@ -1,0 +1,28 @@
+// Reference: docs/specs/04-donnees.md. The CHECK constraints are in the SQL of the migrations,
+// Prisma cannot express them.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Product {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  sku         String   @unique
+  name        String
+  description String   @default("")
+  priceCents  BigInt   @map("price_cents")
+  imageUrl    String   @map("image_url")
+  category    String
+  saleMode    String   @map("sale_mode")
+  attributes  Json     @default("{}")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([category], map: "products_category")
+  @@map("products")
+}

@@ -4,6 +4,7 @@ CLAUDE-FILE-FROM-HOMELAB-REPO.md
 .claude/settings.local.json
 node_modules/
 dist/
+services/*/src/generated/
 .next/
 coverage/
 __pycache__/

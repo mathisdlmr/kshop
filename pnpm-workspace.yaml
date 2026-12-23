@@ -5,6 +5,12 @@ packages:
   - packages/*
   - importers/*
 
-# Dependency install scripts, decided one by one. buf's only speeds up its launcher.
+# Dependency install scripts, decided one by one. All of these are optional: buf's speeds up its
+# launcher, Prisma fetches its engines on first use, the others are native speed-ups or notices.
 allowBuilds:
   '@bufbuild/buf': false
+  '@prisma/engines': false
+  cpu-features: false
+  prisma: false
+  protobufjs: false
+  ssh2: false
