@@ -1,0 +1,180 @@
+{
+  "name": "kshop",
+  "title": "La carte qui manque à votre série est ici",
+  "tagline": "Choisissez une extension, repérez les trous, complétez à l’unité.",
+  "colors": {
+    "primary": "#4A1FD1",
+    "accent": "#FFD52E",
+    "ink": "#170A3D",
+    "muted": "#51457A",
+    "soft": "#EFEAFF",
+    "line": "#D9D0F7"
+  },
+  "badge": {
+    "key": "rarity",
+    "values": {
+      "Commune": {
+        "shape": "circle",
+        "tone": "neutral"
+      },
+      "Peu Commune": {
+        "shape": "circle",
+        "tone": "neutral"
+      },
+      "Promo": {
+        "shape": "circle",
+        "tone": "neutral"
+      },
+      "Sans Rareté": {
+        "shape": "circle",
+        "tone": "neutral"
+      },
+      "Rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Rare Holo": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Holo Rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Double rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Ultra Rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Illustration rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Holo Rare V": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Holo Rare VMAX": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Holo Rare VSTAR": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Radieux Rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Rare Holo LV.X": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Rare Prime": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Rare Noir Blanc": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Shiny rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Shiny rare V": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Dresseur Full Art": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "HIGH-TECH rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Futuristic Rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Mega Attack Rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Magnifique": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Collection Classique": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "LÉGENDE": {
+        "shape": "star",
+        "tone": "accent"
+      },
+      "Illustration spéciale rare": {
+        "shape": "star",
+        "tone": "accent"
+      },
+      "Hyper rare": {
+        "shape": "star",
+        "tone": "accent"
+      },
+      "Méga Hyper Rare": {
+        "shape": "star",
+        "tone": "accent"
+      },
+      "Magnifique rare": {
+        "shape": "star",
+        "tone": "accent"
+      },
+      "Chromatique ultra rare": {
+        "shape": "star",
+        "tone": "accent"
+      },
+      "Shiny rare VMAX": {
+        "shape": "star",
+        "tone": "accent"
+      },
+      "RGB Rare": {
+        "shape": "star",
+        "tone": "accent"
+      },
+      "Pikachu Rare": {
+        "shape": "star",
+        "tone": "accent"
+      }
+    }
+  },
+  "details": [
+    {
+      "key": "number",
+      "label": "Numéro"
+    },
+    {
+      "key": "card_type",
+      "label": "Catégorie"
+    },
+    {
+      "key": "types",
+      "label": "Type"
+    },
+    {
+      "key": "hp",
+      "label": "PV"
+    },
+    {
+      "key": "generation",
+      "label": "Génération"
+    },
+    {
+      "key": "illustrator",
+      "label": "Illustration"
+    }
+  ]
+}
