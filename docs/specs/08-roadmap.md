@@ -29,7 +29,7 @@ Six jalons. Chacun introduit une grande notion et laisse une boutique qui foncti
 | [ ] | 1.4 `gateway` : routes produits, conversion des erreurs gRPC, `packages/nest-kit` (logs) | `curl localhost:4001/api/products` renvoie du JSON, un identifiant inconnu renvoie 404 | 1.3 |
 | [ ] | 1.5 Importeur : TCGdex vers `UpsertProduct`, images vers Garage | 576 produits en base. Une seconde exécution n'en ajoute aucun | 1.3 |
 | [ ] | 1.6 Images servies par la gateway | Une carte s'affiche à `localhost:4001/api/images/me01-001.webp` | 1.4, 1.5 |
-| [ ] | 1.7 `web` : liste paginée, filtre par extension, page produit, thème `pokemon` | On parcourt les cartes sur `localhost:4000` | 1.4, 1.6 |
+| [ ] | 1.7 `web` : liste paginée, filtre par extension, page produit, badge de rareté, thème `pokemon`, d'après [09-interface](09-interface.md) | On parcourt les cartes sur `localhost:4000` | 1.4, 1.6 |
 | [ ] | 1.8 Dockerfiles et CI des images : construction, Trivy, GHCR | Trois images publiées depuis `main` | 1.7 |
 | [ ] | 1.9 Chart Helm : services, base CloudNativePG et ses sauvegardes, CronJob d'import, NetworkPolicies, Ingress | `helm template` passe kubeconform | 1.8 |
 | [ ] | 1.10 PR dans `k3s-project`, fusionnée à la main, après avoir vérifié que Cloudflare Access protège l'adresse | Critère de fin du jalon | 1.9 |
@@ -51,7 +51,7 @@ En parallèle : 1.4 et 1.5 après 1.3.
 | [ ] | 2.6 `payment` : trois comportements, `GetPayment` | Un `payment.charge` publié à la main produit une réponse dans l'outbox | 2.2 |
 | [ ] | 2.7 `order`, partie gRPC : prix, idempotence, outbox | `grpcurl` crée une commande `PENDING`. La même clé renvoie la même commande. `prisma migrate dev` ne supprime pas l'index partiel de l'outbox | 2.1 |
 | [ ] | 2.8 RabbitMQ dans `packages/nest-kit`, saga dans `order` | Avec tous les services lancés, la commande passe à `CONFIRMED` | 2.4, 2.5, 2.6, 2.7 |
-| [ ] | 2.9 `gateway` et `web` : `POST /api/checkout`, page de commande avec statut, choix du paiement de test, stock affiché et modifiable | Achat complet dans le navigateur | 2.8 |
+| [ ] | 2.9 `gateway` et `web` : `POST /api/checkout`, page des commandes avec statut, quantité et choix du paiement de test sur la fiche, stock affiché et modifiable | Achat complet dans le navigateur | 2.8 |
 
 En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 
@@ -75,7 +75,7 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 
 - Keycloak en local avec import de realm, puis sur le cluster. ADR : où vit le jeton côté navigateur.
 - Vérification du jeton dans la gateway, rôle `admin`, fin de l'utilisateur de démonstration.
-- `cart` sur Redis, tunnel d'achat, appel à `ClearCart`.
+- `cart` sur Redis, page panier, « Ajouter » puis « − X + » sur la grille, appel à `ClearCart`.
 - `notification` et `notification.send`. SMTP réglé par variables : Mailpit par défaut, Resend possible sans changer le code.
 - Rejoue du scénario complet avec un vrai compte.
 
@@ -84,7 +84,7 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 - Kafka en local puis Strimzi, topics déclarés en `KafkaTopic`.
 - Outbox dans `catalog`, colonnes `topic` et `key`, publication Kafka dans le relais.
 - Relancer l'importeur : les produits créés avant M4 n'ont jamais été publiés.
-- `search`, `collection`, `analytics` et leurs pages. Les commandes antérieures à M4 n'apparaissent pas dans la collection, ce qui est accepté.
+- `search`, `collection`, `analytics` et leurs pages : recherche, tri et filtres, cartes possédées, cartes proches. Les commandes antérieures à M4 n'apparaissent pas dans la collection, ce qui est accepté.
 - Exercice de relecture : supprimer l'index, remettre le groupe à zéro, comparer.
 
 ## M5 : enchères

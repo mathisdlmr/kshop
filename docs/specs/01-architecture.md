@@ -115,9 +115,9 @@ contracts/proto/     contrats gRPC
 contracts/gen/       code généré (TypeScript, Go, Python), commité
 contracts/events/    un exemple JSON par message
 importers/           pokemon-tcg, puis un second thème
-themes/              nom, couleurs, filtres
+themes/              nom, couleurs, filtres, badges
 packages/            nest-kit et go-kit, petites bibliothèques partagées
 deploy/              chart Helm et fichiers de configuration de l'infrastructure
 tests/e2e/           scénario complet de commande
-docs/                specs, ADR, bilan
+docs/                specs, ADR, maquette, bilan
 ```

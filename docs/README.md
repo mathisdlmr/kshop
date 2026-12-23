@@ -17,6 +17,7 @@ Les specs font foi. Si le code et une spec se contredisent, on le signale et on 
 | [06-catalogue-et-themes](specs/06-catalogue-et-themes.md) | l'importeur, les images, les thèmes |
 | [07-deploiement](specs/07-deploiement.md) | le cluster, la CI, l'observabilité, la mémoire |
 | [08-roadmap](specs/08-roadmap.md) | les jalons et les tâches |
+| [09-interface](specs/09-interface.md) | une page de `web`, à partir de la maquette [rayons.html](design/rayons.html) |
 
 ## Décisions (ADR)
 
