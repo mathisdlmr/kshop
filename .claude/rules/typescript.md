@@ -14,4 +14,5 @@ paths:
 - Pour un changement de statut : `updateMany` avec le statut attendu dans le `where`, puis vérifier `count`.
 - `strict`, pas de `any`. Types gRPC importés de `contracts/gen`.
 - Pas d'interface à une seule implémentation, pas de classe de base, pas d'option de configuration sans utilisation.
-- `web` n'appelle que `/api/*` et ne connaît aucune clé d'`attributes` en dur : elles viennent du thème.
+- `web` n'appelle que `/api/*` et ne connaît aucune clé d'`attributes` en dur : elles viennent du thème, badge compris.
+- Pages, badges, quantités et statuts de `web` : `docs/specs/09-interface.md`.

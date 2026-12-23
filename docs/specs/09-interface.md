@@ -1,0 +1,94 @@
+# Interface de la boutique
+
+`web` suit la maquette [rayons.html](../design/rayons.html). Elle s'ouvre dans un navigateur, sans serveur, et ses cartes sont fictives. La maquette fixe l'apparence, les autres specs fixent le comportement. Son script imite la gateway et n'est pas à recopier dans `apps/web`.
+
+## Pages
+
+| Page | Contenu |
+|---|---|
+| Boutique | bannière, extensions, filtres à gauche, grille de cartes |
+| Fiche | carte en grand, caractéristiques, encart d'achat, quatre cartes proches |
+| Panier | lignes modifiables, récapitulatif, choix du paiement de test |
+| Commandes | une commande par bloc, avec ses trois étapes |
+
+L'en-tête reste visible sur toutes les pages : recherche, commandes, panier. Sur téléphone, les filtres se replient et la grille passe à deux colonnes.
+
+## Ce qui arrive à chaque jalon
+
+Un élément dont le service n'existe pas encore est absent de la page. On n'affiche ni bouton grisé ni donnée factice.
+
+| Jalon | Éléments |
+|---|---|
+| M1 | grille paginée, filtre par extension, fiche, badge de rareté |
+| M2 | stock, quantité et choix du paiement sur la fiche, page des commandes |
+| M3 | connexion, panier et son compteur, « Ajouter » sur la grille, « Remettre dans le panier » |
+| M4 | recherche, tri, filtres du thème, « En stock », cartes possédées et progression par extension, cartes proches |
+| M5 | pages d'enchères, à dessiner au début du jalon |
+
+La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille.
+
+## Badges
+
+Un badge associe toujours une forme, une couleur et un mot : la couleur seule ne suffit pas à une personne daltonienne.
+
+`web` ne connaît pas la rareté. Le thème indique quel attribut devient un badge et comment afficher chaque valeur (voir [06-catalogue-et-themes](06-catalogue-et-themes.md#thèmes)). Dans la maquette :
+
+| Valeur | Forme | Ton |
+|---|---|---|
+| Commune | rond | neutre |
+| Rare | losange | principal |
+| Légendaire | étoile | accent |
+
+Les raretés de TCGdex sont plus nombreuses. La tâche 1.7 relève celles des 576 cartes importées et les répartit entre ces trois badges. Une valeur absente du thème s'affiche avec le badge neutre.
+
+## Quantité
+
+- À zéro, le bouton affiche « Ajouter ». Dès le premier exemplaire, il devient « − X + ». Revenir à zéro retire la carte du panier.
+- « + » se désactive quand la quantité atteint le stock disponible, ou 99, le maximum accepté par `CreateOrder`.
+- Une carte épuisée affiche « Épuisée » à la place du bouton.
+- Le contrôle est le même sur la grille, la fiche et le panier. Seul le panier a une corbeille.
+
+Le stock affiché peut avoir changé au moment de commander. `inventory` a le dernier mot, et une commande refusée pour cette raison s'affiche comme annulée.
+
+## Suivi d'une commande
+
+La page interroge `GET /api/orders` toutes les deux secondes tant qu'une commande est `PENDING` ou `RESERVED`.
+
+| Statut | Badge | Commande reçue | Cartes réservées | Paiement |
+|---|---|---|---|---|
+| `PENDING` | En cours | fait | en cours | à venir |
+| `RESERVED` | En cours | fait | fait | en cours |
+| `CONFIRMED` | Confirmée | fait | fait | fait |
+| `CANCELLED` (`payment_declined`) | Annulée | fait | fait | refusé |
+| `CANCELLED` (`out_of_stock`) | Annulée | fait | stock insuffisant | à venir |
+
+Le dernier cas n'est pas dans la maquette. Le compteur de l'en-tête donne le nombre de commandes en cours.
+
+## Couleurs et police
+
+Les couleurs viennent de `theme.json`, qui les expose en variables CSS. Aucun composant n'écrit une couleur du thème en dur.
+
+| Rôle | Valeur | Usage |
+|---|---|---|
+| `primary` | `#4A1FD1` | en-tête, bouton « Ajouter », badge principal |
+| `primaryDark` | `#3713A8` | survol |
+| `accent` | `#FFD52E` | panier, « Commander », badge accent |
+| `ink` | `#170A3D` | texte, pied de page |
+| `muted` | `#51457A` | texte secondaire |
+| `soft` | `#EFEAFF` | fond des cartes et des encarts |
+| `line` | `#D9D0F7` | séparateurs |
+
+Le vert, l'ambre et le rouge des statuts ne changent pas d'un thème à l'autre et restent dans `web`.
+
+La police est Rethink Sans. `web` la sert lui-même avec `next/font`, pour que le navigateur n'appelle pas Google.
+
+## Icônes
+
+Les icônes sont des SVG écrits dans `web`, au trait, sur une grille de 24. Il y en a une douzaine, donc pas de bibliothèque. Une icône sans texte visible porte un `aria-label`.
+
+## Accessibilité
+
+- Tout se fait au clavier, avec un contour de focus visible.
+- Après un clic sur « − » ou « + », le focus reste sur le contrôle.
+- Un changement de panier ou de statut est annoncé dans une zone `role="status"`.
+- Les animations s'arrêtent avec `prefers-reduced-motion`.
