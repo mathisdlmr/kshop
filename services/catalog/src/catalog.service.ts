@@ -65,7 +65,8 @@ export class CatalogService implements OnModuleDestroy {
     for (const key of ['sku', 'name', 'imageUrl', 'category'] as const) {
       if (!input[key]) throw invalid(`product "${sku}": ${key} is required`);
     }
-    if (input.priceCents <= 0) throw invalid(`product "${sku}": price_cents must be positive`);
+    if (!Number.isSafeInteger(input.priceCents) || input.priceCents <= 0)
+      throw invalid(`product "${sku}": price_cents must be positive and below 2^53`);
 
     const data = { ...fields, attributes: parseAttributes(sku, attributesJson) };
     return this.prisma.product.upsert({
@@ -91,7 +92,7 @@ function refuse(code: status, message: string) {
   return new RpcException({ code, message });
 }
 
-function invalid(message: string) {
+export function invalid(message: string) {
   return refuse(status.INVALID_ARGUMENT, message);
 }
 

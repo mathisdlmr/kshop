@@ -9,7 +9,7 @@ import {
   UpsertProductRequest,
 } from '@kshop/contracts/catalog';
 import { Controller } from '@nestjs/common';
-import { CatalogService, SaleMode } from './catalog.service.js';
+import { CatalogService, invalid, SaleMode } from './catalog.service.js';
 import type { Product } from './generated/prisma/client.js';
 
 @Controller()
@@ -35,6 +35,9 @@ export class CatalogController implements CatalogServiceController {
   }
 
   async upsertProduct({ saleMode, ...fields }: UpsertProductRequest) {
+    if (saleMode !== SaleModeMessage.SALE_MODE_UNSPECIFIED && !SALE_MODES[saleMode]) {
+      throw invalid(`product "${fields.sku}": unknown sale_mode ${saleMode}`);
+    }
     const input = { ...fields, saleMode: SALE_MODES[saleMode] };
     return { product: toMessage(await this.catalog.upsertProduct(input)) };
   }

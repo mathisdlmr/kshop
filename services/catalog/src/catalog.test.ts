@@ -13,6 +13,7 @@ import { PrismaClient } from './generated/prisma/client.js';
 
 // The whole service, called over gRPC, with a real PostgreSQL.
 const URL = '127.0.0.1:50951';
+const UNKNOWN_ID = '00000000-0000-7000-8000-000000000000';
 let postgres: StartedPostgreSqlContainer;
 let app: INestMicroservice;
 let client: ClientGrpcProxy;
@@ -75,12 +76,17 @@ test('a new import does not put a hidden product back on sale', async () => {
   expect((await upsert()).saleMode).toBe(SaleMode.SALE_MODE_HIDDEN);
 });
 
+test('an existing product can change its sale mode', async () => {
+  await upsert();
+  for (const saleMode of [SaleMode.SALE_MODE_AUCTION, SaleMode.SALE_MODE_HIDDEN]) {
+    expect((await upsert({ saleMode })).saleMode).toBe(saleMode);
+  }
+});
+
 test('hidden products are absent from lists but can be read by id', async () => {
   const hidden = await upsert({ saleMode: SaleMode.SALE_MODE_HIDDEN });
   expect(await list()).toEqual({ products: [], total: 0, categories: [] });
-  const found = await firstValueFrom(
-    catalog.getProducts({ ids: [hidden.id, '00000000-0000-7000-8000-000000000000'] }),
-  );
+  const found = await firstValueFrom(catalog.getProducts({ ids: [hidden.id, UNKNOWN_ID] }));
   expect(found.products).toEqual([hidden]);
 });
 
@@ -104,18 +110,23 @@ test('lists by page and category, with every category', async () => {
 });
 
 test('an unknown product is NOT_FOUND', async () => {
-  const id = '00000000-0000-7000-8000-000000000000';
-  await expect(firstValueFrom(catalog.getProduct({ id }))).rejects.toMatchObject({
+  await expect(firstValueFrom(catalog.getProduct({ id: UNKNOWN_ID }))).rejects.toMatchObject({
     code: status.NOT_FOUND,
   });
 });
 
 test.each<[string, () => Promise<unknown>]>([
   ['malformed id', () => firstValueFrom(catalog.getProduct({ id: 'x' }))],
-  ['101 ids', () => firstValueFrom(catalog.getProducts({ ids: Array(101).fill('x') }))],
+  ['101 ids', () => firstValueFrom(catalog.getProducts({ ids: Array(101).fill(UNKNOWN_ID) }))],
   ['page 0', () => list('', 0)],
+  ['page of 0 products', () => list('', 1, 0)],
   ['page of 101 products', () => list('', 1, 101)],
   ['missing sku', () => upsert({ sku: '' })],
+  ['missing name', () => upsert({ name: '' })],
+  ['missing image', () => upsert({ imageUrl: '' })],
+  ['missing category', () => upsert({ category: '' })],
+  ['unknown sale mode', () => upsert({ saleMode: 7 as SaleMode })],
+  ['price above 2^53', () => upsert({ priceCents: 2 ** 60 })],
   ['free product', () => upsert({ priceCents: 0 })],
   ['broken attributes', () => upsert({ attributesJson: '{' })],
   ['attributes that are not an object', () => upsert({ attributesJson: '[1]' })],

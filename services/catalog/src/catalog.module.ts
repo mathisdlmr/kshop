@@ -35,6 +35,8 @@ export function grpcOptions(url: string): GrpcOptions {
       ),
       // Needed to match the generated types, see docs/specs/01-architecture.md.
       loader: { longs: Number, defaults: true },
+      // On shutdown, let the current calls finish. The default cancels them.
+      gracefulShutdown: true,
     },
   };
 }
