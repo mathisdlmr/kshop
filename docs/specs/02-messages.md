@@ -1,0 +1,128 @@
+# Messages : RabbitMQ, Kafka, outbox
+
+Les comportements de RabbitMQ marqués « mesuré » ont été vérifiés le 2026-12-23 sur `rabbitmq:4.4-management` (4.4.2). Le détail est dans l'[ADR 0005](../adr/0005-reprises-et-dlq.md).
+
+## Enveloppe commune
+
+Les messages RabbitMQ et Kafka sont en JSON. Protobuf est réservé à gRPC.
+
+```json
+{
+  "id": "0193f0a2-7c1e-7b52-9d0e-2f6f1f0c9a11",
+  "type": "inventory.reserve",
+  "version": 1,
+  "occurred_at": "2026-12-22T10:00:00Z",
+  "data": {}
+}
+```
+
+- `id` est l'identifiant de la ligne outbox. Il ne change pas si le message est republié.
+- Un nouveau champ facultatif garde la même `version`. Un champ retiré ou dont le sens change l'augmente.
+- Un consommateur ignore les champs qu'il ne connaît pas.
+- L'en-tête `traceparent` accompagne le message (en-tête AMQP ou Kafka), hors de l'enveloppe.
+- `contracts/events/<type>.json` contient un exemple de chaque message. Les tests des producteurs et des consommateurs lisent ce fichier.
+
+## Messages RabbitMQ
+
+Un exchange `direct`, durable, nommé `kshop`. La clé de routage est le `type` du message.
+
+| Type | De | Vers | `data` | Jalon |
+|---|---|---|---|---|
+| `inventory.reserve` | order | inventory | `order_id`, `lines[]` (`product_id`, `quantity`) | M2 |
+| `inventory.confirm` | order | inventory | `order_id` | M2 |
+| `inventory.release` | order | inventory | `order_id` | M2 |
+| `inventory.reserved` | inventory | order | `order_id` | M2 |
+| `inventory.rejected` | inventory | order | `order_id`, `reason` | M2 |
+| `payment.charge` | order | payment | `order_id`, `amount_cents`, `payment_method` | M2 |
+| `payment.succeeded` | payment | order | `order_id`, `payment_id` | M2 |
+| `payment.failed` | payment | order | `order_id`, `payment_id`, `reason` | M2 |
+| `notification.send` | order, auction | notification | `to`, `template`, `params` | M3 |
+| `order.create` | auction | order | `auction_id`, `user_id`, `user_email`, `product_id`, `price_cents` | M5 |
+
+### Files
+
+Chaque service consommateur a une seule file, qui porte son nom, et une DLQ : `inventory` et `inventory.dlq`, `order` et `order.dlq`, etc. Seul le consommateur déclare sa file, sa DLQ et ses liaisons, au démarrage.
+
+| Argument de la file | Valeur | Effet |
+|---|---|---|
+| `x-queue-type` | `quorum` | file durable |
+| `x-delivery-limit` | `5` | DLQ après 5 relivraisons (mesuré : 6 livraisons en tout) |
+| `x-dead-letter-exchange` | `""` | exchange par défaut |
+| `x-dead-letter-routing-key` | `<service>.dlq` | la DLQ |
+| `x-dead-letter-strategy` | `at-least-once` | le passage en DLQ ne perd pas de message |
+| `x-overflow` | `reject-publish` | exigé par `at-least-once` |
+| `x-delayed-retry-type` | `all` | une relivraison attend au lieu d'être immédiate |
+| `x-delayed-retry-min` | `10000` | attente de 10 s, puis 20, 30, 40 et 50 : 150 s en tout |
+| `x-delayed-retry-max` | `60000` | plafond |
+
+Les deux durées viennent de `RETRY_MIN_MS` et `RETRY_MAX_MS`, pour que les tests n'attendent pas. La DLQ est une quorum queue sans autre argument.
+
+RabbitMQ refuse de redéclarer une file avec d'autres arguments (`PRECONDITION_FAILED`). En local, on supprime la file. Sur le cluster, on la vide d'abord.
+
+Les reprises différées demandent RabbitMQ 4.3 ou plus récent. La même version est épinglée dans `docker-compose.yaml` et dans le chart.
+
+### Traiter un message
+
+`prefetch` vaut 1. Il y a exactement trois issues :
+
+| Situation | Action |
+|---|---|
+| Traité, déjà traité, ou refus métier (stock insuffisant, paiement refusé) | `ack`, après le commit |
+| Panne passagère (base ou réseau indisponible) | `reject` avec `requeue = true` |
+| Message illisible ou type inconnu | `reject` avec `requeue = false` : DLQ immédiate |
+
+Ne jamais utiliser `nack` avec `requeue = true`. Depuis RabbitMQ 4.3, il n'incrémente pas le compteur de relivraisons et le message tourne sans fin (mesuré : 60 livraisons en une demi-seconde, compteur toujours à 0).
+
+Un refus métier est une réponse normale, pas une erreur. Il ne va jamais en DLQ.
+
+### DLQ
+
+Un message en DLQ bloque la commande concernée dans son état : il n'y a pas d'annulation automatique. Une alerte se déclenche dès qu'une DLQ n'est pas vide. On corrige la cause, puis on renvoie le message dans sa file avec « Move messages » dans l'interface RabbitMQ (plugins `rabbitmq_shovel` et `rabbitmq_shovel_management`). Son `id` ne change pas, donc le rejouer est sans danger.
+
+## Outbox
+
+Un service n'écrit jamais directement dans un broker. Il insère le message dans sa table `outbox`, dans la même transaction que son changement d'état. `outbox-relay` le publie ensuite.
+
+Boucle du relais, toutes les 500 ms :
+
+1. Lire jusqu'à 100 lignes où `sent_at IS NULL`, triées par `seq`.
+2. Publier chacune avec `mandatory` et attendre la confirmation du broker.
+3. Remplir `sent_at` seulement si le message est confirmé et n'a pas été retourné.
+4. En cas d'échec, journaliser et passer à la ligne suivante. Elle sera relue au tour suivant.
+
+- `mandatory` est indispensable : sans lui, RabbitMQ confirme puis jette un message dont la file n'existe pas encore (mesuré). C'est le cas si `inventory` n'a jamais démarré.
+- On filtre sur `sent_at IS NULL` et jamais sur « `seq` supérieur au dernier lu » : deux transactions peuvent être validées dans le désordre et une ligne serait oubliée.
+- Le relais a un seul réplica par base, remplacé avec la stratégie `Recreate`. Il n'a donc pas besoin de verrou.
+- Le relais peut publier deux fois le même message s'il s'arrête entre les étapes 2 et 3. Les consommateurs doivent donc être idempotents.
+
+## Idempotence
+
+Chaque consommateur qui a une base suit cette séquence :
+
+```
+début de transaction
+  INSERT INTO processed_messages (id) ... ON CONFLICT DO NOTHING
+  si aucune ligne insérée : fin, message déjà traité
+  changement d'état
+  INSERT INTO outbox (réponse éventuelle)
+commit
+ack
+```
+
+`notification` fait exception. Un email ne s'annule pas avec une transaction, donc il envoie puis enregistre l'`id`. Un arrêt entre les deux produit un email en double, ce qui est accepté.
+
+## Topics Kafka (M4)
+
+| Topic | Événements | Clé | Lecteurs | Conservation |
+|---|---|---|---|---|
+| `catalog.events` | `product.upserted` | identifiant du produit | search | `cleanup.policy=compact` |
+| `orders.events` | `order.created`, `order.confirmed`, `order.cancelled` | identifiant de la commande | collection, analytics | `retention.ms=-1` |
+| `auctions.events` | `bid.placed`, `auction.closed` | identifiant de l'enchère | analytics | `retention.ms=-1` |
+
+- La conservation illimitée permet de reconstruire `collection` et `analytics` en relisant Kafka. La valeur par défaut est de 7 jours.
+- Un événement contient toutes les données utiles : le lecteur ne rappelle jamais le service d'origine.
+- L'email de l'utilisateur n'est jamais écrit dans Kafka, où rien ne s'efface.
+- Seuls `outbox-relay`, les services Go (franz-go) et `analytics` (Python) parlent à Kafka. On évite ainsi `kafkajs`.
+- Pour Kafka, le relais s'arrête à la première ligne en échec, afin de garder l'ordre des événements d'une même clé.
+
+Un message n'est ajouté que lorsque son destinataire existe : `notification.send` en M3, les événements Kafka en M4.

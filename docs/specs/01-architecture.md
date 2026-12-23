@@ -1,0 +1,123 @@
+# Architecture
+
+```mermaid
+flowchart LR
+  nav[Navigateur] --> web[web<br/>Next.js]
+  nav -->|REST /api| gw[gateway<br/>NestJS]
+  gw -->|gRPC| catalog & order & cart
+  order -->|gRPC : prix| catalog
+  order <-->|RabbitMQ| inventory & payment
+  order -->|RabbitMQ| notification
+  auction -->|RabbitMQ| order & notification
+  catalog & order & auction -->|Kafka| k[(topics)]
+  k --> search & collection & analytics
+```
+
+La gateway appelle aussi `inventory`, `payment`, `search`, `collection`, `analytics` et `auction` en gRPC. Ces appels ne sont pas dessinés, ni ceux de l'importeur : `catalog` et `inventory` en gRPC, Garage en S3, TCGdex et PokeAPI sur Internet. Les flèches RabbitMQ et Kafka passent toutes par la table outbox du service émetteur et par `outbox-relay`.
+
+## Services
+
+Chaque service possède ses données. Aucun ne lit la base d'un autre.
+
+| Service | Rôle | Langage | Stockage | Jalon |
+|---|---|---|---|---|
+| `web` | Boutique et petite page d'administration | Next.js | aucun | M1 |
+| `gateway` | Reçoit le REST, vérifie le jeton, appelle les services en gRPC, sert les images | NestJS | aucun | M1 |
+| `catalog` | Produits, prix, images, catégories | NestJS | PostgreSQL | M1 |
+| `order` | Commandes et pilotage de la saga | NestJS | PostgreSQL | M2 |
+| `inventory` | Stock disponible et stock réservé | Go | PostgreSQL | M2 |
+| `payment` | Paiement simulé : succès, refus, lenteur | Go | PostgreSQL | M2 |
+| `outbox-relay` | Publie les messages de la table outbox. Une instance par base, une seule image | Go | celle du service | M2 |
+| `cart` | Panier avec expiration | NestJS | Redis | M3 |
+| `notification` | Envoi d'emails | NestJS | PostgreSQL | M3 |
+| `search` | Recherche et filtres | Go | Meilisearch | M4 |
+| `collection` | Cartes possédées par un utilisateur | Go | PostgreSQL | M4 |
+| `analytics` | Ventes, produits populaires, « souvent achetées ensemble » | Python | PostgreSQL | M4 |
+| `auction` | Enchères à durée limitée | NestJS | PostgreSQL | M5 |
+
+Keycloak (M3) gère l'inscription, la connexion et les rôles. L'identifiant utilisateur est le champ `sub` du jeton.
+
+## Quel outil pour quelle communication
+
+| Outil | Quand l'utiliser | Exemple |
+|---|---|---|
+| REST | Entre le navigateur et la gateway | `POST /api/checkout` |
+| gRPC | Un service a besoin d'une réponse tout de suite | `order` demande les prix à `catalog` |
+| RabbitMQ | Demander une action à un service précis | « Réserve cette carte » |
+| Kafka | Annoncer un fait que plusieurs services peuvent lire et relire | « Commande confirmée » |
+
+Un même message ne passe jamais par les deux brokers.
+
+## Opérations gRPC
+
+Trois ou quatre opérations par service au maximum. Le fichier `contracts/proto/kshop/<service>/v1/<service>.proto` est écrit et relu avant le code. Les montants sont en centimes d'euro (`int64`, suffixe `_cents`).
+
+| Service | Opération | Entrée | Sortie |
+|---|---|---|---|
+| `catalog` | `GetProduct` | `id` | un produit, ou `NOT_FOUND` |
+| | `GetProducts` | liste d'`id` | les produits trouvés, sans erreur pour les absents |
+| | `ListProducts` | `category?`, `page`, `page_size` (100 au plus) | produits visibles, `total`, `categories` (toutes celles qui ont un produit visible) |
+| | `UpsertProduct` | un produit sans `id`, identifié par `sku`. `sale_mode` est facultatif : `direct` à la création, inchangé à la mise à jour | le produit avec son `id` |
+| `order` | `CreateOrder` | `idempotency_key`, lignes (`product_id`, `quantity`), `payment_method` | la commande `PENDING` |
+| | `GetOrder` | `id` | la commande et ses lignes. `NOT_FOUND` si elle est à quelqu'un d'autre |
+| | `ListOrders` | `page`, `page_size` | les commandes de l'utilisateur |
+| `inventory` | `GetStock` | liste de `product_id` | `available` et `reserved` par produit. Un produit sans stock enregistré est absent de la réponse, ce qui le distingue d'un stock à 0 |
+| | `SetStock` | `product_id`, `available` | le stock. La valeur est absolue et ne touche pas `reserved` |
+| `payment` | `GetPayment` | `order_id` | statut, montant, motif de refus |
+| `cart` | `GetCart`, `SetItem`, `ClearCart` | détaillées en M3 | |
+| `search` | `SearchProducts` | détaillée en M4 | |
+| `collection` | `GetCollection` | détaillée en M4 | |
+| `analytics` | `GetSalesStats`, `GetRecommendations` | détaillées en M4 | |
+| `auction` | `CreateAuction`, `GetAuction`, `ListAuctions`, `PlaceBid` | détaillées en M5 | |
+| `notification` | aucune | il ne fait que consommer RabbitMQ | |
+
+Chaque appel gRPC a un délai maximum de 2 secondes. Il n'y a pas de nouvelle tentative automatique : l'erreur remonte.
+
+## Identité
+
+- La gateway transmet `x-user-id` et `x-user-email` dans les métadonnées gRPC. Les services lui font confiance. C'est sûr parce qu'une NetworkPolicy empêche tout autre accès.
+- Jusqu'à M3, la gateway utilise un utilisateur de démonstration fixe, donné par `DEMO_USER_ID` et `DEMO_USER_EMAIL`.
+- À partir de M3, elle vérifie la signature, l'émetteur, l'audience et l'expiration du jeton Keycloak. Les routes `/api/admin/*` exigent le rôle `admin`.
+
+## Routes REST de la gateway
+
+Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `web`. En local, Next.js fait cette redirection (`rewrites`). Il n'y a donc pas de CORS à configurer.
+
+| Route | Appelle | Jalon |
+|---|---|---|
+| `GET /api/products`, `GET /api/products/:id` | `catalog`, puis `inventory` à partir de M2 | M1 |
+| `GET /api/images/:key` | le bucket Garage ([ADR 0009](../adr/0009-images-servies-par-la-gateway.md)) | M1 |
+| `POST /api/checkout` (en-tête `Idempotency-Key` obligatoire) | `order` ; `cart` à partir de M3 | M2 |
+| `GET /api/orders`, `GET /api/orders/:id` | `order`, `payment` | M2 |
+| `PUT /api/admin/stock/:productId` | `inventory` | M2 |
+| `GET /api/cart`, `PUT /api/cart/items/:productId`, `DELETE /api/cart` | `cart` | M3 |
+| `GET /api/search`, `GET /api/collection`, `GET /api/products/:id/recommendations`, `GET /api/admin/stats` | `search`, `collection`, `analytics` | M4 |
+| `GET /api/auctions`, `GET /api/auctions/:id`, `POST /api/auctions/:id/bids`, `POST /api/admin/auctions` | `auction` | M5 |
+
+Une erreur a toujours la même forme : `{ "error": { "code": "NOT_FOUND", "message": "..." } }`.
+
+| Code gRPC | HTTP |
+|---|---|
+| `INVALID_ARGUMENT` | 400 |
+| `UNAUTHENTICATED` | 401 |
+| `PERMISSION_DENIED` | 403 |
+| `NOT_FOUND` | 404 |
+| `ALREADY_EXISTS`, `FAILED_PRECONDITION` | 409 |
+| `UNAVAILABLE`, `DEADLINE_EXCEEDED` | 503 |
+| tout le reste | 500, sans détail interne dans la réponse |
+
+## Dépôt
+
+```
+apps/web/            boutique Next.js
+services/<nom>/      un dossier par service, plus outbox-relay
+contracts/proto/     contrats gRPC
+contracts/gen/       code généré (TypeScript, Go, Python), commité
+contracts/events/    un exemple JSON par message
+importers/           pokemon-tcg, puis un second thème
+themes/              nom, couleurs, filtres
+packages/            nest-kit et go-kit, petites bibliothèques partagées
+deploy/              chart Helm et fichiers de configuration de l'infrastructure
+tests/e2e/           scénario complet de commande
+docs/                specs, ADR, bilan
+```

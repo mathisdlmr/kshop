@@ -1,0 +1,77 @@
+# Catalogue Pokémon et changement de thème
+
+## Le produit
+
+Les services ne connaissent que des produits : `id`, `sku`, `name`, `description`, `price_cents`, `image_url`, `category`, `sale_mode` et `attributes`, un objet JSON libre.
+
+| `sale_mode` | Effet |
+|---|---|
+| `direct` | visible et achetable |
+| `auction` | visible, vendu uniquement par une enchère |
+| `hidden` | absent des listes et de la recherche, non achetable. Remplace la suppression ([ADR 0011](../adr/0011-produit-masque.md)) |
+
+## Importeur `importers/pokemon-tcg`
+
+Un script TypeScript lancé à la demande. Il lit TCGdex, copie les images, puis appelle `UpsertProduct` (M1) et `SetStock` (M2). La boutique n'appelle jamais TCGdex pendant une requête. Relancer l'import met à jour les produits sans créer de doublon, grâce au `sku`.
+
+Extensions importées au départ, soit 576 cartes :
+
+| Extension | Nom | Cartes |
+|---|---|---|
+| `me01` | Méga-Évolution | 188 |
+| `me02` | Flammes Fantasmagoriques | 130 |
+| `sv01` | Écarlate et Violet | 258 |
+
+Ne pas prendre d'extension de la série `tcgp` (`B1`, `B2`, ...) : ce sont des cartes du jeu mobile Pocket, sans existence physique.
+
+### Correspondance
+
+Source : `https://api.tcgdex.net/v2/fr/sets/<extension>` puis `https://api.tcgdex.net/v2/fr/cards/<id>`, 8 requêtes simultanées au plus.
+
+| Champ | Valeur |
+|---|---|
+| `sku` | `id` TCGdex, par exemple `me01-001` |
+| `name` | `name` |
+| `description` | `description` si elle existe, sinon vide |
+| `category` | nom de l'extension (`set.name`) |
+| `price_cents` | voir plus bas |
+| `image_url` | `/api/images/<sku>.webp` |
+| `sale_mode` | jamais envoyé : `direct` à la création, inchangé ensuite. Un produit masqué ou aux enchères le reste |
+| `attributes` | `rarity`, `card_type` (Pokémon, Dresseur, Énergie), `types`, `hp`, `illustrator`, `number`, `generation`. Un champ absent de la source est omis |
+
+### Stock (M2)
+
+L'importeur appelle `SetStock` avec 5 exemplaires, uniquement pour les produits que `GetStock` ne renvoie pas. `SetStock` est absolu : l'appeler à chaque import effacerait les ventes. L'import est relancé en M4, donc ce cas arrivera.
+
+### Prix
+
+`pricing.cardmarket.trend`, converti en centimes, avec un minimum de 50 centimes. Sur ces trois extensions, 360 cartes sur 576 valent moins de 10 centimes : sans minimum, la boutique vendrait surtout des cartes à 4 centimes. Le plus haut prix relevé est de 430,83 €.
+
+Si `trend` manque, appliquer un prix par rareté. Le cas ne s'est présenté sur aucune des 576 cartes, donc une petite table de correspondance dans l'importeur suffit.
+
+### Images
+
+L'importeur télécharge `<image>/high.webp` (environ 70 Ko) et l'écrit dans le bucket `kshop-images` sous la clé `<sku>.webp`. Une image déjà présente n'est pas téléchargée de nouveau. Une carte sans champ `image` reçoit `/api/images/default.webp`. L'importeur copie ce fichier dans le bucket depuis `themes/pokemon/default.webp`.
+
+### Génération
+
+Une carte n'a pas de génération. On la déduit de `dexId[0]` avec `https://pokeapi.co/api/v2/pokemon-species/<dexId>`, champ `generation`. Les cartes Dresseur et Énergie n'ont pas de `dexId` et n'ont donc pas de génération. Garder les réponses en mémoire pendant l'import évite les appels en double.
+
+### Sources à éviter
+
+L'API pokemontcg.io, dont l'arrêt est annoncé pour le 1er mars 2027.
+
+## Droits
+
+La licence MIT de TCGdex ne couvre ni les illustrations ni la marque Pokémon. Le dépôt et la boutique restent donc privés ([ADR 0010](../adr/0010-acces-prive.md)), et aucune image de carte n'est commitée.
+
+## Thèmes
+
+Le thème pour l'instant défini pour le projet est Pokémon, mais doit être facilement modifiable pour adapter à un autre thème
+
+- Le mot « pokemon » est interdit dans `services/`, `packages/`, `contracts/` et `apps/`. La configuration peut nommer le thème (`THEME=pokemon`).
+- Un thème est un dossier `themes/<nom>/` avec `theme.json` (nom de la boutique, couleurs, filtres affichés) et `default.webp`.
+- Un filtre indique une clé d'`attributes` et son libellé, par exemple `{ "key": "rarity", "label": "Rareté" }`. `web` n'a aucune connaissance de ces clés. Ces filtres arrivent avec `search` en M4. Avant, on ne filtre que par `category`, dont `ListProducts` renvoie la liste.
+- `web` choisit le thème avec la variable `THEME`.
+
+La preuve finale (M6) est un second importeur qui fonctionne sans modifier un seul service.

@@ -1,0 +1,22 @@
+# 0004 : table outbox, relais et table `processed_messages`
+
+Statut : accepté (2026-12-23)
+
+## Problème
+
+Enregistrer une commande puis publier un message sont deux écritures distinctes. Un arrêt entre les deux laisse une commande sans message, ou un message sans commande.
+
+## Choix
+
+- Le service écrit le message dans sa table `outbox`, dans la même transaction que son changement d'état.
+- `outbox-relay`, un petit programme Go, publie les lignes non envoyées. Une instance par base.
+- Le relais publie avec `mandatory` et attend la confirmation avant de remplir `sent_at`.
+- Un message peut donc partir deux fois. Chaque consommateur enregistre l'`id` reçu dans `processed_messages`, dans la transaction de son traitement.
+
+Debezium, qui lit le journal de PostgreSQL, remplacera le relais en M6 pour comparer. Commencer par lui cacherait le mécanisme.
+
+## Ce qu'on a appris
+
+Mesuré le 2026-12-23 sur RabbitMQ 4.4.2 : un message publié vers une clé sans file est confirmé sans erreur, puis perdu. Avec `mandatory`, il est retourné à l'émetteur. Une confirmation seule ne prouve donc pas que le message est dans une file.
+
+À compléter en fin de M2.

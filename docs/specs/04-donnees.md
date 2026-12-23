@@ -1,0 +1,114 @@
+# Données
+
+Un cluster PostgreSQL, avec une base et un utilisateur par service ([ADR 0007](../adr/0007-une-base-par-service.md)). Ce SQL est la référence. Côté NestJS, `schema.prisma` produit le même schéma. Les contraintes `CHECK` et l'index partiel de l'outbox ne s'y expriment pas : on les ajoute à la main dans le SQL de la migration. Côté Go, les fichiers de `migrations/` sont du SQL appliqué par goose.
+
+Conventions : identifiants en `uuid`, montants en `bigint` et en centimes, dates en `timestamptz`, noms en anglais et `snake_case`.
+
+## Tables communes
+
+Présentes dans la base de chaque service qui émet ou consomme des messages.
+
+```sql
+CREATE TABLE outbox (
+  id          uuid PRIMARY KEY,                     -- same id as in the envelope
+  seq         bigint GENERATED ALWAYS AS IDENTITY,
+  routing_key text NOT NULL,
+  payload     jsonb NOT NULL,                       -- the whole envelope
+  traceparent text,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  sent_at     timestamptz
+);
+CREATE INDEX outbox_unsent ON outbox (seq) WHERE sent_at IS NULL;
+
+CREATE TABLE processed_messages (
+  id           uuid PRIMARY KEY,
+  processed_at timestamptz NOT NULL DEFAULT now()
+);
+```
+
+En M4, l'outbox reçoit les colonnes `topic` et `key` pour Kafka. Il n'y a pas de purge au départ : les lignes envoyées aident à comprendre ce qui s'est passé, et le volume reste faible.
+
+## catalog (M1)
+
+```sql
+CREATE TABLE products (
+  id          uuid PRIMARY KEY,
+  sku         text NOT NULL UNIQUE,
+  name        text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  price_cents bigint NOT NULL CHECK (price_cents > 0),
+  image_url   text NOT NULL,
+  category    text NOT NULL,
+  sale_mode   text NOT NULL CHECK (sale_mode IN ('direct', 'auction', 'hidden')),
+  attributes  jsonb NOT NULL DEFAULT '{}',
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX products_category ON products (category);
+```
+
+`catalog` n'a pas besoin de table outbox avant M4.
+
+## order (M2)
+
+```sql
+CREATE TABLE orders (
+  id              uuid PRIMARY KEY,
+  user_id         text NOT NULL,
+  user_email      text NOT NULL,
+  status          text NOT NULL CHECK (status IN ('PENDING', 'RESERVED', 'CONFIRMED', 'CANCELLED')),
+  cancel_reason   text,
+  payment_method  text NOT NULL,
+  total_cents     bigint NOT NULL,
+  idempotency_key text NOT NULL,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, idempotency_key)
+);
+
+CREATE TABLE order_lines (
+  order_id         uuid NOT NULL REFERENCES orders (id),
+  product_id       uuid NOT NULL,
+  name             text NOT NULL,
+  image_url        text NOT NULL,
+  unit_price_cents bigint NOT NULL,
+  quantity         integer NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (order_id, product_id)
+);
+```
+
+## inventory (M2)
+
+```sql
+CREATE TABLE stock (
+  product_id uuid PRIMARY KEY,
+  available  integer NOT NULL CHECK (available >= 0),
+  reserved   integer NOT NULL DEFAULT 0 CHECK (reserved >= 0)
+);
+
+CREATE TABLE reservations (
+  order_id   uuid NOT NULL,
+  product_id uuid NOT NULL REFERENCES stock (product_id),
+  quantity   integer NOT NULL CHECK (quantity > 0),
+  status     text NOT NULL CHECK (status IN ('RESERVED', 'CONFIRMED', 'RELEASED')),
+  PRIMARY KEY (order_id, product_id)
+);
+```
+
+Les contraintes `CHECK` sont le dernier rempart : même avec un bug dans le service, le stock ne devient jamais négatif.
+
+## payment (M2)
+
+```sql
+CREATE TABLE payments (
+  id           uuid PRIMARY KEY,
+  order_id     uuid NOT NULL UNIQUE,
+  amount_cents bigint NOT NULL,
+  status       text NOT NULL CHECK (status IN ('SUCCEEDED', 'FAILED')),
+  reason       text,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+```
+
+## Plus tard
+
+Les tables de `notification` (M3), `collection`, `analytics` (M4) et `auction` (M5) sont ajoutées ici au début de leur jalon. `cart` utilise Redis : une clé `cart:<user_id>` par panier, avec une expiration de 7 jours renouvelée à chaque modification.

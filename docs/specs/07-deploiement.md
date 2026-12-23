@@ -1,0 +1,82 @@
+# Déploiement et observabilité
+
+Le cluster est un k3s 1.37.4 de deux nœuds, piloté par Argo CD depuis le dépôt `k3s-project`. Les adresses et chemins internes ne sont pas recopiés ici : voir `CLAUDE.local.md`.
+
+## Ce qui existe déjà
+
+Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager, External Secrets (Infisical), Longhorn, CloudNativePG avec le plugin Barman Cloud, kube-prometheus-stack, Loki, Tempo, Alloy, et Garage sur le NAS. kshop réutilise tout cela et n'installe pas de seconde pile d'observabilité.
+
+À installer, chacun au jalon qui en a besoin : RabbitMQ Cluster Operator (M2), Keycloak (M3), Strimzi (M4), KEDA (M6).
+
+## Forme du déploiement
+
+- Tout kshop vit dans le namespace `kshop`. Les opérateurs ont le leur.
+- `deploy/chart/` est un seul chart Helm. Un même modèle produit le Deployment et le Service de chaque entrée de `services` dans `values.yaml` : ajouter un service revient à ajouter un bloc de values.
+- L'Application Argo CD et les values du homelab sont dans `k3s-project`, comme pour khoster. La CI n'écrit pas dans ce dépôt.
+- Les migrations s'exécutent dans un initContainer du service concerné.
+- L'importeur est un CronJob suspendu, lancé avec `kubectl create job --from=cronjob/importer`.
+
+Chaque pod respecte le profil `restricted` : utilisateur non root, système de fichiers en lecture seule, aucune capability, `automountServiceAccountToken: false`. Il a des `requests` CPU et mémoire et une limite mémoire, sans limite CPU.
+
+## Modifications nécessaires dans `k3s-project`
+
+Un push sur ce dépôt déploie immédiatement. Ces changements sont donc préparés dans une PR, relue et fusionnée à la main. Claude ne la fusionne jamais.
+
+| Changement | Jalon |
+|---|---|
+| AppProject `kshop`, Application, values, deploy key du dépôt, secret de pull GHCR | M1 |
+| Exception à `deny-private-egress` pour joindre Garage sur le port 3900, comme pour khoster | M1 |
+| Buckets `kshop-images` et `kshop-pg-backups`, clés dans Infisical | M1 |
+| Cloudflare Access pour `kshop.mdlmr.fr` : déjà configuré, à vérifier avant l'Ingress | M1 |
+| Autoriser `kshop` à joindre Alloy (OTLP) dans `monitoring` | M2 |
+| RabbitMQ Cluster Operator (cert-manager requis, déjà présent) | M2 |
+| Keycloak, et Cloudflare Access pour `kshop-auth.mdlmr.fr` | M3 |
+| Strimzi | M4 |
+
+Le nom `auth.kshop.mdlmr.fr` ne marcherait pas : le certificat ne couvre qu'un niveau de sous-domaine.
+
+## Exposition et réseau
+
+Tout Ingress du homelab est public par le tunnel Cloudflare. La boutique passe donc derrière Cloudflare Access avant son premier déploiement ([ADR 0010](../adr/0010-acces-prive.md)).
+
+- `kshop.mdlmr.fr/api` va à `gateway`, le reste à `web`.
+- Une `CiliumNetworkPolicy` ferme toutes les entrées du namespace par défaut, puis ouvre chaque flux de [01-architecture](01-architecture.md) un par un. Seuls `web` et `gateway` reçoivent du trafic de Traefik.
+- Les interfaces RabbitMQ, Mailpit et Keycloak admin ne sont pas exposées : on utilise `kubectl port-forward`.
+
+## Mémoire
+
+Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus.
+
+| Composant | `requests` mémoire | Jalon |
+|---|---|---|
+| PostgreSQL (1 instance) | 1 Gio | M1 |
+| web, gateway, catalog | 3 × 256 Mio | M1 |
+| RabbitMQ (1 nœud) et son opérateur | 768 Mio | M2 |
+| order, inventory, payment, 3 relais | 256 + 5 × 64 Mio | M2 |
+| Keycloak | 1 Gio | M3 |
+| Redis, Mailpit, cart, notification | 640 Mio | M3 |
+| Kafka (1 nœud), Strimzi, topic operator | 2 Gio | M4 |
+| Meilisearch, search, collection, analytics, 1 relais | 960 Mio | M4 |
+| auction, 1 relais | 320 Mio | M5 |
+| Total | environ 8 Gio | |
+
+RabbitMQ et Kafka n'ont qu'un nœud. Ils sont donc indisponibles pendant un redémarrage, ce que l'outbox et les files absorbent. Avec deux machines, un second nœud n'apporterait pas de majorité.
+
+## Observabilité
+
+L'objectif tient en une phrase : retrouver tout le parcours d'une commande à partir de son identifiant.
+
+- Traces OpenTelemetry en OTLP vers Alloy, puis Tempo. En local, l'image `grafana/otel-lgtm` remplace toute la pile.
+- Le contexte de trace traverse l'outbox grâce à la colonne `traceparent`. Sans elle, la trace s'arrêterait à l'écriture en base.
+- L'attribut `order.id` est posé sur les spans et `order_id` sur les logs.
+
+| Mesure | Source | Alerte |
+|---|---|---|
+| Commandes en attente (`PENDING` ou `RESERVED`) | jauges `kshop_orders_pending` (nombre) et `kshop_orders_oldest_pending_seconds` (âge) de `order` | la plus ancienne attend depuis plus de 10 min |
+| Commandes annulées, par motif | compteur `kshop_orders_cancelled_total` de `order` | non |
+| Taille des files et des DLQ | plugin Prometheus de RabbitMQ | DLQ non vide |
+| Retard des lecteurs Kafka (M4) | exporteur de Strimzi | à définir en M4 |
+
+## CI
+
+GitHub Actions, sur chaque PR : lint, vérification des types, tests, `buf lint`, contrôle que le code généré est à jour, `scripts/check-simplicity.sh`, rendu du chart et kubeconform. Sur `main` : construction des images modifiées, scan Trivy, publication sur GHCR avec le SHA du commit comme tag. Chaque service a donc son propre `tag` dans les values, mis à jour par une PR dans `k3s-project`.

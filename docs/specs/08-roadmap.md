@@ -1,0 +1,111 @@
+# Roadmap
+
+Six jalons. Chacun introduit une grande notion et laisse une boutique qui fonctionne. M2 est le plus formateur : le projet a rempli l'essentiel de son but si l'on s'arrête là.
+
+| Jalon | Notion | Terminé quand |
+|---|---|---|
+| M1 Catalogue | gRPC | Les cartes importées s'affichent dans la boutique déployée sur le cluster |
+| M2 Commande | Saga, outbox, idempotence, DLQ | Un paiement refusé rend la carte au stock, et une commande survit à l'arrêt de `inventory` |
+| M3 Boutique complète | Authentification et jetons | Un utilisateur s'inscrit, achète une carte et reçoit son email dans Mailpit |
+| M4 Lecteurs Kafka | Groupes de lecteurs, relecture, cohérence à terme | L'index de recherche, une fois supprimé, se reconstruit en relisant Kafka |
+| M5 Enchères | Concurrence et échéances | Deux offres identiques envoyées en même temps : une seule est acceptée |
+| M6 Plateforme | Exploitation et généricité | Un second catalogue fonctionne sans modifier un service |
+
+## Règles
+
+- Une tâche = une PR, avec un résultat visible et testable en local.
+- Le contrat (`.proto` ou exemple JSON) est écrit et relu avant le code qui l'utilise.
+- M1 et M2 sont détaillés. Les jalons suivants le seront au moment de les commencer, dans ce fichier.
+- Chaque nouvelle notion donne un ADR court. Sa partie « Ce qu'on a appris » se remplit en fin de jalon.
+- Une tâche qui contredit les [règles de simplicité](05-regles-de-code.md) ou ajoute un outil [hors périmètre](00-produit.md) est refusée.
+
+## M1 : catalogue
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 1.1 Dépôt : Git, workspace pnpm, lint, `docker-compose.yaml` (PostgreSQL, Garage), `.env.example`, `scripts/check-simplicity.sh`, CI. Outils : buf en dépendance pnpm, `grpcurl` à installer | `docker compose up -d` démarre, la CI est verte | |
+| [ ] | 1.2 Contrat `catalog.proto`, génération TypeScript avec buf et ts-proto | `buf lint` passe, les types sont dans `contracts/gen` | 1.1 |
+| [ ] | 1.3 Service `catalog` : schéma, quatre opérations, tests d'intégration | `grpcurl` crée un produit puis le relit. Un second envoi du même `sku` le met à jour | 1.2 |
+| [ ] | 1.4 `gateway` : routes produits, conversion des erreurs gRPC, `packages/nest-kit` (logs) | `curl localhost:4001/api/products` renvoie du JSON, un identifiant inconnu renvoie 404 | 1.3 |
+| [ ] | 1.5 Importeur : TCGdex vers `UpsertProduct`, images vers Garage | 576 produits en base. Une seconde exécution n'en ajoute aucun | 1.3 |
+| [ ] | 1.6 Images servies par la gateway | Une carte s'affiche à `localhost:4001/api/images/me01-001.webp` | 1.4, 1.5 |
+| [ ] | 1.7 `web` : liste paginée, filtre par extension, page produit, thème `pokemon` | On parcourt les cartes sur `localhost:4000` | 1.4, 1.6 |
+| [ ] | 1.8 Dockerfiles et CI des images : construction, Trivy, GHCR | Trois images publiées depuis `main` | 1.7 |
+| [ ] | 1.9 Chart Helm : services, base CloudNativePG et ses sauvegardes, CronJob d'import, NetworkPolicies, Ingress | `helm template` passe kubeconform | 1.8 |
+| [ ] | 1.10 PR dans `k3s-project`, fusionnée à la main, après avoir vérifié que Cloudflare Access protège l'adresse | Critère de fin du jalon | 1.9 |
+| [ ] | 1.11 Bilan M1 et ADR sur gRPC | `docs/bilan.md` existe | 1.10 |
+
+En parallèle : 1.4 et 1.5 après 1.3.
+
+## M2 : commande
+
+### Lot A : une commande réussit
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 2.1 Contrats : `order.proto`, `inventory.proto`, `payment.proto`, un exemple JSON pour chacun des 8 messages de M2, génération Go | `buf lint` passe, un test vérifie l'enveloppe de chaque exemple | M1 |
+| [ ] | 2.2 RabbitMQ dans compose, `go.mod`, `packages/go-kit` : connexion, déclaration des files, trois issues de traitement | Test : un message toujours en échec arrive en DLQ après 6 livraisons, un message illisible y va tout de suite | 2.1 |
+| [ ] | 2.3 `inventory`, partie gRPC, et stock initial dans l'importeur | `grpcurl` lit et modifie un stock. Un second import ne change pas un stock modifié | 2.2 |
+| [ ] | 2.4 `inventory`, partie messages : réserver, confirmer, libérer | Tests : tout ou rien, message en double, deux réservations simultanées de la dernière carte | 2.3 |
+| [ ] | 2.5 `outbox-relay` | Test : un message vers une file absente n'est pas marqué envoyé, puis part quand la file apparaît | 2.2 |
+| [ ] | 2.6 `payment` : trois comportements, `GetPayment` | Un `payment.charge` publié à la main produit une réponse dans l'outbox | 2.2 |
+| [ ] | 2.7 `order`, partie gRPC : prix, idempotence, outbox | `grpcurl` crée une commande `PENDING`. La même clé renvoie la même commande. `prisma migrate dev` ne supprime pas l'index partiel de l'outbox | 2.1 |
+| [ ] | 2.8 RabbitMQ dans `packages/nest-kit`, saga dans `order` | Avec tous les services lancés, la commande passe à `CONFIRMED` | 2.4, 2.5, 2.6, 2.7 |
+| [ ] | 2.9 `gateway` et `web` : `POST /api/checkout`, page de commande avec statut, choix du paiement de test, stock affiché et modifiable | Achat complet dans le navigateur | 2.8 |
+
+En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
+
+### Lot B : une commande échoue proprement
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 2.10 Scénario complet dans `tests/e2e` : succès, paiement refusé, message en double | `pnpm test:e2e` passe. Le stock revient à sa valeur de départ après un refus | 2.9 |
+| [ ] | 2.11 Exercice de panne et `docs/runbooks/dlq.md` : arrêt de `inventory`, arrêt de sa base plus de 150 s, renvoi depuis la DLQ | Chaque cas se termine par une commande `CONFIRMED` | 2.10 |
+
+### Lot C : on voit ce qui se passe, sur le cluster
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 2.12 Traces dans les deux bibliothèques et à travers l'outbox, `grafana/otel-lgtm` dans compose | Une recherche sur `order.id` dans Grafana affiche les quatre services dans une seule trace | 2.10 |
+| [ ] | 2.13 Mesures, tableau de bord et alertes | Un message en DLQ rend l'alerte active | 2.12 |
+| [ ] | 2.14 Déploiement : images, `RabbitmqCluster`, relais, NetworkPolicies, PR dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 2.13 |
+| [ ] | 2.15 Bilan M2, « Ce qu'on a appris » des ADR 0003 à 0007 | `docs/bilan.md` à jour | 2.14 |
+
+## M3 : boutique complète
+
+- Keycloak en local avec import de realm, puis sur le cluster. ADR : où vit le jeton côté navigateur.
+- Vérification du jeton dans la gateway, rôle `admin`, fin de l'utilisateur de démonstration.
+- `cart` sur Redis, tunnel d'achat, appel à `ClearCart`.
+- `notification` et `notification.send`. SMTP réglé par variables : Mailpit par défaut, Resend possible sans changer le code.
+- Rejoue du scénario complet avec un vrai compte.
+
+## M4 : lecteurs Kafka
+
+- Kafka en local puis Strimzi, topics déclarés en `KafkaTopic`.
+- Outbox dans `catalog`, colonnes `topic` et `key`, publication Kafka dans le relais.
+- Relancer l'importeur : les produits créés avant M4 n'ont jamais été publiés.
+- `search`, `collection`, `analytics` et leurs pages. Les commandes antérieures à M4 n'apparaissent pas dans la collection, ce qui est accepté.
+- Exercice de relecture : supprimer l'index, remettre le groupe à zéro, comparer.
+
+## M5 : enchères
+
+- `auction` : création, offres, clôture à l'échéance même après un redémarrage.
+- `order.create` dans `order`, événements `bid.placed` et `auction.closed`.
+- Pages d'enchères, interrogation toutes les deux secondes.
+- Test de deux offres simultanées.
+
+## M6 : plateforme
+
+- KEDA sur la taille des files et le retard Kafka.
+- Debezium à la place du relais, avec un ADR qui compare les deux.
+- Tests de charge k6.
+- Second thème et second importeur, sans modifier un service.
+- Bilan final.
+
+## Bilan
+
+`docs/bilan.md` est complété par la dernière tâche de chaque jalon. Il est écrit par la personne qui apprend, à partir d'une ébauche. Trois parties :
+
+1. Ce qui a été mis en œuvre techniquement (gRPC, RabbitMQ, Kafka, ...) : où le lire dans le code, à quoi cela sert, ce qui a surpris.
+2. Ce qui a été mis en œuvre comme mécanisme (saga, outbox, idempotence, DLQ, ...), sous la même forme.
+3. Ce qu'il reste à voir en back-end et en system design. Point de départ : mise en cache et invalidation, réplication et partitionnement, limitation de débit, disjoncteurs, pagination par curseur, verrous distribués, consensus, multi-région, event sourcing et CQRS.
