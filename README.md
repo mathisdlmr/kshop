@@ -17,6 +17,10 @@ docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910
 
 `docker compose down -v` efface les données locales.
 
+## Contrats
+
+Les contrats gRPC sont dans `contracts/proto`. Après une modification, `pnpm generate` met à jour `contracts/gen`, qui est commité.
+
 ## Vérifier
 
 ```sh

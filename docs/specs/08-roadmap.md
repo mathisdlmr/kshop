@@ -23,8 +23,8 @@ Six jalons. Chacun introduit une grande notion et laisse une boutique qui foncti
 
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
-| [ ] | 1.1 Dépôt : Git, workspace pnpm, lint, `docker-compose.yaml` (PostgreSQL, Garage), `.env.example`, `scripts/check-simplicity.sh`, CI. Outils : buf en dépendance pnpm, `grpcurl` à installer | `docker compose up -d` démarre, la CI est verte | |
-| [ ] | 1.2 Contrat `catalog.proto`, génération TypeScript avec buf et ts-proto | `buf lint` passe, les types sont dans `contracts/gen` | 1.1 |
+| [x] | 1.1 Dépôt : Git, workspace pnpm, lint, `docker-compose.yaml` (PostgreSQL, Garage), `.env.example`, `scripts/check-simplicity.sh`, CI. Outils : buf en dépendance pnpm, `grpcurl` à installer | `docker compose up -d` démarre, la CI est verte | |
+| [x] | 1.2 Contrat `catalog.proto`, génération TypeScript avec buf et ts-proto | `buf lint` passe, les types sont dans `contracts/gen` | 1.1 |
 | [ ] | 1.3 Service `catalog` : schéma, quatre opérations, tests d'intégration | `grpcurl` crée un produit puis le relit. Un second envoi du même `sku` le met à jour | 1.2 |
 | [ ] | 1.4 `gateway` : routes produits, conversion des erreurs gRPC, `packages/nest-kit` (logs) | `curl localhost:4001/api/products` renvoie du JSON, un identifiant inconnu renvoie 404 | 1.3 |
 | [ ] | 1.5 Importeur : TCGdex vers `UpsertProduct`, images vers Garage | 576 produits en base. Une seconde exécution n'en ajoute aucun | 1.3 |

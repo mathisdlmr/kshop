@@ -50,7 +50,9 @@ Un même message ne passe jamais par les deux brokers.
 
 ## Opérations gRPC
 
-Trois ou quatre opérations par service au maximum. Le fichier `contracts/proto/kshop/<service>/v1/<service>.proto` est écrit et relu avant le code. Les montants sont en centimes d'euro (`int64`, suffixe `_cents`).
+Trois ou quatre opérations par service au maximum. Le fichier `contracts/proto/kshop/<service>/v1/<service>.proto` est écrit et relu avant le code. Les montants sont en centimes d'euro (`int64`, suffixe `_cents`). `attributes` voyage en JSON dans une chaîne, `attributes_json` : c'est plus simple à lire et à déboguer que le type `Struct` de Protobuf, dans les trois langages.
+
+Les services NestJS chargent les `.proto` au démarrage avec `longs: Number`, `defaults: true` et `arrays: true`. Sans ces options, les objets reçus ne correspondent pas aux types générés.
 
 | Service | Opération | Entrée | Sortie |
 |---|---|---|---|
