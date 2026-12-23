@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ClosingDetails } from '../components/closing-details';
 import { ProductTile } from '../components/product-tile';
 import { getProducts, PAGE_SIZE, type ProductPage } from '../lib/api';
 import { cards, shopUrl } from '../lib/format';
@@ -12,7 +13,7 @@ interface Props {
 // A parameter given twice arrives as a list: keep the first.
 async function readParams({ searchParams }: Props) {
   const { category, page } = await searchParams;
-  return { category: [category ?? ''].flat()[0], page: [page ?? '1'].flat()[0] };
+  return { category: [category ?? ''].flat()[0], page: Number([page ?? 1].flat()[0]) };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -24,16 +25,22 @@ export default async function ShopPage(props: Props) {
   const { category, page } = await readParams(props);
   const result = await getProducts(category, page);
   const pageCount = Math.ceil(result.total / PAGE_SIZE);
+  const showHero = !category && page === 1;
+  // The banner has the main title of the page. Without it, the number of cards is the title.
+  const Title = showHero ? 'h2' : 'h1';
   return (
     <>
-      {!category && page === '1' && <Hero products={result.products.slice(0, 4)} />}
+      {showHero && <Hero products={result.products.slice(0, 4)} />}
       <div className="wrap catalogue">
+        <a className="skip" href="#cartes">
+          Aller aux cartes
+        </a>
         <Filters categories={result.categories} selected={category} />
-        <div>
-          <h2>
+        <div id="cartes">
+          <Title>
             {category && `${category} : `}
             {cards(result.total)}
-          </h2>
+          </Title>
           {result.products.length > 0 ? (
             <div className="grid">
               {result.products.map((product) => (
@@ -45,7 +52,9 @@ export default async function ShopPage(props: Props) {
               Aucune carte ici. <Link href="/">Voir toutes les cartes</Link>
             </p>
           )}
-          <Pagination category={category} page={Number(page)} pageCount={pageCount} />
+          {result.products.length > 0 && (
+            <Pagination category={category} page={page} pageCount={pageCount} />
+          )}
         </div>
       </div>
     </>
@@ -74,7 +83,7 @@ async function Hero({ products }: Pick<ProductPage, 'products'>) {
 function Filters({ categories, selected }: Pick<ProductPage, 'categories'> & { selected: string }) {
   return (
     // Closed on a phone. On a wide screen, globals.css always shows the content.
-    <details className="filters">
+    <ClosingDetails>
       <summary>Choisir une extension</summary>
       <nav aria-label="Extensions">
         <Link href="/" aria-current={selected ? undefined : 'true'}>
@@ -94,7 +103,7 @@ function Filters({ categories, selected }: Pick<ProductPage, 'categories'> & { s
           ))}
         </ul>
       </nav>
-    </details>
+    </ClosingDetails>
   );
 }
 

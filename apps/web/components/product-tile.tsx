@@ -8,11 +8,13 @@ export function ProductTile({ product }: { product: Product }) {
   const link = { href: `/products/${product.id}`, prefetch: false };
   return (
     <article className="card">
-      {/* The title below is the same link: keyboards and screen readers need it only once. */}
-      <Link className="pic" {...link} tabIndex={-1} aria-hidden="true">
-        <img src={product.imageUrl} width="600" height="825" alt="" loading="lazy" />
+      <div className="tile">
+        {/* The title below is the same link: keyboards and screen readers need it only once. */}
+        <Link className="pic" {...link} tabIndex={-1} aria-hidden="true">
+          <img src={product.imageUrl} width="600" height="825" alt="" loading="lazy" />
+        </Link>
         <Badge product={product} />
-      </Link>
+      </div>
       <h3>
         <Link {...link}>{product.name}</Link>
       </h3>

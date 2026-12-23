@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { cards, euros, shopUrl } from './format';
 import { getBadge, getDetails, type Theme } from './theme';
@@ -34,6 +35,20 @@ test('the theme chooses the details, missing ones are left out', () => {
     { label: 'Type', value: 'A, B' },
     { label: 'Taille', value: '60' },
   ]);
+});
+
+// TypeScript does not check the JSON files.
+test.each(readdirSync('../../themes'))('the theme %s is complete', (name) => {
+  const theme: Theme = JSON.parse(readFileSync(`../../themes/${name}/theme.json`, 'utf8'));
+  expect(theme.name && theme.title && theme.tagline).toBeTruthy();
+  for (const color of ['primary', 'accent', 'ink', 'muted', 'soft', 'line']) {
+    expect(theme.colors[color]).toMatch(/^#[0-9A-F]{6}$/i);
+  }
+  for (const { shape, tone } of Object.values(theme.badge.values)) {
+    expect(['circle', 'diamond', 'star']).toContain(shape);
+    expect(['neutral', 'primary', 'accent']).toContain(tone);
+  }
+  for (const { key, label } of theme.details) expect(key && label).toBeTruthy();
 });
 
 test('formats prices, counts and addresses', () => {

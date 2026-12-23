@@ -9,14 +9,14 @@ La boutique, en Next.js. Le serveur demande les produits à la gateway et envoie
 | `/?category=&page=` | bannière, extensions, grille de 24 cartes |
 | `/products/:id` | fiche d'une carte |
 
-L'apparence suit la [spec 09](../../docs/specs/09-interface.md). Ce qui dépend des cartes (nom, textes, couleurs, badges, caractéristiques) vient de [themes/](../../themes), jamais du code.
+L'apparence suit la [spec 09](../../docs/specs/09-interface.md). Le nom, l'accroche, les couleurs, les badges et les caractéristiques viennent de [themes/](../../themes). Les mots « carte » et « extension » sont encore dans le code : ils iront dans le thème avec le second catalogue (M6).
 
 ## Fichiers
 
 | Dossier | Rôle |
 |---|---|
 | `app/` | les pages, l'en-tête, les pages d'erreur et le CSS |
-| `components/` | la vignette d'une carte et son badge |
+| `components/` | la vignette d'une carte, son badge et la liste repliable |
 | `lib/api.ts` | appels à la gateway |
 | `lib/theme.ts` | lecture du thème |
 | `lib/format.ts` | prix, nombres et adresses |

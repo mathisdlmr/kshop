@@ -3,6 +3,10 @@
   box-sizing: border-box;
   min-width: 0;
 }
+/* The header stays on screen: keep what gets the focus below it. */
+html {
+  scroll-padding-top: 80px;
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -145,6 +149,14 @@ footer {
 }
 
 /* Shop */
+/* Seen only with the keyboard: jumps over the list, which can have more than 180 links. */
+.skip:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.skip:focus {
+  grid-column: 1 / -1;
+}
 .catalogue {
   display: grid;
   grid-template-columns: 250px 1fr;
@@ -152,7 +164,7 @@ footer {
   align-items: start;
   padding-block: 28px 64px;
 }
-.catalogue h2 {
+.catalogue :is(h1, h2) {
   margin-bottom: 18px;
   font-size: 30px;
 }
@@ -213,10 +225,12 @@ footer {
 .card h3 a:not(:hover) {
   text-decoration: none;
 }
-.pic {
+.tile {
   position: relative;
-  display: block;
   margin-bottom: 8px;
+}
+.pic {
+  display: block;
   padding: 46px 21% 18px;
   border-radius: 14px;
   background: var(--soft);
@@ -224,7 +238,7 @@ footer {
 a.pic:hover {
   background: var(--line);
 }
-.pic .badge {
+.tile .badge {
   position: absolute;
   top: 10px;
   left: 10px;
@@ -285,7 +299,6 @@ a.pic:hover {
   padding-bottom: 56px;
 }
 .sheet > .pic {
-  margin: 0;
   padding: 32px 18%;
 }
 .sheet h1 {
@@ -398,7 +411,7 @@ dd {
   .pic {
     padding: 44px 17% 14px;
   }
-  .pic .badge {
+  .tile .badge {
     top: 8px;
     left: 8px;
   }
