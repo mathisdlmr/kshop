@@ -1,0 +1,21 @@
+{
+  "name": "@kshop/nest-kit",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "prepare": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
+    "@kshop/contracts": "workspace:*",
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/microservices": "^12.7.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8"
+  }
+}
