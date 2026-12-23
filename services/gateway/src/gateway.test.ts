@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { createServer } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { status } from '@grpc/grpc-js';
 import { CatalogServiceControllerMethods, SaleMode } from '@kshop/contracts/catalog';
@@ -50,12 +51,31 @@ class FakeCatalog {
 @Module({ controllers: [FakeCatalog] })
 class FakeCatalogModule {}
 
+// Just enough S3 to read one image. The other keys are missing, broken or too slow.
+const bucket = createServer((request, response) => {
+  if (request.url?.startsWith('/images/a-1.webp')) return response.end('image');
+  if (request.url?.startsWith('/images/broken.webp')) return response.writeHead(403).end();
+  if (request.url?.startsWith('/images/frozen.webp')) {
+    // The headers arrive, the content never does.
+    return response.writeHead(200, { 'content-length': 5 }).write('i');
+  }
+  response.writeHead(404).end('<Error><Code>NoSuchKey</Code></Error>');
+});
+
 let catalog: INestMicroservice;
 let app: INestApplication;
 let url: string;
 
 beforeAll(async () => {
-  process.env.CATALOG_GRPC_URL = CATALOG_URL;
+  await new Promise<void>((resolve) => bucket.listen(50941, '127.0.0.1', resolve));
+  Object.assign(process.env, {
+    CATALOG_GRPC_URL: CATALOG_URL,
+    S3_ENDPOINT: 'http://127.0.0.1:50941',
+    S3_REGION: 'garage',
+    S3_BUCKET: 'images',
+    S3_ACCESS_KEY_ID: 'id',
+    S3_SECRET_ACCESS_KEY: 'secret',
+  });
   const options = { ...grpcOptions('catalog', CATALOG_URL), logger: false as const };
   catalog = await NestFactory.createMicroservice(FakeCatalogModule, options);
   await catalog.listen();
@@ -67,6 +87,8 @@ beforeAll(async () => {
 afterAll(async () => {
   await app?.close();
   await catalog?.close();
+  bucket.closeAllConnections();
+  bucket.close();
 });
 
 async function get(path: string) {
@@ -137,6 +159,28 @@ test('a service that does not answer in 2 seconds is a 503', async () => {
     body: { error: { code: 'DEADLINE_EXCEEDED' } },
   });
   expect(Date.now() - start).toBeLessThan(2_800);
+});
+
+test('serves an image that the browser can keep', async () => {
+  const response = await fetch(`${url}/api/images/a-1.webp`);
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toBe('image/webp');
+  expect(response.headers.get('cache-control')).toContain('max-age=2592000');
+  expect(await response.text()).toBe('image');
+});
+
+test.each([
+  ['missing.webp', 404],
+  // Never asked to the bucket.
+  ['a-1.png', 404],
+  ['..%2Fother%2Fa-1.webp', 404],
+  ['broken.webp', 500],
+  ['frozen.webp', 500],
+])('the image %s is a %i that the browser does not keep', { timeout: 8_000 }, async (key, http) => {
+  const response = await fetch(`${url}/api/images/${key}`);
+  expect(response.status).toBe(http);
+  expect(response.headers.get('cache-control')).toBeNull();
+  expect(await response.json()).toHaveProperty('error.code');
 });
 
 // Last: it stops the fake catalog.
