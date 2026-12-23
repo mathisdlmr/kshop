@@ -4,7 +4,7 @@ Boutique de cartes Pokémon en microservices, pour apprendre le back-end et le s
 
 **Règle prioritaire : chaque service doit être facile à lire pour quelqu'un qui fait de l'infra.** Entre deux solutions, prendre la plus simple à lire. Le projet sert à apprendre : expliquer les choix non évidents dans le compte rendu de tâche.
 
-État : cadrage terminé, aucun code. Prochaine tâche : 1.1 de la roadmap. Mettre cette ligne à jour en fin de tâche.
+État : 1.1 codée, à cocher quand la CI est verte sur GitHub. Prochaine tâche : 1.2 de la roadmap. Mettre cette ligne à jour en fin de tâche.
 
 ## Où trouver quoi
 
@@ -51,10 +51,10 @@ Si une spec est fausse ou incomplète, la corriger dans la même PR et le dire. 
 ## Conventions
 
 - Langues : code, commentaires, commits et branches en anglais ; `docs/` et README en français, relus avec le skill `humanizer` ; échanges en français, avec le skill `i-have-adhd`.
-- Commits : conventional commits `type(scope): description`. Scopes : le nom du service (`catalog`, `order`, ...), `web`, `importer`, `theme`, `packages`, `chart`, `contracts`, `docs`, `ci`. Un commit par sujet, une PR par tâche de la roadmap.
+- Commits : conventional commits `type(scope): description`. Scopes : le nom du service (`catalog`, `order`, ...), `web`, `importer`, `theme`, `packages`, `chart`, `contracts`, `docs`, `ci`. Pas de scope pour l'outillage de la racine. Un commit par sujet, une PR par tâche de la roadmap.
 - **Pas de trailer `Co-Authored-By: Claude`** dans les commits.
 - **Ne jamais pousser ni fusionner sans accord explicite.** `main` est protégée : PR et CI verte obligatoires.
-- Écrire chaque fichier commité comme si le dépôt était public : aucune information interne du homelab (IP, nom de nœud, tailnet, chemin Infisical réel). Elles vont dans `CLAUDE.local.md` (gitignoré). Aucune image de carte non plus.
+- Le dépôt est public : aucune information interne du homelab (IP, nom de nœud, tailnet, chemin Infisical réel). Elles vont dans `CLAUDE.local.md` (gitignoré). Aucune image de carte officielle non plus.
 - Une décision d'architecture nouvelle ou modifiée donne un nouvel ADR dans `docs/adr/`.
 - Toute logique non triviale (transition, validation, autorisation) arrive avec son test dans la même PR.
 - Un échec se journalise toujours, pas seulement le succès : `warn` s'il est attendu ou réessayé, `error` s'il est définitif, avec de quoi identifier l'opération (commande, message, appel sortant). Tout appel réseau sortant a un timeout explicite.
