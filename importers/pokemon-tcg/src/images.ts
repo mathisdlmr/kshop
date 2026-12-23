@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { env } from '@kshop/nest-kit';
 import type { Card } from './tcgdex.js';
 
 const DEFAULT_KEY = 'default.webp';
@@ -77,10 +78,4 @@ export async function download(url: string) {
 
 function path(key: string) {
   return `/api/images/${key}`;
-}
-
-function env(name: string) {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set`);
-  return value;
 }

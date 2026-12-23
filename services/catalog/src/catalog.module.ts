@@ -1,3 +1,4 @@
+import { env } from '@kshop/nest-kit';
 import { Module } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { CatalogController } from './catalog.controller.js';
@@ -11,8 +12,7 @@ import { PrismaClient } from './generated/prisma/client.js';
     {
       provide: PrismaClient,
       useFactory: () => {
-        const connectionString = process.env.CATALOG_DATABASE_URL;
-        if (!connectionString) throw new Error('CATALOG_DATABASE_URL is not set');
+        const connectionString = env('CATALOG_DATABASE_URL');
         const timeouts = { connectionTimeoutMillis: 5_000, query_timeout: 10_000 };
         return new PrismaClient({ adapter: new PrismaPg({ connectionString, ...timeouts }) });
       },
