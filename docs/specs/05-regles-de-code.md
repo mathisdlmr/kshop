@@ -110,7 +110,7 @@ Ils évitent ceux de khoster (3000, 3001, 5432, 6379, 1025, 8025, 3900), pour qu
 | | | notification | | 9060 |
 | | | relais de order, inventory, payment | | 9061, 9062, 9063 |
 
-Chaque service expose `/healthz` et `/metrics` sur son port de santé.
+Chaque service expose `/healthz` sur son port de santé, et `/metrics` à partir de la tâche 2.13.
 
 ## Git
 
