@@ -16,7 +16,12 @@ export class Images {
     },
     // Garage serves http://host/bucket/key, not http://bucket.host/key.
     forcePathStyle: true,
-    requestHandler: { connectionTimeout: 5_000, requestTimeout: 20_000 },
+    // Without throwOnRequestTimeout, a late answer is only a warning and the import hangs.
+    requestHandler: {
+      connectionTimeout: 5_000,
+      requestTimeout: 20_000,
+      throwOnRequestTimeout: true,
+    },
   });
 
   async copyDefault() {
@@ -31,13 +36,12 @@ export class Images {
     if (await this.exists(key)) return path(key);
 
     const url = `${card.image}/high.webp`;
-    const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-    if (response.status === 404) {
+    const image = await download(url);
+    if (!image) {
       console.warn(`${card.id}: no image at ${url}, using the default one`);
       return path(DEFAULT_KEY);
     }
-    if (!response.ok) throw new Error(`GET ${url}: HTTP ${response.status}`);
-    await this.put(key, new Uint8Array(await response.arrayBuffer()));
+    await this.put(key, image);
     return path(key);
   }
 
@@ -55,6 +59,20 @@ export class Images {
     const object = { Bucket: this.bucket, Key: key, Body: body, ContentType: 'image/webp' };
     await this.s3.send(new PutObjectCommand(object));
   }
+}
+
+// Returns nothing if the image does not exist. Checks the content: a bad file would stay in the
+// bucket for ever, since an image that is already there is not downloaded again.
+export async function download(url: string) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new Error(`GET ${url}: HTTP ${response.status}`);
+  const type = response.headers.get('content-type');
+  const body = new Uint8Array(await response.arrayBuffer());
+  if (type !== 'image/webp' || !body.length) {
+    throw new Error(`GET ${url}: not an image (${type}, ${body.length} bytes)`);
+  }
+  return body;
 }
 
 function path(key: string) {

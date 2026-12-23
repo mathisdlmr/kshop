@@ -21,10 +21,11 @@ pnpm --filter $P test                # sans réseau
 Chiffres relevés le 2026-12-23 : 188 extensions papier en français, soit 20 233 cartes. Les 15 extensions du jeu mobile Pocket sont exclues.
 
 1. Prévoir 2 Go de disque. Les images occupent environ 1,4 Go.
-2. Démarrer l'infrastructure, puis `catalog` dans un premier terminal :
+2. Démarrer l'infrastructure, puis `catalog` dans un premier terminal. Sur un poste neuf, suivre d'abord « Démarrer » dans le [README](../../README.md#démarrer) de la racine, pour le `.env` et les dépendances.
 
    ```sh
    docker compose up -d --wait
+   ./deploy/local/garage-init.sh
    pnpm --filter @kshop/catalog migrate
    pnpm --filter @kshop/catalog start
    ```
@@ -35,7 +36,7 @@ Chiffres relevés le 2026-12-23 : 188 extensions papier en français, soit 20 23
    pnpm --filter @kshop/importer-pokemon-tcg start --all 2>&1 | tee /tmp/import.log
    ```
 
-4. Lire la fin du journal. Si des cartes ont échoué, la dernière ligne de l'importeur donne les extensions à relancer : `import these sets again: sm3 xy2`. Il suffit de les passer en arguments :
+4. Lire la fin du journal. Si des cartes ont échoué, une ligne à la fin donne les extensions à relancer : `import these sets again: sm3 xy2`. Il suffit de les passer en arguments :
 
    ```sh
    pnpm --filter @kshop/importer-pokemon-tcg start sm3 xy2
@@ -58,7 +59,7 @@ En cas d'interruption, relancer la même commande : elle repart du début, mais 
 
 ### Choisir ses extensions
 
-Cette commande affiche l'identifiant, le nombre de cartes et le nom de chaque extension. Celles du jeu mobile y figurent aussi : leur identifiant commence par `A`, `B` ou `P-A`.
+Cette commande affiche l'identifiant, le nombre de cartes et le nom de chaque extension. Celles du jeu mobile y figurent aussi : leur identifiant commence par `A`, `B` ou `P-A`. Le nombre affiché est celui annoncé par l'éditeur : TCGdex a parfois moins de cartes.
 
 ```sh
 curl -s https://api.tcgdex.net/v2/fr/sets | jq -r '.[] | "\(.id)\t\(.cardCount.total)\t\(.name)"'

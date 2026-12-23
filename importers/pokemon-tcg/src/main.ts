@@ -35,12 +35,12 @@ for (const [index, setId] of setIds.entries()) {
   console.log(`[${index + 1}/${setIds.length}] ${setId}: ${imported} imported, ${failed} failed`);
 }
 
-console.log(`visible products: ${before} before, ${await countProducts()} now`);
-client.close();
 if (failedSets.length) {
   console.error(`some cards failed, import these sets again: ${failedSets.join(' ')}`);
   process.exitCode = 1;
 }
+console.log(`visible products: ${before} before, ${await countProducts()} now`);
+client.close();
 
 async function importSet(setId: string) {
   let imported = 0;
@@ -49,7 +49,7 @@ async function importSet(setId: string) {
   try {
     cardIds = await getCardIds(setId);
   } catch (error) {
-    console.error(`${setId}: ${error}`);
+    console.error(`${setId}: ${reason(error)}`);
     failed++;
   }
   // Each worker takes the next card until none is left.
@@ -59,7 +59,7 @@ async function importSet(setId: string) {
         await importCard(id);
         imported++;
       } catch (error) {
-        console.error(`${id}: ${error}`);
+        console.error(`${id}: ${reason(error)}`);
         failed++;
       }
     }
@@ -75,6 +75,11 @@ async function importCard(id: string) {
   await firstValueFrom(
     catalog.upsertProduct({ ...product, saleMode: SaleMode.SALE_MODE_UNSPECIFIED }),
   );
+}
+
+// fetch hides the useful part of a network error in its cause.
+function reason(error: unknown) {
+  return error instanceof Error && error.cause ? `${error} (${error.cause})` : String(error);
 }
 
 async function countProducts() {
