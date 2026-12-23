@@ -63,7 +63,7 @@ L'API pokemontcg.io, dont l'arrêt est annoncé pour le 1er mars 2027.
 
 ## Droits
 
-La licence MIT de TCGdex ne couvre ni les illustrations ni la marque Pokémon. Le dépôt et la boutique restent donc privés ([ADR 0010](../adr/0010-acces-prive.md)), et aucune image de carte n'est commitée.
+La licence MIT de TCGdex ne couvre ni les illustrations ni la marque Pokémon. La boutique reste donc privée ([ADR 0010](../adr/0010-acces-prive.md)). Le dépôt est public : aucune image de carte ni donnée importée n'y est commitée.
 
 ## Thèmes
 

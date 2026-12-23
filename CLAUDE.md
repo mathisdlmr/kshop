@@ -54,7 +54,7 @@ Si une spec est fausse ou incomplète, la corriger dans la même PR et le dire. 
 - Commits : conventional commits `type(scope): description`. Scopes : le nom du service (`catalog`, `order`, ...), `web`, `importer`, `theme`, `packages`, `chart`, `contracts`, `docs`, `ci`. Pas de scope pour l'outillage de la racine. Un commit par sujet, une PR par tâche de la roadmap.
 - **Pas de trailer `Co-Authored-By: Claude`** dans les commits.
 - **Ne jamais pousser ni fusionner sans accord explicite.** `main` est protégée : PR et CI verte obligatoires.
-- Écrire chaque fichier commité comme si le dépôt était public : aucune information interne du homelab (IP, nom de nœud, tailnet, chemin Infisical réel). Elles vont dans `CLAUDE.local.md` (gitignoré). Aucune image de carte non plus.
+- Le dépôt est public : aucune information interne du homelab (IP, nom de nœud, tailnet, chemin Infisical réel). Elles vont dans `CLAUDE.local.md` (gitignoré). Aucune image de carte officielle non plus.
 - Une décision d'architecture nouvelle ou modifiée donne un nouvel ADR dans `docs/adr/`.
 - Toute logique non triviale (transition, validation, autorisation) arrive avec son test dans la même PR.
 - Un échec se journalise toujours, pas seulement le succès : `warn` s'il est attendu ou réessayé, `error` s'il est définitif, avec de quoi identifier l'opération (commande, message, appel sortant). Tout appel réseau sortant a un timeout explicite.

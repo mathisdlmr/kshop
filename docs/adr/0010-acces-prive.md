@@ -4,7 +4,7 @@ Statut : accepté (2026-12-23)
 
 ## Problème
 
-Le projet doit rester privé : les illustrations et la marque Pokémon ne sont pas couvertes par la licence de TCGdex. Or, sur ce homelab, tout Ingress `*.mdlmr.fr` est accessible depuis Internet. De plus, la boutique n'a aucune connexion avant M3, y compris pour sa page d'administration.
+La boutique doit rester privée, même si le dépôt est public : les illustrations et la marque Pokémon ne sont pas couvertes par la licence de TCGdex. Or, sur ce homelab, tout Ingress `*.mdlmr.fr` est accessible depuis Internet. De plus, la boutique n'a aucune connexion avant M3, y compris pour sa page d'administration.
 
 ## Choix
 
