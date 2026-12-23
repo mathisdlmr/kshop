@@ -9,8 +9,9 @@ secret=0000000000000000000000000000000000000000000000000000000000000000
 bucket=kshop-images
 
 node=$(garage node id -q | cut -d@ -f1)
-# An unassigned node cannot store anything.
-if ! garage layout show | grep -q "${node:0:16}"; then
+layout=$(garage layout show)
+# Version 0: no layout was ever applied, even if one is staged. The node cannot store anything yet.
+if [[ $layout == *"layout version: 0"* ]]; then
   garage layout assign -z local -c 1G "$node"
   garage layout apply --version 1
 fi

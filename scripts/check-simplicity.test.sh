@@ -27,12 +27,15 @@ expect pass empty
 
 new valid
 seq 600 >"$tmp/valid/services/demo/main_test.go" # tests do not count
+mkdir -p "$tmp/valid/services/demo/node_modules" "$tmp/valid/services/demo/.venv"
+seq 600 | tee "$tmp/valid/services/demo/node_modules/dep.ts" >"$tmp/valid/services/demo/.venv/dep.py"
+seq 499 >"$tmp/valid/services/demo/service.go" # with main.go: exactly the limit
 mkdir "$tmp/valid/importers"
 echo pokemon >"$tmp/valid/importers/a.ts"
 expect pass valid
 
 new too-long
-seq 501 >"$tmp/too-long/services/demo/service.go"
+seq 500 >"$tmp/too-long/services/demo/service.go"
 expect fail too-long
 
 new no-readme
@@ -43,4 +46,11 @@ new theme-leak
 echo '// Pokémon card' >>"$tmp/theme-leak/services/demo/main.go"
 expect fail theme-leak
 
-echo 'check-simplicity: 5 cases ok'
+mkdir -p "$tmp/leak-in-apps/apps/web"
+echo 'const shop = "pokemon"' >"$tmp/leak-in-apps/apps/web/a.ts"
+expect fail leak-in-apps
+
+mkdir -p "$tmp/leak-in-name/packages/pokemon"
+expect fail leak-in-name
+
+echo 'check-simplicity: 7 cases ok'

@@ -5,7 +5,8 @@ set -euo pipefail
 
 for service in catalog; do
   psql -v ON_ERROR_STOP=1 -U postgres <<SQL
-CREATE USER "$service" PASSWORD '$service';
+-- CREATEDB is for local dev only: \`prisma migrate dev\` creates a temporary database.
+CREATE USER "$service" CREATEDB PASSWORD '$service';
 CREATE DATABASE "$service" OWNER "$service";
 -- By default every user can connect to every database.
 REVOKE CONNECT ON DATABASE "$service" FROM PUBLIC;

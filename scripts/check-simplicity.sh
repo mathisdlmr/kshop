@@ -10,7 +10,7 @@ fail() { echo "FAIL $1"; status=1; }
 
 # Source files written by hand: no dependency, build output, generated code, test or migration.
 sources() {
-  find "$1" \( -name node_modules -o -name dist -o -name generated -o -name migrations -o -name test \) -prune -o \
+  find "$1" \( -name node_modules -o -name .venv -o -name dist -o -name generated -o -name migrations -o -name test \) -prune -o \
     -type f \( -name '*.ts' -o -name '*.go' -o -name '*.py' \) \
     ! -name '*.test.ts' ! -name '*_test.go' ! -name 'test_*.py' -print0
 }
@@ -26,7 +26,8 @@ done
 # The shop must work with another catalogue: only importers/ and themes/ know this word.
 for dir in services packages contracts apps; do
   [ -d "$dir" ] || continue
-  if grep -rniE 'pok(e|é)mon' "$dir" --exclude-dir={node_modules,dist,.next}; then
+  if grep -rniE 'pok(e|é)mon' "$dir" --exclude-dir={node_modules,.venv,dist,.next} ||
+    find "$dir" \( -name node_modules -o -name .venv -o -name dist -o -name .next \) -prune -o -iname '*pokemon*' -print | grep .; then
     fail "the theme leaks into $dir/ (lines above)"
   fi
 done
