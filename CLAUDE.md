@@ -20,6 +20,7 @@ Boutique de cartes Pokémon en microservices, pour apprendre le back-end et le s
 | Importeur, thèmes | `docs/specs/06-catalogue-et-themes.md` |
 | Cluster, CI, observabilité | `docs/specs/07-deploiement.md` |
 | Tâches | `docs/specs/08-roadmap.md` |
+| Interface, thème, illustrations de démonstration | `docs/specs/09-design.md` |
 
 Les specs vivent dans `docs/specs/` et les décisions dans `docs/adr/`. Ne pas créer `docs/superpowers/`, `docs/decisions/` ni un second plan : la roadmap est le plan.
 

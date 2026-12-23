@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 63 88" role="img">
+  <title>Renard de cuivre (nacrée)</title>
+  <rect width="63" height="88" rx="2" fill="#004C31"/>
+  <svg x="3" y="3" width="57" height="70" viewBox="0 0 57 70">
+    <rect width="57" height="70" fill="#24CDEE"/>
+    <circle cx="28" cy="25" r="20" fill="#7FEBFF"/>
+    <path d="M0 48l14-12 13 12 12-15 18 15v22H0z" fill="#00937C"/>
+    <path d="M12 70q2-20 16-20t17 20z" fill="#006A4D"/>
+    <path d="M12 20l3 21 13 15 14-15 3-21-11 9H23z" fill="#008960"/>
+    <path d="M15 25l1 9 5-4zM42 25l-1 9-5-4z" fill="#00371F"/>
+    <path d="M15 41l13 15 14-15-9 1-5 7-4-7z" fill="#DCF8FF"/>
+    <circle cx="22" cy="38" r="1.8" fill="#001A0F"/>
+    <circle cx="35" cy="38" r="1.8" fill="#001A0F"/>
+    <circle cx="28.5" cy="54" r="2" fill="#001A0F"/>
+  </svg>
+  <rect x="3" y="75" width="57" height="10" rx="1.5" fill="#FFFFFF" opacity=".9"/>
+  <path d="M7 79h24M7 82h15" stroke="#004C31" stroke-width="1.3"/>
+  <circle cx="54" cy="80" r="2.5" fill="#004C31"/>
+</svg>

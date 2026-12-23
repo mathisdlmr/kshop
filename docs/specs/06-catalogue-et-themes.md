@@ -70,7 +70,7 @@ La licence MIT de TCGdex ne couvre ni les illustrations ni la marque Pokémon. L
 Le thème pour l'instant défini pour le projet est Pokémon, mais doit être facilement modifiable pour adapter à un autre thème
 
 - Le mot « pokemon » est interdit dans `services/`, `packages/`, `contracts/` et `apps/`. La configuration peut nommer le thème (`THEME=pokemon`).
-- Un thème est un dossier `themes/<nom>/` avec `theme.json` (nom de la boutique, couleurs, filtres affichés) et `default.webp`.
+- Un thème est un dossier `themes/<nom>/` avec `theme.json` (nom de la boutique, libellé des catégories, couleurs, polices, rayons, ombres, bordures, filtres affichés ; format dans [09-design](09-design.md)) et `default.webp`.
 - Un filtre indique une clé d'`attributes` et son libellé, par exemple `{ "key": "rarity", "label": "Rareté" }`. `web` n'a aucune connaissance de ces clés. Ces filtres arrivent avec `search` en M4. Avant, on ne filtre que par `category`, dont `ListProducts` renvoie la liste.
 - `web` choisit le thème avec la variable `THEME`.
 

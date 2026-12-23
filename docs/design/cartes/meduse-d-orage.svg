@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 63 88" role="img">
+  <title>Méduse d'orage</title>
+  <rect width="63" height="88" rx="2" fill="#2B1470"/>
+  <svg x="3" y="3" width="57" height="70" viewBox="0 0 57 70">
+    <rect width="57" height="70" fill="#4A2BB8"/>
+    <path d="M0 0h57v22q-14 9-28 0T0 22z" fill="#33198C"/>
+    <path d="M8 20l8 0-4 9 7 0-13 18 4-14H4z" fill="#FFE14D"/>
+    <path d="M47 34l6 0-3 7 5 0-10 14 3-11h-5z" fill="#FFE14D"/>
+    <path d="M20 38q-4 8 0 15t-2 15M26 38q4 8 0 15t1 17M33 38q-4 8 1 15t-2 15M39 38q5 8 1 14t3 13" fill="none" stroke="#FF9ED1" stroke-width="2" stroke-linecap="round"/>
+    <path d="M14 39q0-24 15.5-24T45 39q-4 4-8 0-4 4-7.5 0-4 4-8 0-4 4-7.5 0z" fill="#FF5FAE"/>
+    <path d="M20 30q1-10 8-11" fill="none" stroke="#FFD0E8" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="25" cy="33" r="1.7" fill="#2B1470"/>
+    <circle cx="34" cy="33" r="1.7" fill="#2B1470"/>
+  </svg>
+  <rect x="3" y="75" width="57" height="10" rx="1.5" fill="#FFFFFF" opacity=".9"/>
+  <path d="M7 79h24M7 82h15" stroke="#2B1470" stroke-width="1.3"/>
+  <circle cx="54" cy="80" r="2.5" fill="#2B1470"/>
+</svg>

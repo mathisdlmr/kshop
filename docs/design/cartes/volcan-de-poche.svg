@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="630" height="880" viewBox="0 0 63 88" role="img">
+  <title>Volcan de poche</title>
+  <rect width="63" height="88" rx="2" fill="#5A0F1C"/>
+  <svg x="3" y="3" width="57" height="70" viewBox="0 0 57 70">
+    <rect width="57" height="70" fill="#EF3E46"/>
+    <circle cx="28" cy="16" r="10" fill="#FFB3A0"/>
+    <circle cx="18" cy="12" r="7" fill="#FFD0C2"/>
+    <circle cx="39" cy="11" r="8" fill="#FFD0C2"/>
+    <path d="M4 70l16-42h17l16 42z" fill="#6B1A2E"/>
+    <path d="M20 28h17l2 6-5 9-4-6-4 14-5-15-3-2z" fill="#FFB703"/>
+    <circle cx="22" cy="54" r="2" fill="#fff"/>
+    <circle cx="35" cy="54" r="2" fill="#fff"/>
+    <path d="M24 60q4.5 4 9 0" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M0 62l10-6 8 8 9 6H0zM57 60l-10-3-6 13h16z" fill="#A81E33"/>
+  </svg>
+  <rect x="3" y="75" width="57" height="10" rx="1.5" fill="#FFFFFF" opacity=".9"/>
+  <path d="M7 79h24M7 82h15" stroke="#5A0F1C" stroke-width="1.3"/>
+  <circle cx="54" cy="80" r="2.5" fill="#5A0F1C"/>
+</svg>
