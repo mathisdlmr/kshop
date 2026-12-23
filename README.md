@@ -6,7 +6,7 @@ Le dossier de conception est dans [docs/](docs/README.md), et l'avancement dans 
 
 ## Démarrer
 
-Il faut Docker, Node.js 22.18 ou plus récent et pnpm. `grpcurl` servira à partir de la tâche 1.3.
+Il faut Docker, Node.js 22.18 ou plus récent et pnpm. `grpcurl` sert à appeler les services à la main.
 
 ```sh
 cp .env.example .env
@@ -14,6 +14,8 @@ pnpm install
 docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910
 ./deploy/local/garage-init.sh     # une fois, après le premier démarrage
 ```
+
+Chaque service se lance d'après son README, par exemple [catalog](services/catalog/README.md).
 
 `docker compose down -v` efface les données locales.
 

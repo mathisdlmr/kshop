@@ -1,0 +1,135 @@
+import 'reflect-metadata';
+import { execFileSync } from 'node:child_process';
+import { status } from '@grpc/grpc-js';
+import { CatalogServiceClient, SaleMode, UpsertProductRequest } from '@kshop/contracts/catalog';
+import { INestMicroservice } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { ClientGrpcProxy } from '@nestjs/microservices';
+import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { firstValueFrom } from 'rxjs';
+import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { CatalogModule, grpcOptions } from './catalog.module.js';
+import { PrismaClient } from './generated/prisma/client.js';
+
+// The whole service, called over gRPC, with a real PostgreSQL.
+const URL = '127.0.0.1:50951';
+const UNKNOWN_ID = '00000000-0000-7000-8000-000000000000';
+let postgres: StartedPostgreSqlContainer;
+let app: INestMicroservice;
+let client: ClientGrpcProxy;
+let catalog: CatalogServiceClient;
+
+beforeAll(async () => {
+  postgres = await new PostgreSqlContainer('postgres:18-alpine').start();
+  process.env.CATALOG_DATABASE_URL = postgres.getConnectionUri();
+  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy']);
+  app = await NestFactory.createMicroservice(CatalogModule, { ...grpcOptions(URL), logger: false });
+  await app.listen();
+  client = new ClientGrpcProxy(grpcOptions(URL).options);
+  catalog = client.getService<CatalogServiceClient>('CatalogService');
+});
+
+afterAll(async () => {
+  client?.close();
+  await app?.close();
+  await postgres?.stop();
+});
+
+beforeEach(() => app.get(PrismaClient).product.deleteMany());
+
+async function upsert(fields: Partial<UpsertProductRequest> = {}) {
+  const request: UpsertProductRequest = {
+    sku: 'a-1',
+    name: 'Card',
+    description: '',
+    priceCents: 250,
+    imageUrl: '/api/images/a-1.webp',
+    category: 'first',
+    saleMode: SaleMode.SALE_MODE_UNSPECIFIED,
+    attributesJson: '',
+    ...fields,
+  };
+  return (await firstValueFrom(catalog.upsertProduct(request))).product!;
+}
+
+const list = (category = '', page = 1, pageSize = 10) =>
+  firstValueFrom(catalog.listProducts({ category, page, pageSize }));
+
+test('creates a product, then reads it back', async () => {
+  const created = await upsert({ attributesJson: '{"hp":60}' });
+  expect(created).toMatchObject({ sku: 'a-1', priceCents: 250, attributesJson: '{"hp":60}' });
+  expect(created.saleMode).toBe(SaleMode.SALE_MODE_DIRECT);
+  expect(await firstValueFrom(catalog.getProduct({ id: created.id }))).toEqual({
+    product: created,
+  });
+});
+
+test('the same sku updates the product and keeps its id', async () => {
+  const first = await upsert();
+  const second = await upsert({ name: 'Renamed', priceCents: 300 });
+  expect(second).toEqual({ ...first, name: 'Renamed', priceCents: 300 });
+  expect((await list()).total).toBe(1);
+});
+
+test('a new import does not put a hidden product back on sale', async () => {
+  await upsert({ saleMode: SaleMode.SALE_MODE_HIDDEN });
+  expect((await upsert()).saleMode).toBe(SaleMode.SALE_MODE_HIDDEN);
+});
+
+test('an existing product can change its sale mode', async () => {
+  await upsert();
+  for (const saleMode of [SaleMode.SALE_MODE_AUCTION, SaleMode.SALE_MODE_HIDDEN]) {
+    expect((await upsert({ saleMode })).saleMode).toBe(saleMode);
+  }
+});
+
+test('hidden products are absent from lists but can be read by id', async () => {
+  const hidden = await upsert({ saleMode: SaleMode.SALE_MODE_HIDDEN });
+  expect(await list()).toEqual({ products: [], total: 0, categories: [] });
+  const found = await firstValueFrom(catalog.getProducts({ ids: [hidden.id, UNKNOWN_ID] }));
+  expect(found.products).toEqual([hidden]);
+});
+
+test('lists by page and category, with every category', async () => {
+  await upsert({ sku: 'b-1', category: 'second' });
+  await upsert({ sku: 'a-2' });
+  await upsert({ sku: 'a-1' });
+  const skus = async (...args: Parameters<typeof list>) =>
+    (await list(...args)).products.map((product) => product.sku);
+
+  expect(await skus()).toEqual(['a-1', 'a-2', 'b-1']);
+  expect(await skus('', 2, 2)).toEqual(['b-1']);
+  expect(await skus('second')).toEqual(['b-1']);
+  expect(await list('second')).toMatchObject({
+    total: 1,
+    categories: [
+      { name: 'first', productCount: 2 },
+      { name: 'second', productCount: 1 },
+    ],
+  });
+});
+
+test('an unknown product is NOT_FOUND', async () => {
+  await expect(firstValueFrom(catalog.getProduct({ id: UNKNOWN_ID }))).rejects.toMatchObject({
+    code: status.NOT_FOUND,
+  });
+});
+
+test.each<[string, () => Promise<unknown>]>([
+  ['malformed id', () => firstValueFrom(catalog.getProduct({ id: 'x' }))],
+  ['101 ids', () => firstValueFrom(catalog.getProducts({ ids: Array(101).fill(UNKNOWN_ID) }))],
+  ['page 0', () => list('', 0)],
+  ['page of 0 products', () => list('', 1, 0)],
+  ['page of 101 products', () => list('', 1, 101)],
+  ['missing sku', () => upsert({ sku: '' })],
+  ['missing name', () => upsert({ name: '' })],
+  ['missing image', () => upsert({ imageUrl: '' })],
+  ['missing category', () => upsert({ category: '' })],
+  ['unknown sale mode', () => upsert({ saleMode: 7 as SaleMode })],
+  ['price above 2^53', () => upsert({ priceCents: 2 ** 60 })],
+  ['free product', () => upsert({ priceCents: 0 })],
+  ['broken attributes', () => upsert({ attributesJson: '{' })],
+  ['attributes that are not an object', () => upsert({ attributesJson: '[1]' })],
+])('%s is INVALID_ARGUMENT', async (_name, call) => {
+  await expect(call()).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+});

@@ -4,7 +4,7 @@ Boutique de cartes Pokémon en microservices, pour apprendre le back-end et le s
 
 **Règle prioritaire : chaque service doit être facile à lire pour quelqu'un qui fait de l'infra.** Entre deux solutions, prendre la plus simple à lire. Le projet sert à apprendre : expliquer les choix non évidents dans le compte rendu de tâche.
 
-État : 1.1 et 1.2 terminées. Prochaine tâche : 1.3 de la roadmap. Mettre cette ligne à jour en fin de tâche.
+État : 1.1 à 1.3 terminées. Prochaine tâche : 1.4 de la roadmap. Mettre cette ligne à jour en fin de tâche.
 
 ## Où trouver quoi
 
@@ -62,4 +62,4 @@ Si une spec est fausse ou incomplète, la corriger dans la même PR et le dire. 
 - Un échec se journalise toujours, pas seulement le succès : `warn` s'il est attendu ou réessayé, `error` s'il est définitif, avec de quoi identifier l'opération (commande, message, appel sortant). Tout appel réseau sortant a un timeout explicite.
 - Jamais de secret dans Git ni dans les logs. Le `.env` est gitignoré, `.env.example` liste toutes les variables avec des valeurs factices.
 - Sur le cluster, seulement des commandes `kubectl` de lecture. Les changements passent par une PR dans `k3s-project`, que Claude ne fusionne jamais.
-- Plusieurs bibliothèques ont une version majeure récente (NestJS 12, Prisma 8). Lire la documentation de la version installée avant d'utiliser leur API.
+- Plusieurs bibliothèques ont une version majeure récente (NestJS 12 ; Prisma reste en 7, voir la spec 05). Lire la documentation de la version installée avant d'utiliser leur API.
