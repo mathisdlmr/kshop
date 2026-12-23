@@ -4,7 +4,7 @@ Boutique de cartes Pokémon en microservices, pour apprendre le back-end et le s
 
 **Règle prioritaire : chaque service doit être facile à lire pour quelqu'un qui fait de l'infra.** Entre deux solutions, prendre la plus simple à lire. Le projet sert à apprendre : expliquer les choix non évidents dans le compte rendu de tâche.
 
-État : 1.1 à 1.5 terminées. Prochaine tâche : 1.6 de la roadmap. Mettre cette ligne à jour en fin de tâche.
+État : 1.1 à 1.6 terminées. Prochaine tâche : 1.7 de la roadmap. Mettre cette ligne à jour en fin de tâche.
 
 ## Où trouver quoi
 
