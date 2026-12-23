@@ -22,6 +22,8 @@ Extensions importées au départ, soit 576 cartes :
 | `me02` | Flammes Fantasmagoriques | 130 |
 | `sv01` | Écarlate et Violet | 258 |
 
+Sans argument, l'importeur prend ces trois extensions. Il accepte aussi une liste d'extensions, ou `--all` pour les 20 233 cartes papier disponibles en français. La procédure est dans son [README](../../importers/pokemon-tcg/README.md).
+
 Ne pas prendre d'extension de la série `tcgp` (`B1`, `B2`, ...) : ce sont des cartes du jeu mobile Pocket, sans existence physique.
 
 ### Correspondance
@@ -47,15 +49,15 @@ L'importeur appelle `SetStock` avec 5 exemplaires, uniquement pour les produits 
 
 `pricing.cardmarket.trend`, converti en centimes, avec un minimum de 50 centimes. Sur ces trois extensions, 360 cartes sur 576 valent moins de 10 centimes : sans minimum, la boutique vendrait surtout des cartes à 4 centimes. Le plus haut prix relevé est de 430,83 €.
 
-Si `trend` manque, appliquer un prix par rareté. Le cas ne s'est présenté sur aucune des 576 cartes, donc une petite table de correspondance dans l'importeur suffit.
+Si `trend` manque, appliquer un prix par rareté, avec une petite table dans l'importeur. Aucune des 576 cartes n'est dans ce cas, mais environ 4 % des cartes papier le sont.
 
 ### Images
 
-L'importeur télécharge `<image>/high.webp` (environ 70 Ko) et l'écrit dans le bucket `kshop-images` sous la clé `<sku>.webp`. Une image déjà présente n'est pas téléchargée de nouveau. Une carte sans champ `image` reçoit `/api/images/default.webp`. L'importeur copie ce fichier dans le bucket depuis `themes/pokemon/default.webp`.
+L'importeur télécharge `<image>/high.webp` (environ 70 Ko) et l'écrit dans le bucket `kshop-images` sous la clé `<sku>.webp`. Une image déjà présente n'est pas téléchargée de nouveau. Une carte sans champ `image` reçoit `/api/images/default.webp`, tout comme les deux cartes Zarbi dont l'identifiant contient `!` ou `?`, que la gateway ne sert pas ([ADR 0009](../adr/0009-images-servies-par-la-gateway.md)). L'importeur copie ce fichier dans le bucket depuis `themes/pokemon/default.webp`.
 
 ### Génération
 
-Une carte n'a pas de génération. On la déduit de `dexId[0]` avec `https://pokeapi.co/api/v2/pokemon-species/<dexId>`, champ `generation`. Les cartes Dresseur et Énergie n'ont pas de `dexId` et n'ont donc pas de génération. Garder les réponses en mémoire pendant l'import évite les appels en double.
+Une carte n'a pas de génération. On la déduit de `dexId[0]` avec `https://pokeapi.co/api/v2/generation/<n>`, qui donne toutes les espèces d'une génération : une dizaine d'appels au début de l'import, quel que soit le nombre de cartes. Les cartes Dresseur et Énergie n'ont pas de `dexId` et n'ont donc pas de génération.
 
 ### Sources à éviter
 

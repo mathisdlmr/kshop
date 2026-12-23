@@ -15,7 +15,7 @@ docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910
 ./deploy/local/garage-init.sh     # une fois, après le premier démarrage
 ```
 
-Chaque service se lance d'après son README, par exemple [catalog](services/catalog/README.md).
+Chaque service se lance d'après son README, par exemple [catalog](services/catalog/README.md). Pour remplir la boutique, voir l'[importeur](importers/pokemon-tcg/README.md).
 
 `docker compose down -v` efface les données locales.
 
