@@ -53,7 +53,8 @@ class FakeCatalogModule {}
 
 // Just enough S3 to read one image. The other keys are missing, broken or too slow.
 const bucket = createServer((request, response) => {
-  if (request.url?.startsWith('/images/a-1.webp')) return response.end('image');
+  // Also answers to the keys that the gateway must refuse by itself.
+  if (/a-1\.(webp|png)/.test(request.url ?? '')) return response.end('image');
   if (request.url?.startsWith('/images/broken.webp')) return response.writeHead(403).end();
   if (request.url?.startsWith('/images/frozen.webp')) {
     // The headers arrive, the content never does.
@@ -171,7 +172,7 @@ test('serves an image that the browser can keep', async () => {
 
 test.each([
   ['missing.webp', 404],
-  // Never asked to the bucket.
+  // The bucket has these two, but the gateway does not ask for them.
   ['a-1.png', 404],
   ['..%2Fother%2Fa-1.webp', 404],
   ['broken.webp', 500],
