@@ -2,13 +2,14 @@ import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
 import { status } from '@grpc/grpc-js';
 import { CatalogServiceClient, SaleMode, UpsertProductRequest } from '@kshop/contracts/catalog';
+import { grpcOptions } from '@kshop/nest-kit';
 import { INestMicroservice } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ClientGrpcProxy } from '@nestjs/microservices';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { firstValueFrom } from 'rxjs';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
-import { CatalogModule, grpcOptions } from './catalog.module.js';
+import { CatalogModule } from './catalog.module.js';
 import { PrismaClient } from './generated/prisma/client.js';
 
 // The whole service, called over gRPC, with a real PostgreSQL.
@@ -23,9 +24,12 @@ beforeAll(async () => {
   postgres = await new PostgreSqlContainer('postgres:18-alpine').start();
   process.env.CATALOG_DATABASE_URL = postgres.getConnectionUri();
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy']);
-  app = await NestFactory.createMicroservice(CatalogModule, { ...grpcOptions(URL), logger: false });
+  app = await NestFactory.createMicroservice(CatalogModule, {
+    ...grpcOptions('catalog', URL),
+    logger: false,
+  });
   await app.listen();
-  client = new ClientGrpcProxy(grpcOptions(URL).options);
+  client = new ClientGrpcProxy(grpcOptions('catalog', URL).options);
   catalog = client.getService<CatalogServiceClient>('CatalogService');
 });
 
@@ -118,6 +122,7 @@ test('an unknown product is NOT_FOUND', async () => {
 test.each<[string, () => Promise<unknown>]>([
   ['malformed id', () => firstValueFrom(catalog.getProduct({ id: 'x' }))],
   ['101 ids', () => firstValueFrom(catalog.getProducts({ ids: Array(101).fill(UNKNOWN_ID) }))],
+  ['category with a null byte', () => list('\0')],
   ['page 0', () => list('', 0)],
   ['page of 0 products', () => list('', 1, 0)],
   ['page of 101 products', () => list('', 1, 101)],

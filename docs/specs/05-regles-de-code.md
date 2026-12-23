@@ -10,7 +10,7 @@ Une personne qui fait de l'infra doit pouvoir ouvrir n'importe quel service, le 
 4. La saga est un `switch`. Un message arrive, on regarde le statut, on écrit le suivant.
 5. SQL visible en Go. Requêtes écrites à la main avec pgx, sans ORM. Prisma côté NestJS.
 6. Configuration par variables d'environnement, toutes listées dans le README du service.
-7. Peu de code partagé. Une petite bibliothèque par langage pour les logs, les traces et la connexion à RabbitMQ. Jamais de logique métier.
+7. Peu de code partagé. Une petite bibliothèque par langage pour les logs, les traces, `/healthz`, les options gRPC et la connexion à RabbitMQ. Jamais de logique métier.
 8. Les commentaires expliquent pourquoi, pas ce que fait la ligne.
 9. Un README d'une page par service : rôle, opérations gRPC, messages reçus et envoyés, tables, variables, commande de lancement.
 

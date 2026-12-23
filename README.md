@@ -23,6 +23,8 @@ Chaque service se lance d'après son README, par exemple [catalog](services/cata
 
 Les contrats gRPC sont dans `contracts/proto`. Après une modification, `pnpm generate` met à jour `contracts/gen`, qui est commité.
 
+Après une modification de `packages/nest-kit`, y compris par `git pull`, lancer `pnpm --filter @kshop/nest-kit build`. Sinon les services gardent l'ancienne version, sans erreur.
+
 ## Vérifier
 
 ```sh

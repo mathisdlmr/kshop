@@ -96,6 +96,8 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 | `GET /api/search`, `GET /api/collection`, `GET /api/products/:id/recommendations`, `GET /api/admin/stats` | `search`, `collection`, `analytics` | M4 |
 | `GET /api/auctions`, `GET /api/auctions/:id`, `POST /api/auctions/:id/bids`, `POST /api/admin/auctions` | `auction` | M5 |
 
+`GET /api/products` accepte `category`, `page` (1 par défaut) et `pageSize` (24 par défaut). Les réponses sont en camelCase, `attributes` y est un objet JSON et `saleMode` vaut `direct`, `auction` ou `hidden`.
+
 Une erreur a toujours la même forme : `{ "error": { "code": "NOT_FOUND", "message": "..." } }`.
 
 | Code gRPC | HTTP |
@@ -106,7 +108,9 @@ Une erreur a toujours la même forme : `{ "error": { "code": "NOT_FOUND", "messa
 | `NOT_FOUND` | 404 |
 | `ALREADY_EXISTS`, `FAILED_PRECONDITION` | 409 |
 | `UNAVAILABLE`, `DEADLINE_EXCEEDED` | 503 |
-| tout le reste | 500, sans détail interne dans la réponse |
+| tout le reste | 500 |
+
+Le détail d'une erreur 500 ou 503 reste dans les logs de la gateway : il peut contenir une adresse interne.
 
 ## Dépôt
 

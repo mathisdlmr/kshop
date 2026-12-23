@@ -37,6 +37,8 @@ export class CatalogService implements OnApplicationShutdown {
   }
 
   async listProducts(category: string, page: number, pageSize: number) {
+    // PostgreSQL would reject it with an internal error.
+    if (category.includes('\0')) throw invalid('category contains a null byte');
     if (page < 1) throw invalid('page starts at 1');
     if (pageSize < 1 || pageSize > MAX_ITEMS) throw invalid(`page_size is 1 to ${MAX_ITEMS}`);
 

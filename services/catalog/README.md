@@ -20,7 +20,7 @@ Une requête mal formée donne `INVALID_ARGUMENT`. Le service n'envoie et ne re�
 | Fichier | Rôle |
 |---|---|
 | `src/main.ts` | démarrage, `/healthz` |
-| `src/catalog.module.ts` | connexion à la base, options gRPC |
+| `src/catalog.module.ts` | connexion à la base |
 | `src/catalog.controller.ts` | traduit les messages gRPC |
 | `src/catalog.service.ts` | validation et requêtes |
 | `prisma/` | table `products` et ses migrations |
