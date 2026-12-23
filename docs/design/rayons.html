@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kshop rayons</title>
+<meta name="claude:search" content="Maquette de boutique en ligne de cartes à collectionner : recherche, filtres, badges de rareté, quantités, panier et suivi de commande. Violet, jaune et blanc.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400..800&display=swap">
+<style>
+:root{color-scheme:light;--violet:#4A1FD1;--violet-dark:#3713A8;--yellow:#FFD52E;--ink:#170A3D;--muted:#51457A;--soft:#EFEAFF;--line:#D9D0F7}
+
+/* Base */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.45 "Rethink Sans",system-ui,sans-serif;color:var(--ink);background:#fff}
+h1,h2,h3,p,ul,ol,dl,dd,fieldset{margin:0;padding:0}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.08}
+ul,ol{list-style:none}
+fieldset{border:0}
+img{display:block;max-width:100%;height:auto}
+button,input,select{font:inherit;color:inherit}
+button,select,label,summary{cursor:pointer}
+button:disabled{cursor:not-allowed}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline}
+small{font-size:14px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1360px;margin:auto;padding-inline:clamp(16px,3vw,40px)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 24px;border:0;border-radius:10px;background:var(--yellow);font-weight:700}
+.btn:hover{background:#FFE373;text-decoration:none}
+.link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* Header */
+header{position:sticky;top:0;z-index:5;background:var(--violet);color:#fff}
+header .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px 20px;align-items:center;padding-block:12px}
+header :focus-visible{outline-color:var(--yellow)}
+.logo{font-size:30px;font-weight:800;letter-spacing:-.05em}
+.logo:hover{text-decoration:none}
+.search{position:relative;color:var(--ink)}
+.search .icon{position:absolute;left:16px;top:14px;color:var(--violet);pointer-events:none}
+.search input{width:100%;height:48px;border:0;border-radius:10px;padding:0 16px 0 48px;background:#fff}
+.nav{display:flex;align-items:center;gap:9px;min-height:48px;padding:0 14px;border-radius:10px;font-weight:600}
+.nav:hover{background:var(--violet-dark);text-decoration:none}
+.nav .icon{width:24px;height:24px}
+.nav b{min-width:24px;height:24px;padding:0 7px;border-radius:12px;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.nav.basket{background:var(--yellow);color:var(--ink)}
+.nav.basket:hover{background:#FFE373}
+
+/* Hero and sets */
+.hero{background:var(--violet);color:#fff;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;height:310px}
+.hero h1{font-size:clamp(33px,4.2vw,56px);font-weight:800;max-width:11em}
+.hero p{margin-top:14px;font-size:18px;max-width:36ch}
+.fan{position:relative;height:100%}
+.fan img{position:absolute;width:240px;left:50%;top:36px;margin-left:-120px;transform-origin:50% 130%;border-radius:11px;box-shadow:0 10px 30px #17003d80}
+.fan img:nth-child(1){rotate:-24deg}.fan img:nth-child(2){rotate:-8deg}.fan img:nth-child(3){rotate:8deg}.fan img:nth-child(4){rotate:24deg}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-block:24px 8px}
+.set{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:16px;align-items:center;text-align:left;padding:12px 16px 12px 12px;border:2px solid var(--soft);border-radius:14px;background:var(--soft)}
+.set:hover,.set[aria-pressed=true]{border-color:var(--violet)}
+.set[aria-pressed=true]{background:#fff}
+.set b{display:block;font-size:18px;letter-spacing:-.02em}
+.set>strong{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+/* One segment per card of the set */
+.track{display:flex;gap:4px;margin-top:8px}
+.track i{flex:1;height:8px;border-radius:4px;background:#CFC3F7}
+.track i.on{background:var(--violet)}
+
+/* Catalogue */
+.catalogue{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;padding-block:28px 64px;scroll-margin-top:80px;align-items:start}
+.filters summary{display:none}
+.filters form{display:grid;gap:26px}
+.filters legend{margin-bottom:6px;font-size:17px;font-weight:700}
+.filters label{display:flex;gap:10px;align-items:center;min-height:38px}
+.filters label small{margin-left:auto;font-variant-numeric:tabular-nums}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;margin:0;accent-color:var(--violet)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:18px}
+.bar h2{font-size:30px}
+.bar label{margin-left:auto;display:flex;gap:10px;align-items:center}
+select{height:44px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:#fff;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 20px}
+.nothing{padding:36px;border-radius:14px;background:var(--soft);font-size:18px}
+
+.card{display:flex;flex-direction:column;gap:4px}
+.pic{position:relative;display:block;margin-bottom:8px;padding:46px 21% 18px;border-radius:14px;background:var(--soft)}
+.pic:hover{background:#E1D8FF}
+.pic .badge{position:absolute;left:10px;top:10px}
+.owned{position:absolute;right:10px;top:10px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#1C7A46;color:#fff}
+.owned .icon{width:16px;height:16px;stroke-width:3}
+.soldout .pic img{opacity:.4}
+.card h3{font-size:18px;line-height:1.2}
+.foot{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.price{font-size:22px;font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+
+/* Rarity: the usual circle, diamond and star of trading cards, so colour is never alone */
+.badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px 0 9px;border-radius:14px;font-size:14px;font-weight:700;line-height:1;white-space:nowrap}
+.badge svg{width:12px;height:12px;fill:currentColor}
+.badge.Commune{background:#fff;color:#51457A}
+.badge.Rare{background:var(--violet);color:#fff}
+.badge.Légendaire{background:var(--yellow);color:var(--ink)}
+.badge.Légendaire svg{width:14px;height:14px}
+.filters .badge.Commune,.sheet .badge.Commune{background:var(--soft)}
+
+/* Quantity: "Ajouter", then - X + */
+.qty{display:flex;height:44px;border-radius:10px;background:var(--violet);color:#fff;font-weight:700;overflow:hidden}
+.qty button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;padding:0 12px}
+.qty button:hover:not(:disabled){background:var(--violet-dark)}
+.qty button:disabled{opacity:.45}
+.qty :focus-visible{outline:3px solid var(--yellow);outline-offset:-4px;border-radius:10px}
+.qty output{min-width:26px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.none{min-height:44px;display:inline-flex;align-items:center;gap:7px;font-weight:600;color:#6B2430}
+.stock{display:flex;align-items:center;gap:8px;font-weight:600;color:#17603A}
+.stock.low{color:#8A4B00}.stock.out{color:#8C1D2F}
+
+/* Product sheet */
+.crumbs{padding-block:20px;font-size:15px}
+.sheet{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 310px;gap:clamp(24px,3.5vw,56px);align-items:start;padding-bottom:56px}
+.sheet>.pic{padding:32px 18%;margin:0;background:var(--soft)}
+.sheet h1{font-size:clamp(32px,3.4vw,46px);margin:14px 0}
+.sheet p{font-size:18px}
+dl{margin-top:22px}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+dd{font-weight:600;text-align:right}
+.buy{display:grid;gap:14px;padding:22px;border:2px solid var(--violet);border-radius:16px}
+.buy .price{font-size:40px;line-height:1}
+.buy .qty{height:54px;font-size:18px}
+.buy .qty button{flex:1}.buy .qty output{flex:1}
+.more{background:var(--soft);padding:36px 0 48px}
+.more h2{font-size:26px;margin-bottom:18px}
+.more .pic{background:#fff}
+.more .badge.Commune{background:var(--soft)}
+
+/* Basket and orders */
+.page{padding-block:36px 72px}
+.page h1{display:flex;align-items:center;gap:14px;font-size:40px;margin-bottom:20px}
+.page h1 .icon{width:36px;height:36px;color:var(--violet)}
+.checkout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.line{display:grid;grid-template-columns:68px minmax(0,1fr) auto 96px 44px;gap:18px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.line h2{font-size:19px;margin-bottom:6px}
+.line .price{text-align:right}
+.trash{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:#8C1D2F}
+.trash:hover{background:#FFE7EA}
+.summary{display:grid;gap:18px;padding:26px;border-radius:16px;background:var(--soft)}
+.summary h2{font-size:24px}
+.summary .row{display:flex;justify-content:space-between}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px;border-top:2px solid var(--ink);font-size:28px;font-weight:800}
+.pay{display:grid;gap:8px}
+.pay legend{font-weight:700;margin-bottom:8px}
+.pay label{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:10px;background:#fff;border:2px solid #fff}
+.pay label .icon{margin-left:auto;color:var(--violet)}
+.pay label:has(:checked){border-color:var(--violet)}
+.empty{display:grid;justify-items:start;gap:16px;padding:40px;border-radius:16px;background:var(--soft);font-size:18px}
+.empty>.icon{width:44px;height:44px;color:var(--violet)}
+
+.order{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px 48px;padding:24px;border:2px solid var(--line);border-radius:16px;margin-bottom:16px}
+.order h2{font-size:22px;margin-bottom:2px}
+.order .head{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:14px}
+.status{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px 0 10px;border-radius:16px;font-size:15px;font-weight:700;white-space:nowrap}
+.status .icon{width:17px;height:17px;stroke-width:2.500}
+.status.wait{background:#FFF0B0;color:#4A3600}.status.done{background:#CFF3DC;color:#0B4A26}.status.fail{background:#FFDDE1;color:#7A0F22}
+.bought{display:grid;gap:8px}
+.bought li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.steps li{position:relative;display:grid;justify-items:center;align-content:start;gap:8px;text-align:center;font-weight:600;font-size:15px}
+.steps li+li::before{content:"";position:absolute;top:21px;right:calc(50% + 28px);left:calc(-50% + 28px);height:3px;background:var(--line)}
+.steps li.done+li:not(.todo)::before{background:#1C7A46}
+.steps span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--muted)}
+.steps .done span{background:#1C7A46;color:#fff}.steps .wait span{background:var(--yellow);color:var(--ink)}.steps .fail span{background:#B3213A;color:#fff}
+.steps .todo{color:var(--muted);font-weight:400}
+.order .say{margin-top:18px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between}
+
+footer{background:var(--ink);color:#fff;padding:26px 0}
+
+@media(prefers-reduced-motion:no-preference){
+  .bump{animation:bump .25s}
+  @keyframes bump{50%{scale:1.35}}
+  .steps .wait .icon{animation:turn 2s linear infinite}
+  @keyframes turn{to{rotate:360deg}}
+}
+@media(max-width:1150px){
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.buy{grid-column:1/3}
+  .order{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:820px){
+  header .wrap{grid-template-columns:1fr auto auto;gap:10px 6px}
+  .search{grid-column:1/4;grid-row:2}
+  .nav{padding:0 12px}.nav span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .hero .wrap{grid-template-columns:minmax(0,1fr);height:auto;padding-top:26px}
+  .fan{height:180px}.fan img{width:150px;margin-left:-75px;top:24px}
+  .sets{grid-template-columns:minmax(0,1fr);gap:8px}.set{grid-template-columns:40px minmax(0,1fr) auto;padding:8px 14px 8px 8px}
+  .catalogue{grid-template-columns:minmax(0,1fr);gap:20px;scroll-margin-top:124px}
+  .filters{border:2px solid var(--line);border-radius:12px}
+  .filters summary{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 16px;font-weight:700;list-style:none}
+  .filters summary::-webkit-details-marker{display:none}
+  .filters form{padding:6px 16px 18px;gap:18px}.filters label{min-height:44px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}
+  .pic{padding:44px 17% 14px}.pic .badge{left:8px;top:8px}.owned{right:8px;top:8px}
+  .card h3{font-size:16px}
+  .foot .qty{width:100%}.foot .qty button{flex:1}
+  .bar label{margin-left:0;width:100%}.bar select{flex:1}
+  .sheet,.checkout{grid-template-columns:minmax(0,1fr)}.buy{grid-column:auto}
+  .page h1{font-size:34px}
+  .line{grid-template-columns:56px minmax(0,1fr) auto;gap:10px 14px}
+  .line>img{grid-row:1/3}.line>a{grid-row:1/3}.line .trash{grid-column:3;grid-row:1;justify-self:end}.line .price{grid-column:3;grid-row:2}.line>div{grid-column:2}.line .qty{justify-self:start;grid-column:2;grid-row:2}
+  .order{padding:18px}.empty{padding:26px}
+}
+</style>
+</head>
+<body>
+
+<svg hidden>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500 21 21"/></symbol>
+  <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3 9h18l-2 11H5zM8 9l3-6M16 9l-3-6M9.500 13v3.500M14.500 13v3.500"/></symbol>
+  <symbol id="i-orders" viewBox="0 0 24 24"><path d="M12 3l8.500 4.500v9L12 21l-8.500-4.500v-9zM3.500 7.500 12 12l8.500-4.500M12 12v9M7.700 5.300l8.500 4.500"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500 10 17.500 19.500 7"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></symbol>
+  <symbol id="i-low" viewBox="0 0 24 24"><path d="M12 4 21.500 20h-19zM12 10v4M12 17v.2"/></symbol>
+  <symbol id="i-pay" viewBox="0 0 24 24"><rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="r-Commune" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.500"/></symbol>
+  <symbol id="r-Rare" viewBox="0 0 12 12"><path d="M6 0l5 6-5 6-5-6z"/></symbol>
+  <symbol id="r-Légendaire" viewBox="0 0 12 12"><path d="M6 .3l1.700 3.700 4 .5-3 2.700.8 4L6 9.200l-3.500 2 .8-4-3-2.700 4-.5z"/></symbol>
+</svg>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="#boutique">kshop</a>
+    <div class="search">
+      <label class="sr" for="q">Chercher une carte</label>
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input type="search" id="q" placeholder="Nom, type ou numéro" autocomplete="off">
+    </div>
+    <a class="nav" href="#commandes"><svg class="icon" aria-hidden="true"><use href="#i-orders"/></svg><span>Commandes</span><b id="orders-count" hidden></b></a>
+    <a class="nav basket" href="#panier"><svg class="icon" aria-hidden="true"><use href="#i-basket"/></svg><span>Panier</span><b id="basket-count">0</b></a>
+  </div>
+</header>
+
+<main>
+  <section id="view-boutique">
+    <div class="hero"><div class="wrap">
+      <div><h1>La carte qui manque à votre série est ici</h1><p>Choisissez une extension, repérez les trous, complétez à l'unité dès 0,50 €.</p></div>
+      <div class="fan"><img src="cartes/tc-021.svg" alt=""><img src="cartes/ne-001.svg" alt=""><img src="cartes/mh-003.svg" alt=""><img src="cartes/mh-012.svg" alt=""></div>
+    </div></div>
+    <div class="wrap sets" id="sets"></div>
+    <div class="wrap catalogue" id="catalogue">
+      <details class="filters" id="filters">
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>Filtrer les cartes</summary>
+        <form id="filter-form">
+          <fieldset><legend>Extension</legend><div id="f-set"></div></fieldset>
+          <fieldset><legend>Rareté</legend><div id="f-rarity"></div></fieldset>
+          <fieldset><legend>Afficher</legend>
+            <label><input type="checkbox" id="f-stock" name="stock">En stock</label>
+            <label><input type="checkbox" id="f-missing" name="missing">Celles qui me manquent</label>
+          </fieldset>
+          <button class="link" type="button" data-act="reset" id="clear-filters" hidden>Effacer les filtres</button>
+        </form>
+      </details>
+      <div>
+        <div class="bar"><h2 id="count" role="status"></h2>
+          <label for="sort">Trier par <select id="sort"><option value="number">Extension</option><option value="cheap">Prix croissant</option><option value="dear">Prix décroissant</option><option value="rarity">Rareté</option></select></label></div>
+        <div class="grid" id="grid"></div>
+        <div class="nothing" id="nothing" hidden><p>Aucune carte ne correspond à cette recherche.</p><button class="link" data-act="reset">Effacer la recherche et les filtres</button></div>
+      </div>
+    </div>
+  </section>
+  <section id="view-carte" hidden></section>
+  <section id="view-panier" class="wrap page" hidden></section>
+  <section id="view-commandes" class="wrap page" hidden></section>
+</main>
+
+<footer><div class="wrap">Maquette, cartes et commandes fictives.</div></footer>
+<p class="sr" role="status" id="say"></p>
+
+<script>
+{
+/* ---------- Sample data: same shape as the catalogue API ---------- */
+const SETS = { tc: 'Les Terres creuses', mh: 'Marées hautes', ne: "Nuits d'été" };
+const RARITIES = ['Commune', 'Rare', 'Légendaire'];
+const cards = [
+  ['tc-004', 'Renard de cuivre', 'Rare', 'Forge', 1250, 5, "Il garde les braises de l'hiver dans sa queue et les rend au printemps, une par une."],
+  ['tc-021', 'Gardien de mousse', 'Commune', 'Forêt', 50, 5, "Il ne bouge que de quelques pas par an. Les champignons sur sa tête comptent ses saisons."],
+  ['tc-033', 'Volcan de poche', 'Commune', 'Forge', 120, 0, "Il tient dans une main gantée. Ses éruptions suffisent à chauffer une tasse de thé."],
+  ['tc-040', 'Lanterne des marais du Grand Nord', 'Rare', 'Marais', 675, 5, "Elle éclaire le chemin de ceux qui se sont perdus exprès."],
+  ['mh-003', 'Phare des abysses', 'Rare', 'Abysses', 890, 4, "Construit pour les poissons qui rentrent tard. Personne ne sait qui change son ampoule."],
+  ['mh-012', "Méduse d'orage", 'Légendaire', 'Orage', 43000, 1, "Elle remonte à la surface quand l'air devient lourd. Les pêcheurs rentrent dès qu'ils la voient."],
+  ['mh-027', 'Baleine des dunes', 'Rare', 'Désert', 1575, 5, "Elle nage dans le sable depuis que la mer s'est retirée, et n'a pas remarqué la différence."],
+  ['ne-001', 'Comète dormeuse', 'Rare', 'Ciel', 2490, 3, "Elle passe tous les soixante ans et ne s'est encore jamais réveillée."],
+  ['ne-009', 'Boussole fleurie', 'Commune', 'Forêt', 50, 1, "Son aiguille indique le jardin le plus proche, ce qui aide rarement en montagne."],
+  ['ne-018', 'Corbeau de verre', 'Légendaire', 'Glace', 18500, 2, "On l'entend tinter avant de le voir. Il ne se pose que sur la neige fraîche."],
+].map(([sku, name, rarity, type, price, stock, text]) => ({ sku, name, rarity, type, price, stock, text, set: sku.slice(0, 2), number: sku.slice(3) }));
+
+const owned = new Set(['tc-021', 'tc-033', 'mh-003']);
+const basket = new Map([['tc-004', 1], ['mh-027', 2]]); // sku -> quantity
+const orders = [
+  { id: 1031, date: '18 décembre', status: 'CONFIRMED', lines: [['mh-003', 1]] },
+  { id: 1024, date: '15 décembre', status: 'CANCELLED', lines: [['ne-018', 1]] },
+];
+
+/* ---------- Helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const find = (sku) => cards.find((c) => c.sku === sku);
+const euros = (cents) => (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
+const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+const total = (lines) => sum(lines.map(([sku, n]) => find(sku).price * n));
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const pic = (c, alt = '') => `<img src="cartes/${c.sku}.svg" width="630" height="880" alt="${alt}">`;
+const badge = (rarity) => `<span class="badge ${rarity}"><svg aria-hidden="true"><use href="#r-${rarity}"/></svg>${rarity}</span>`;
+const stockLine = (c) => c.stock === 0 ? `<span class="stock out">${icon('cross')}Épuisée</span>`
+  : c.stock === 1 ? `<span class="stock low">${icon('low')}Dernier exemplaire</span>`
+  : `<span class="stock">${icon('check')}${c.stock} en stock</span>`;
+
+/* ---------- Quantity control: "Ajouter", then - X + ---------- */
+function qtyInner(sku, label) {
+  const c = find(sku), n = basket.get(sku) ?? 0;
+  if (!n) return `<button data-act="more" data-sku="${sku}">${icon('plus')}${label}<span class="sr"> ${c.name}</span></button>`;
+  return `<button data-act="less" data-sku="${sku}" aria-label="Enlever un exemplaire, ${c.name}">${icon('minus')}</button>
+    <output aria-label="Quantité">${n}</output>
+    <button data-act="more" data-sku="${sku}" aria-label="Ajouter un exemplaire, ${c.name}" ${n >= c.stock ? 'disabled title="Tout le stock est dans votre panier"' : ''}>${icon('plus')}</button>`;
+}
+const qty = (c, label = 'Ajouter') => c.stock || basket.has(c.sku)
+  ? `<div class="qty" data-qty="${c.sku}" data-label="${label}">${qtyInner(c.sku, label)}</div>`
+  : `<span class="none">${icon('cross')}Épuisée</span>`;
+
+function setQuantity(sku, n) {
+  const c = find(sku);
+  n = Math.max(0, Math.min(n, c.stock));
+  if (n) basket.set(sku, n); else basket.delete(sku);
+  $('say').textContent = n ? `${c.name} : ${n} dans le panier` : `${c.name} retirée du panier`;
+  renderCount();
+}
+
+/* ---------- Shop ---------- */
+const tile = (c) => `<article class="card ${c.stock ? '' : 'soldout'}">
+  <a class="pic" href="#carte-${c.sku}" tabindex="-1">${pic(c)}${badge(c.rarity)}${owned.has(c.sku) ? `<span class="owned" title="Dans votre collection">${icon('check')}<span class="sr">Dans votre collection</span></span>` : ''}</a>
+  <h3><a href="#carte-${c.sku}">${c.name}</a></h3>
+  <small>${SETS[c.set]}${c.stock === 1 ? ', dernier exemplaire' : ''}</small>
+  <div class="foot"><span class="price">${euros(c.price)}</span>${qty(c)}</div>
+</article>`;
+
+function renderFilters() {
+  const box = (name, value, label, n) => `<label><input type="checkbox" name="${name}" value="${value}" id="f-${value}">${label}<small>${n}</small></label>`;
+  $('f-set').innerHTML = Object.entries(SETS).map(([k, v]) => box('set', k, v, cards.filter((c) => c.set === k).length)).join('');
+  $('f-rarity').innerHTML = RARITIES.map((r) => box('rarity', r, badge(r), cards.filter((c) => c.rarity === r).length)).join('');
+}
+
+const SORTS = {
+  number: () => 0,
+  cheap: (a, b) => a.price - b.price,
+  dear: (a, b) => b.price - a.price,
+  rarity: (a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || b.price - a.price,
+};
+
+function renderShop() {
+  const f = new FormData($('filter-form')), q = fold($('q').value.trim());
+  const sets = f.getAll('set'), rarities = f.getAll('rarity');
+  const found = cards.filter((c) => fold(`${c.name} ${c.type} ${c.number}`).includes(q)
+    && (!sets.length || sets.includes(c.set))
+    && (!rarities.length || rarities.includes(c.rarity))
+    && (!f.has('stock') || c.stock > 0)
+    && (!f.has('missing') || !owned.has(c.sku))).sort(SORTS[$('sort').value]);
+  $('grid').innerHTML = found.map(tile).join('');
+  $('count').textContent = plural(found.length, 'carte');
+  $('nothing').hidden = found.length > 0;
+  $('clear-filters').hidden = ![...f.keys()].length;
+  $('sets').innerHTML = Object.entries(SETS).map(([k, v]) => {
+    const all = cards.filter((c) => c.set === k), have = all.filter((c) => owned.has(c.sku)).length;
+    return `<button class="set" data-act="set" data-set="${k}" aria-pressed="${sets.length === 1 && sets[0] === k}">${pic(all[all.length - 1])}
+      <span><b>${v}</b><small>${have === all.length ? 'Extension complète' : `Il vous manque ${plural(all.length - have, 'carte')}`}</small>
+      <span class="track" aria-hidden="true">${all.map((_, i) => `<i class="${i < have ? 'on' : ''}"></i>`).join('')}</span></span>
+      <strong>${have}/${all.length}</strong></button>`;
+  }).join('');
+}
+
+/* ---------- Product sheet ---------- */
+function renderCard(sku) {
+  const c = find(sku);
+  const others = cards.filter((o) => o !== c).sort((a, b) => (b.set === c.set) - (a.set === c.set) || (b.type === c.type) - (a.type === c.type)).slice(0, 4);
+  $('view-carte').innerHTML = `<div class="wrap">
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a class="link" href="#boutique">${icon('back')}Toutes les cartes</a></nav>
+    <div class="sheet"><div class="pic">${pic(c, `Carte ${c.name}`)}</div>
+      <div>${badge(c.rarity)}<h1>${c.name}</h1><p>${c.text}</p>
+        <dl><div><dt>Extension</dt><dd>${SETS[c.set]}</dd></div><div><dt>Numéro</dt><dd>${c.number}</dd></div><div><dt>Type</dt><dd>${c.type}</dd></div></dl></div>
+      <div class="buy"><span class="price">${euros(c.price)}</span>${stockLine(c)}${qty(c, 'Ajouter au panier')}
+        <a class="link" href="#panier">${icon('basket')}Voir le panier</a>
+        ${owned.has(sku) ? `<span class="stock">${icon('check')}Déjà dans votre collection</span>` : ''}</div></div></div>
+    <div class="more"><div class="wrap"><h2>Pour continuer la série</h2><div class="grid">${others.map(tile).join('')}</div></div></div>`;
+}
+
+/* ---------- Basket ---------- */
+const PAY = [['test_success', 'Carte acceptée', 'check'], ['test_declined', 'Carte refusée', 'cross'], ['test_slow', 'Paiement lent (10 s)', 'clock']];
+let payment = 'test_success';
+
+function renderBasket() {
+  const lines = [...basket], n = sum(basket.values());
+  $('view-panier').innerHTML = `<h1>${icon('basket')}Panier</h1>` + (n ? `<div class="checkout"><ul>${lines.map(([sku, k]) => {
+      const c = find(sku);
+      return `<li class="line"><a href="#carte-${sku}" tabindex="-1">${pic(c)}</a><div><h2><a href="#carte-${sku}">${c.name}</a></h2>${badge(c.rarity)}</div>
+        ${qty(c)}<span class="price">${euros(c.price * k)}</span>
+        <button class="trash" data-act="drop" data-sku="${sku}" aria-label="Retirer ${c.name} du panier">${icon('trash')}</button></li>`;
+    }).join('')}</ul>
+    <form class="summary" id="checkout"><h2>Récapitulatif</h2><div class="row"><span>${plural(n, 'carte')}</span><span>${euros(total(lines))}</span></div>
+      <fieldset class="pay"><legend>Moyen de paiement de test</legend>${PAY.map(([v, l, i]) => `<label><input type="radio" name="pay" id="pay-${v}" value="${v}" ${v === payment ? 'checked' : ''}>${l}${icon(i)}</label>`).join('')}</fieldset>
+      <p class="total"><span>Total</span><span>${euros(total(lines))}</span></p>
+      <button class="btn">${icon('pay')}Commander</button></form></div>`
+    : `<div class="empty">${icon('basket')}<p>Votre panier est vide.</p><a class="btn" href="#boutique">Voir les cartes</a></div>`);
+}
+
+/* ---------- Orders: PENDING, RESERVED, then CONFIRMED or CANCELLED ---------- */
+const STATUS = {
+  PENDING: ['wait', 'clock', 'En cours', ['done', 'wait', 'todo'], 'Nous mettons vos cartes de côté.'],
+  RESERVED: ['wait', 'clock', 'En cours', ['done', 'done', 'wait'], 'Vos cartes sont réservées, le paiement est en cours.'],
+  CONFIRMED: ['done', 'check', 'Confirmée', ['done', 'done', 'done'], 'Les cartes sont dans votre collection.'],
+  CANCELLED: ['fail', 'cross', 'Annulée', ['done', 'done', 'fail'], "Le paiement a été refusé, rien n'a été débité."],
+};
+const STEPS = [['orders', 'Commande reçue'], ['basket', 'Cartes réservées'], ['pay', 'Paiement']];
+
+function renderOrders() {
+  $('view-commandes').innerHTML = `<h1>${icon('orders')}Commandes</h1>` + orders.map((o) => {
+    const [tone, mark, label, steps, message] = STATUS[o.status];
+    return `<article class="order"><div><div class="head"><div><h2>Commande ${o.id}</h2><small>${o.date}</small></div><span class="status ${tone}">${icon(mark)}${label}</span></div>
+      <ul class="bought">${o.lines.map(([sku, n]) => `<li>${pic(find(sku))}<span>${find(sku).name}${n > 1 ? ` × ${n}` : ''}</span><b>${euros(find(sku).price * n)}</b></li>`).join('')}</ul></div>
+      <div><ol class="steps">${STEPS.map(([i, text], k) => `<li class="${steps[k]}"><span>${icon(steps[k] === 'fail' ? 'cross' : steps[k] === 'done' ? 'check' : steps[k] === 'wait' ? 'clock' : i)}</span>${steps[k] === 'fail' ? 'Paiement refusé' : text}</li>`).join('')}</ol>
+      <div class="say"><p>${message}</p>${o.status === 'CANCELLED' ? `<button class="link" data-act="again" data-order="${o.id}">${icon('basket')}Remettre dans le panier</button>` : `<b>${euros(total(o.lines))}</b>`}</div></div></article>`;
+  }).join('');
+  const open = orders.filter((o) => STATUS[o.status][0] === 'wait').length;
+  $('orders-count').hidden = !open;
+  $('orders-count').textContent = open;
+}
+
+function placeOrder() {
+  const order = { id: Math.max(...orders.map((o) => o.id), 1047) + 1, date: "Aujourd'hui", status: 'PENDING', lines: [...basket] };
+  const method = payment;
+  const move = (status) => {
+    order.status = status;
+    $('say').textContent = `Commande ${order.id} : ${STATUS[status][2]}`;
+    render();
+  };
+  orders.unshift(order);
+  order.lines.forEach(([sku, n]) => { find(sku).stock -= n; });
+  basket.clear();
+  renderCount();
+  location.hash = 'commandes';
+  setTimeout(() => move('RESERVED'), 1500);
+  setTimeout(() => {
+    if (method === 'test_declined') order.lines.forEach(([sku, n]) => { find(sku).stock += n; }); // stock released
+    else order.lines.forEach(([sku]) => owned.add(sku));
+    move(method === 'test_declined' ? 'CANCELLED' : 'CONFIRMED');
+  }, method === 'test_slow' ? 11500 : 3500);
+}
+
+/* ---------- Views and events ---------- */
+function renderCount() {
+  const n = String(sum(basket.values())), el = $('basket-count');
+  if (el.textContent === n) return;
+  el.textContent = n;
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+
+function render() {
+  const hash = location.hash.slice(1), sku = hash.replace('carte-', '');
+  const view = hash.startsWith('carte-') && find(sku) ? 'carte' : ['panier', 'commandes'].includes(hash) ? hash : 'boutique';
+  for (const v of ['boutique', 'carte', 'panier', 'commandes']) $(`view-${v}`).hidden = v !== view;
+  renderOrders(); // also updates the header counter
+  if (view === 'boutique') renderShop();
+  if (view === 'carte') renderCard(sku);
+  if (view === 'panier') renderBasket();
+}
+
+function resetFilters() { $('filter-form').reset(); $('q').value = ''; renderShop(); }
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const { act, sku } = b.dataset;
+  if (act === 'reset') resetFilters();
+  if (act === 'set') {
+    const box = $(`f-${b.dataset.set}`), only = b.getAttribute('aria-pressed') === 'true';
+    document.querySelectorAll('[name=set]').forEach((i) => { i.checked = false; });
+    box.checked = !only;
+    renderShop();
+    document.querySelector(`[data-set="${b.dataset.set}"]`).focus({ preventScroll: true });
+  }
+  if (act === 'again') {
+    for (const [s, n] of orders.find((o) => o.id === Number(b.dataset.order)).lines) setQuantity(s, (basket.get(s) ?? 0) + n);
+    location.hash = 'panier';
+  }
+  if (act === 'drop') { setQuantity(sku, 0); renderBasket(); }
+  if (act === 'more' || act === 'less') {
+    const inBasket = !$('view-panier').hidden;
+    setQuantity(sku, (basket.get(sku) ?? 0) + (act === 'more' ? 1 : -1));
+    if (inBasket) renderBasket();
+    else document.querySelectorAll(`[data-qty="${sku}"]`).forEach((el) => { el.innerHTML = qtyInner(sku, el.dataset.label); });
+    // The buttons were redrawn: give the keyboard focus back
+    const scope = document.querySelector(`section:not([hidden]) [data-qty="${sku}"]`);
+    (scope?.querySelector(`[data-act="${act}"]:not(:disabled)`) ?? scope?.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
+  }
+});
+document.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'checkout') placeOrder(); });
+document.addEventListener('change', (e) => { if (e.target.name === 'pay') payment = e.target.value; });
+$('filter-form').addEventListener('input', renderShop);
+$('sort').addEventListener('input', renderShop);
+$('q').addEventListener('input', () => { if ($('view-boutique').hidden) location.hash = 'boutique'; else renderShop(); });
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('catalogue').scrollIntoView(); });
+addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+
+const wide = matchMedia('(min-width: 821px)');
+const openFilters = () => { $('filters').open = wide.matches; };
+wide.addEventListener('change', openFilters);
+openFilters();
+renderFilters();
+renderCount();
+render();
+}
+</script>
+</body>
+</html>
