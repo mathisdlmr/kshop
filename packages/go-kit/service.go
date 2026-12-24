@@ -46,16 +46,17 @@ func Env(name string) (string, error) {
 	return value, nil
 }
 
-func envMilliseconds(name string) (time.Duration, error) {
+// EnvNumber reads a variable that must be a positive number.
+func EnvNumber(name string) (int, error) {
 	value, err := Env(name)
 	if err != nil {
 		return 0, err
 	}
-	milliseconds, err := strconv.Atoi(value)
-	if err != nil || milliseconds <= 0 {
+	number, err := strconv.Atoi(value)
+	if err != nil || number <= 0 {
 		return 0, fmt.Errorf("%s is %q, it must be a positive number", name, value)
 	}
-	return time.Duration(milliseconds) * time.Millisecond, nil
+	return number, nil
 }
 
 // Migrate applies the SQL files that the database has not seen yet.

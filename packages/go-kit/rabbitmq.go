@@ -13,8 +13,10 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
+// Exchange receives every message, and copies it to the queues that asked for its type.
+const Exchange = "kshop"
+
 const (
-	exchange       = "kshop"
 	connectTimeout = 5 * time.Second
 	reconnectDelay = 5 * time.Second
 	handleTimeout  = 30 * time.Second
@@ -51,15 +53,19 @@ func NewConsumer(service string, types []string, handle func(context.Context, Me
 	if err != nil {
 		return Consumer{}, err
 	}
-	retryMin, err := envMilliseconds("RETRY_MIN_MS")
+	retryMin, err := EnvNumber("RETRY_MIN_MS")
 	if err != nil {
 		return Consumer{}, err
 	}
-	retryMax, err := envMilliseconds("RETRY_MAX_MS")
+	retryMax, err := EnvNumber("RETRY_MAX_MS")
 	if err != nil {
 		return Consumer{}, err
 	}
-	return Consumer{URL: url, Service: service, Types: types, RetryMin: retryMin, RetryMax: retryMax, Handle: handle}, nil
+	return Consumer{
+		URL: url, Service: service, Types: types, Handle: handle,
+		RetryMin: time.Duration(retryMin) * time.Millisecond,
+		RetryMax: time.Duration(retryMax) * time.Millisecond,
+	}, nil
 }
 
 // Run receives messages one at a time until ctx is cancelled, for example by SIGTERM. The message
@@ -79,23 +85,39 @@ func (c Consumer) Run(ctx context.Context) {
 	}
 }
 
-func (c Consumer) consume(ctx context.Context) error {
+// Connect opens a connection, and creates the exchange if it does not exist. Closing the connection
+// also closes the channel.
+func Connect(url string) (*amqp.Connection, *amqp.Channel, error) {
 	// The error of the library contains the URL, so the password.
-	if _, err := amqp.ParseURI(c.URL); err != nil {
-		return errors.New("invalid RabbitMQ URL: special characters in the password must be percent-encoded")
+	if _, err := amqp.ParseURI(url); err != nil {
+		return nil, nil, errors.New("invalid RabbitMQ URL: special characters in the password must be percent-encoded")
 	}
-	connection, err := amqp.DialConfig(c.URL, amqp.Config{
+	connection, err := amqp.DialConfig(url, amqp.Config{
 		Heartbeat: 10 * time.Second,
 		Dial:      amqp.DefaultDial(connectTimeout),
 	})
 	if err != nil {
-		return fmt.Errorf("connect: %w", err)
+		return nil, nil, fmt.Errorf("connect: %w", err)
 	}
-	defer connection.Close()
 	channel, err := connection.Channel()
 	if err != nil {
-		return fmt.Errorf("open channel: %w", err)
+		connection.Close()
+		return nil, nil, fmt.Errorf("open channel: %w", err)
 	}
+	// The first true: it survives a restart of RabbitMQ.
+	if err := channel.ExchangeDeclare(Exchange, "direct", true, false, false, false, nil); err != nil {
+		connection.Close()
+		return nil, nil, fmt.Errorf("declare exchange: %w", err)
+	}
+	return connection, channel, nil
+}
+
+func (c Consumer) consume(ctx context.Context) error {
+	connection, channel, err := Connect(c.URL)
+	if err != nil {
+		return err
+	}
+	defer connection.Close()
 	if err := c.declare(channel); err != nil {
 		return err
 	}
@@ -122,11 +144,8 @@ func (c Consumer) consume(ctx context.Context) error {
 }
 
 // declare creates the queue, its DLQ and the bindings. Only the consumer does it. The first true of
-// each call makes the object survive a restart of RabbitMQ.
+// each call makes the queue survive a restart of RabbitMQ.
 func (c Consumer) declare(channel *amqp.Channel) error {
-	if err := channel.ExchangeDeclare(exchange, "direct", true, false, false, false, nil); err != nil {
-		return fmt.Errorf("declare exchange: %w", err)
-	}
 	dlq := c.Service + ".dlq"
 	_, err := channel.QueueDeclare(dlq, true, false, false, false, amqp.Table{"x-queue-type": "quorum"})
 	if err != nil {
@@ -148,7 +167,7 @@ func (c Consumer) declare(channel *amqp.Channel) error {
 		return fmt.Errorf("declare %s: %w", c.Service, err)
 	}
 	for _, messageType := range c.Types {
-		if err := channel.QueueBind(c.Service, messageType, exchange, false, nil); err != nil {
+		if err := channel.QueueBind(c.Service, messageType, Exchange, false, nil); err != nil {
 			return fmt.Errorf("bind %s: %w", messageType, err)
 		}
 	}
