@@ -17,7 +17,7 @@ Le modèle est le dernier service du même langage déjà fusionné : le lire en
    - variables dans `.env.example`, ports de `docs/specs/05-regles-de-code.md`
    - `/healthz`, `/metrics`, arrêt propre sur `SIGTERM`, à vérifier dans le conteneur (`docker compose stop` en moins de 2 s, code 0)
    - étape dans le `Dockerfile` de la racine (TypeScript), service dans `docker-compose.yaml`, image dans la CI
-   - bloc dans les values du chart, base CloudNativePG, flux dans la NetworkPolicy
+   - bloc dans `services` du chart (`deploy/chart/values.yaml`) : la base et la règle réseau en découlent ; l'ajouter aussi aux `clients` des services qu'il appelle
    - une instance d'`outbox-relay` si le service émet
 6. README d'une page : rôle, opérations gRPC, messages reçus et envoyés, tables, variables, commande de lancement.
 7. Lancer le service, exécuter le « résultat visible » de la tâche, puis faire relire par `simplicity-reviewer`.

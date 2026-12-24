@@ -36,6 +36,10 @@ Les contrats gRPC sont dans `contracts/proto`. Après une modification, `pnpm ge
 
 Après une modification de `packages/nest-kit`, y compris par `git pull`, lancer `pnpm --filter @kshop/nest-kit build`. Sinon les services gardent l'ancienne version, sans erreur.
 
+## Déployer
+
+Le chart Helm et ses réglages sont décrits dans [deploy/chart](deploy/chart/README.md).
+
 ## Vérifier
 
 ```sh
