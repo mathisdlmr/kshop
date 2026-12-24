@@ -79,7 +79,7 @@ Un refus métier est une réponse normale, pas une erreur. Il ne va jamais en DL
 
 ### DLQ
 
-Un message en DLQ bloque la commande concernée dans son état : il n'y a pas d'annulation automatique. Une alerte se déclenche dès qu'une DLQ n'est pas vide. On corrige la cause, puis on renvoie le message dans sa file avec « Move messages » dans l'interface RabbitMQ (plugins `rabbitmq_shovel` et `rabbitmq_shovel_management`). Son `id` ne change pas, donc le rejouer est sans danger. Il garde en revanche l'en-tête `x-delivery-count` de ses anciens essais (mesuré) : les bibliothèques ne le lisent que si RabbitMQ signale une relivraison. La procédure est dans [runbooks/dlq.md](../runbooks/dlq.md).
+Un message en DLQ bloque la commande concernée dans son état : il n'y a pas d'annulation automatique. Si c'est `inventory.confirm` ou `inventory.release`, la commande est déjà terminée et c'est son stock qui reste réservé. Une alerte se déclenche dès qu'une DLQ n'est pas vide. On corrige la cause, puis on renvoie le message dans sa file avec « Move messages » dans l'interface RabbitMQ (plugins `rabbitmq_shovel` et `rabbitmq_shovel_management`). Son `id` ne change pas, donc le rejouer est sans danger. Il garde en revanche l'en-tête `x-delivery-count` de ses anciens essais (mesuré) : les bibliothèques ne le lisent que si RabbitMQ signale une relivraison. La procédure est dans [runbooks/dlq.md](../runbooks/dlq.md).
 
 ## Outbox
 

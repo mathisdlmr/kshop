@@ -92,7 +92,7 @@ L'attente a lieu avant la transaction, pour ne pas garder une connexion ouverte.
 | Service arrêté | Le message attend dans sa file, la commande reprend au redémarrage |
 | Message reçu deux fois | Son `id` figure dans `processed_messages` : il est ignoré |
 | Panne de base de moins de 150 s | Les reprises différées suffisent |
-| Panne plus longue ou message impossible à traiter | DLQ, alerte, puis renvoi manuel. La commande reste `PENDING` ou `RESERVED` en attendant |
+| Panne plus longue ou message impossible à traiter | DLQ, alerte, puis renvoi manuel. En attendant, la commande reste `PENDING` ou `RESERVED`, ou bien son stock reste réservé si elle est déjà terminée |
 
 Il n'y a pas d'expiration automatique des commandes bloquées. Une annulation sur minuterie pourrait croiser un paiement accepté en retard, et ce cas demande un remboursement que le projet ne simule pas. La mesure « commandes en attente » rend le blocage visible.
 

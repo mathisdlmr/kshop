@@ -1,8 +1,15 @@
 # Un message est en DLQ
 
-Une DLQ est la file où RabbitMQ range un message après six essais ratés, ou tout de suite s'il est illisible. La commande concernée reste `PENDING` ou `RESERVED` tant que personne n'intervient. Le mécanisme est décrit dans la [spec 02](../specs/02-messages.md#dlq).
+Une DLQ est la file où RabbitMQ range un message après six essais ratés, ou tout de suite s'il est illisible. Rien ne repart tant que personne n'intervient :
 
-Les commandes sont pour la boutique locale, lancée avec `docker compose --profile shop up -d --wait`. Elles se lancent depuis la racine du dépôt et demandent `jq`. L'exemple est `inventory` ; pour `order` ou `payment`, changer le nom.
+| Message bloqué | Ce qu'on voit |
+|---|---|
+| `inventory.confirm`, `inventory.release` | la commande est déjà `CONFIRMED` ou `CANCELLED`, mais ses cartes restent réservées. Il faut réparer quand même |
+| les autres | la commande reste `PENDING` ou `RESERVED` |
+
+Le mécanisme est décrit dans la [spec 02](../specs/02-messages.md#dlq).
+
+Les commandes sont pour la boutique locale, lancée avec `docker compose --profile shop up -d --wait`. Elles se lancent depuis la racine du dépôt et demandent `jq`. L'exemple est `inventory`. Dans la partie « Réparer », changer le nom pour `order` ou `payment`.
 
 ## Réparer
 
@@ -12,10 +19,10 @@ Les commandes sont pour la boutique locale, lancée avec `docker compose --profi
    docker compose exec rabbitmq rabbitmqctl -s list_queues name messages
    ```
 
-2. **Trouver la cause** dans les logs du service. La ligne contient l'erreur, le numéro du message et souvent celui de la commande.
+2. **Trouver la cause** dans les logs du service. La ligne contient l'erreur, le type et le numéro du message, et souvent celui de la commande.
 
    ```sh
-   docker compose logs inventory --no-log-prefix | grep "sent to the DLQ"
+   docker compose logs inventory --since 1h --no-log-prefix | grep "sent to the DLQ"
    ```
 
    | Texte du log | Que faire |
@@ -40,16 +47,17 @@ Les commandes sont pour la boutique locale, lancée avec `docker compose --profi
      '{"src-uri":"amqp://","src-queue":"inventory.dlq","src-delete-after":"queue-length","dest-uri":"amqp://","dest-queue":"inventory"}'
    ```
 
-5. **Contrôler.** Refaire l'étape 1 : tout est à 0 (les compteurs ont jusqu'à 5 secondes de retard). La commande avance sur http://localhost:4000/orders.
+5. **Contrôler.** Refaire l'étape 1 : tout est à 0 (les compteurs ont jusqu'à 5 secondes de retard). Si la commande était bloquée, elle avance sur http://localhost:4000/orders.
 
 Renvoyer un message est sans danger : s'il avait déjà été traité, le service l'ignore. Le renvoyer trop tôt aussi : il refait six essais en 150 secondes, puis revient en DLQ.
 
 ## S'entraîner
 
-Choisir une carte, et préparer deux fonctions pour acheter et suivre la commande :
+Choisir une carte en stock, et préparer deux fonctions pour acheter et suivre la commande :
 
 ```sh
-PRODUCT=$(curl -s 'http://localhost:4000/api/products?pageSize=1' | jq -r '.products[0].id')
+PRODUCT=$(curl -s 'http://localhost:4000/api/products?pageSize=100' |
+  jq -r '[.products[] | select(.available > 0)][0].id')
 
 buy() {
   ORDER=$(curl -s http://localhost:4000/api/checkout -H 'Content-Type: application/json' \
@@ -79,9 +87,9 @@ En local, toutes les bases sont dans le même PostgreSQL. On ferme donc seulemen
 ```sh
 docker compose exec postgres psql -U postgres \
   -c "ALTER DATABASE inventory ALLOW_CONNECTIONS false" \
-  -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'inventory'"
+  -c "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = 'inventory'"
 buy; order_status                 # PENDING
-docker compose logs -f inventory --no-log-prefix | grep --line-buffered attempt
+docker compose logs -f --since 1m inventory --no-log-prefix | grep --line-buffered attempt
 ```
 
 Les essais arrivent après 0, 10, 30, 60, 100 et 150 secondes. Le sixième écrit `message sent to the DLQ`. Arrêter les logs avec Ctrl-C, puis rouvrir la base :
