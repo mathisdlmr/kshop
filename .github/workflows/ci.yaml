@@ -71,6 +71,13 @@ jobs:
           ./deploy/local/garage-init.sh
           docker compose up -d --wait web order order-relay inventory inventory-relay payment payment-relay
       - run: ./scripts/smoke-test.sh
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @kshop/e2e
+      - run: pnpm test:e2e
       - name: Logs of the shop
         if: failure()
         run: docker compose logs

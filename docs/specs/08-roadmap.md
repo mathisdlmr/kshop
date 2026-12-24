@@ -52,7 +52,7 @@ En parallèle : 1.4 et 1.5 après 1.3.
 | [x] | 2.7 `order`, partie gRPC : prix, idempotence, outbox | `grpcurl` crée une commande `PENDING`. La même clé renvoie la même commande. `prisma migrate dev` ne supprime pas l'index partiel de l'outbox | 2.1 |
 | [x] | 2.8 RabbitMQ dans `packages/nest-kit`, saga dans `order` | Avec tous les services lancés, la commande passe à `CONFIRMED` | 2.4, 2.5, 2.6, 2.7 |
 | [x] | 2.9 `gateway` et `web` : `POST /api/checkout`, page des commandes avec statut, quantité et choix du paiement de test sur la fiche, stock affiché et modifiable | Achat complet dans le navigateur | 2.8 |
-| [ ] | 2.9 bis Débrief : expliquer à l'utilisateur à quoi sert go gen, comment fonctionne et à quoi sert l'outbox relay et outbox pattern dans le projet, à quoi sert go-kit et nest-kit, à quoi servent les autres fichiers en go, quel est le contenu 'classique' d'un micro-service en terme de fichiers et de feature (pseudo-procédure pour créer un nouveau service) | L'utilisateur sait expliquer ces points | 2.9 |
+| [x] | 2.9 bis Débrief : expliquer à l'utilisateur à quoi sert go gen, comment fonctionne et à quoi sert l'outbox relay et outbox pattern dans le projet, à quoi sert go-kit et nest-kit, à quoi servent les autres fichiers en go, quel est le contenu 'classique' d'un micro-service en terme de fichiers et de feature (pseudo-procédure pour créer un nouveau service) | L'utilisateur sait expliquer ces points | 2.9 |
 
 En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 
@@ -60,7 +60,7 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
-| [ ] | 2.10 Scénario complet dans `tests/e2e` : succès, paiement refusé, message en double | `pnpm test:e2e` passe. Le stock revient à sa valeur de départ après un refus | 2.9 |
+| [x] | 2.10 Scénario complet dans `tests/e2e` : succès, paiement refusé, message en double | `pnpm test:e2e` passe. Le stock revient à sa valeur de départ après un refus | 2.9 |
 | [ ] | 2.11 Exercice de panne et `docs/runbooks/dlq.md` : arrêt de `inventory`, arrêt de sa base plus de 150 s, renvoi depuis la DLQ | Chaque cas se termine par une commande `CONFIRMED` | 2.10 |
 
 ### Lot C : on voit ce qui se passe, sur le cluster

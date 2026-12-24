@@ -4,6 +4,7 @@ packages:
   - services/*
   - packages/*
   - importers/*
+  - tests/*
 
 # Dependency install scripts, decided one by one. All of these are optional: buf's speeds up its
 # launcher, Prisma fetches its engines on first use, the others are native speed-ups or notices.
