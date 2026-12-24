@@ -16,6 +16,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // lets database/sql, used by goose, talk to PostgreSQL
 	"github.com/pressly/goose/v3"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -86,7 +87,7 @@ func Migrate(ctx context.Context, databaseURL string, files fs.FS) error {
 	return nil
 }
 
-// ServeHealth answers /healthz on its own port. check fails when the service cannot work.
+// ServeHealth answers /healthz and /metrics on their own port. check fails when the service cannot work.
 func ServeHealth(port int, check func(context.Context) error) {
 	http.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
@@ -98,6 +99,7 @@ func ServeHealth(port int, check func(context.Context) error) {
 		}
 		fmt.Fprint(w, "ok")
 	})
+	http.Handle("GET /metrics", promhttp.Handler()) // memory, CPU, goroutines
 	go func() {
 		err := http.ListenAndServe(fmt.Sprintf(":%d", port), nil)
 		slog.Error("health server stopped", "error", err)

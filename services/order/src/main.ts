@@ -1,5 +1,7 @@
 import { grpcOptions, JsonLogger, serveHealth } from '@kshop/nest-kit';
 import { NestFactory } from '@nestjs/core';
+import { PrismaClient } from './generated/prisma/client.js';
+import { measurePendingOrders } from './metrics.js';
 import { OrderModule } from './order.module.js';
 import { OrderService } from './order.service.js';
 
@@ -17,5 +19,6 @@ const app = await NestFactory.createMicroservice(OrderModule, {
 app.enableShutdownHooks(undefined, { useProcessExit: true });
 await app.listen();
 
+measurePendingOrders(app.get(PrismaClient));
 serveHealth(HEALTH_PORT, () => app.get(OrderService).checkDatabase());
 logger.log(`gRPC on ${GRPC_PORT}, health on ${HEALTH_PORT}`);

@@ -16,6 +16,7 @@ import {
 import { Inject, Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { Prisma, PrismaClient } from './generated/prisma/client.js';
+import { type CancelReason, ordersCancelled } from './metrics.js';
 
 type Status = 'PENDING' | 'RESERVED' | 'CONFIRMED' | 'CANCELLED';
 export type PaymentMethod = 'test_success' | 'test_declined' | 'test_slow';
@@ -120,6 +121,7 @@ export class OrderService implements OnApplicationShutdown {
   // docs/specs/03-commande.md. Everything is saved together, or nothing is and the message is retried.
   async handleAnswer(messageId: string, type: string, orderId: string) {
     setTraceAttribute('order.id', orderId);
+    let cancelled: CancelReason | undefined;
     await this.prisma.$transaction(async (tx) => {
       // RabbitMQ can deliver a message twice: the second time, no row is added.
       const { count } = await tx.processedMessage.createMany({
@@ -142,7 +144,9 @@ export class OrderService implements OnApplicationShutdown {
           }
           break;
         case 'inventory.rejected':
-          await changeStatus(tx, orderId, 'PENDING', 'CANCELLED', 'out_of_stock');
+          if (await changeStatus(tx, orderId, 'PENDING', 'CANCELLED', 'out_of_stock')) {
+            cancelled = 'out_of_stock';
+          }
           break;
         case 'payment.succeeded':
           if (await changeStatus(tx, orderId, 'RESERVED', 'CONFIRMED')) {
@@ -152,12 +156,15 @@ export class OrderService implements OnApplicationShutdown {
         case 'payment.failed':
           if (await changeStatus(tx, orderId, 'RESERVED', 'CANCELLED', 'payment_declined')) {
             await send(tx, 'inventory.release', { order_id: orderId });
+            cancelled = 'payment_declined';
           }
           break;
         default:
           throw new UnreadableError(`unknown type ${type}`);
       }
     });
+    // After the commit: a message that fails and is tried again counts once.
+    if (cancelled) ordersCancelled.inc({ reason: cancelled });
   }
 
   async checkDatabase() {
@@ -211,7 +218,7 @@ async function changeStatus(
   id: string,
   from: Status,
   to: Status,
-  cancelReason?: string,
+  cancelReason?: CancelReason,
 ) {
   const { count } = await tx.order.updateMany({
     where: { id, status: from },
