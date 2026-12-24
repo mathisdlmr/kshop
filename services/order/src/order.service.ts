@@ -28,7 +28,9 @@ interface OrderInput {
   paymentMethod: PaymentMethod;
 }
 
-const WITH_LINES = { lines: { orderBy: { name: 'asc' } } } satisfies Prisma.OrderInclude;
+const WITH_LINES = {
+  lines: { orderBy: [{ name: 'asc' }, { productId: 'asc' }] },
+} satisfies Prisma.OrderInclude;
 export type OrderWithLines = Prisma.OrderGetPayload<{ include: typeof WITH_LINES }>;
 
 const MAX_ITEMS = 100;
@@ -50,7 +52,7 @@ export class OrderService implements OnApplicationShutdown {
     const existing = await this.prisma.order.findUnique({ where: sameKey, include: WITH_LINES });
     if (existing) return existing;
 
-    const lines = await this.addPrices(input.lines);
+    const lines = await this.addPrices(input);
     const totalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
     try {
       // The order and its first message are saved together, or not at all.
@@ -115,10 +117,10 @@ export class OrderService implements OnApplicationShutdown {
   }
 
   // Copies the name, image and price of each product: the order keeps them if the catalog changes.
-  private async addPrices(lines: LineInput[]) {
+  private async addPrices({ idempotencyKey, lines }: OrderInput) {
     const ids = lines.map((line) => line.productId);
     const { products } = await firstValueFrom(this.catalog.getProducts({ ids })).catch((error) => {
-      throw refuse(status.UNAVAILABLE, `catalog did not answer: ${error}`);
+      throw refuse(status.UNAVAILABLE, `key ${idempotencyKey}: call to catalog failed: ${error}`);
     });
     return lines.map(({ productId, quantity }) => {
       const product = products.find(({ id }) => id === productId);
