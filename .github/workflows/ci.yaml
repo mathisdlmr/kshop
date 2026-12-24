@@ -28,11 +28,42 @@ jobs:
       - run: pnpm test
       - run: ./scripts/check-simplicity.sh
 
-  infra:
-    name: Local infrastructure starts
+  images:
+    name: Images
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ github.sha }}
+      # Every image, including the importer, which is not part of the shop.
+      COMPOSE_PROFILES: shop,importer
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - run: docker compose up -d --wait
-      - run: ./deploy/local/garage-init.sh
+      - run: docker compose build
+      - name: Start the infrastructure and the shop
+        run: |
+          docker compose up -d --wait postgres garage
+          ./deploy/local/garage-init.sh
+          docker compose up -d --wait web
+      - run: ./scripts/smoke-test.sh
+      - name: Logs of the shop
+        if: failure()
+        run: docker compose logs
+      - name: Scan with Trivy (fails on a serious vulnerability that has a fix)
+        run: |
+          for image in catalog gateway web importer; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache "$TRIVY" \
+              image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln \
+              "ghcr.io/mathisdlmr/kshop-$image:$TAG"
+          done
+        env:
+          TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+      - name: Publish (main only)
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for image in catalog gateway web importer; do
+            docker push "ghcr.io/mathisdlmr/kshop-$image:$TAG"
+          done
