@@ -68,6 +68,8 @@ Les versions sont épinglées dans les fichiers du dépôt et suivies par Renova
 
 Prisma reste en 7.10. La version 8 remplace le client et les commandes de migration, et son guide de migration ne dit pas comment garder les contraintes `CHECK` écrites à la main. À revoir quand ce sera documenté.
 
+Les mesures en Node.js utilisent `prom-client` 15, que npm signale comme remplacé par `@prometheus-io/client`. Ce remplaçant est encore en 0.16. On y passera à sa version 1.0.
+
 Plusieurs de ces versions majeures sont récentes. Avant d'utiliser une de leurs API, lire la documentation de la version installée plutôt que se fier à sa mémoire.
 
 ## Logs et erreurs

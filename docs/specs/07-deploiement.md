@@ -35,6 +35,7 @@ Un push sur ce dépôt déploie immédiatement. Ces changements sont donc prépa
 | Cloudflare Access pour `kshop.mdlmr.fr`, à ajouter avant l'Ingress | M1 |
 | Autoriser `kshop` à joindre Alloy (OTLP) dans `monitoring` | M2 |
 | RabbitMQ Cluster Operator (cert-manager requis, déjà présent) | M2 |
+| Laisser Grafana chercher des tableaux de bord dans le namespace `kshop` | M2 |
 | Keycloak, et Cloudflare Access pour `kshop-auth.mdlmr.fr` | M3 |
 | Strimzi | M4 |
 
@@ -87,7 +88,12 @@ Prometheus lit la page `/metrics` de chaque service. Les services n'ont donc pas
 
 Pour RabbitMQ, la page à lire est `/metrics/detailed?family=queue_coarse_metrics`, sur le port 15692. La page `/metrics` additionne toutes les files et ne montre pas une DLQ.
 
-Les alertes sont dans `deploy/chart/rules/` et le tableau de bord dans `deploy/chart/dashboards/`. La boutique locale lit ces fichiers, et le chart les reprendra à la tâche 2.14. Une alerte ne dit rien si Prometheus ne peut plus lire un service : sur le cluster, l'alerte `TargetDown` déjà en place couvre ce cas.
+Les alertes sont dans `deploy/chart/rules/` et le tableau de bord dans `deploy/chart/dashboards/`. La boutique locale lit ces fichiers, et le chart les reprendra à la tâche 2.14. La tâche 2.14 devra aussi laisser Prometheus joindre les ports de santé et le port 15692 de RabbitMQ.
+
+Deux cas où les alertes de kshop se taisent :
+
+- Prometheus ne peut plus lire `order`, par exemple parce que sa base est en panne. `KshopOrderStuck` s'éteint même si elle était active. Sur le cluster, l'alerte `TargetDown` déjà en place prend le relais après 10 minutes. En local, rien ne le signale.
+- Un service s'arrête juste après le paiement. La commande est `CONFIRMED`, mais son stock reste réservé jusqu'au redémarrage, où tout repart seul.
 
 ## CI
 

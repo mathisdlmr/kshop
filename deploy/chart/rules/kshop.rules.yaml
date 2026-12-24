@@ -11,7 +11,8 @@ groups:
           description: Nothing moves until someone repairs it. Orders stay pending, or their stock stays reserved.
           runbook_url: https://github.com/mathisdlmr/kshop/blob/main/docs/runbooks/dlq.md
 
-      # A message is tried for 6 minutes at most: after 10, the order does not move by itself.
+      # A message is tried for 6 minutes at most: after 10, a service is stopped or a
+      # message is in a dead letter queue.
       - alert: KshopOrderStuck
         expr: max(kshop_orders_oldest_pending_seconds) > 600
         labels:

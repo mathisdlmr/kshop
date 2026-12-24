@@ -21,6 +21,8 @@ Les commandes sont pour la boutique locale, lancée avec `docker compose --profi
    docker compose exec rabbitmq rabbitmqctl -s list_queues name messages
    ```
 
+   Si toutes les DLQ sont à 0 alors qu'une commande attend (alerte `KshopOrderStuck`), un service ou un relais est arrêté. Le trouver avec `docker compose --profile shop ps -a` et le relancer : la commande repart seule.
+
 2. **Trouver la cause** dans les logs du service. La ligne contient l'erreur, le type et le numéro du message, et souvent celui de la commande.
 
    ```sh
