@@ -15,7 +15,7 @@ docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, R
 ./deploy/local/garage-init.sh     # une fois, après le premier démarrage
 ```
 
-Chaque service se lance d'après son README, par exemple [catalog](services/catalog/README.md). Pour voir la boutique sur http://localhost:4000, lancer dans trois terminaux `catalog`, la [gateway](services/gateway/README.md) et [web](apps/web/README.md), puis la remplir avec l'[importeur](importers/pokemon-tcg/README.md).
+Chaque service se lance d'après son README, par exemple [catalog](services/catalog/README.md). Pour voir la boutique sur http://localhost:4000, lancer dans quatre terminaux `catalog`, [inventory](services/inventory/README.md), la [gateway](services/gateway/README.md) et [web](apps/web/README.md), puis la remplir avec l'[importeur](importers/pokemon-tcg/README.md).
 
 ## Lancer toute la boutique en conteneurs
 
@@ -25,7 +25,7 @@ Mêmes images et mêmes restrictions que sur le cluster (utilisateur non root, d
 docker compose --profile shop up -d --wait --build   # http://localhost:4000
 docker compose run --rm --build importer             # remplit la boutique
 ./scripts/smoke-test.sh                              # vérifie la page et le bucket
-docker compose --profile shop stop catalog gateway web
+docker compose --profile shop stop catalog inventory gateway web
 ```
 
 L'interface de RabbitMQ est sur http://localhost:15672 (utilisateur et mot de passe `kshop`).
@@ -48,6 +48,6 @@ Le chart Helm et ses réglages sont décrits dans [deploy/chart](deploy/chart/RE
 
 ```sh
 pnpm lint && pnpm typecheck && pnpm test
-go vet ./... && go test ./...    # démarre un vrai RabbitMQ dans Docker
+go vet ./... && go test ./...    # démarre de vrais RabbitMQ et PostgreSQL dans Docker
 ./scripts/check-simplicity.sh     # taille des services, README, isolation du thème
 ```

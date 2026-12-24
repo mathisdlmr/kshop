@@ -4,22 +4,29 @@ import {
   type CatalogServiceClient,
   SaleMode,
 } from '@kshop/contracts/catalog';
+import { INVENTORY_SERVICE_NAME, type InventoryServiceClient } from '@kshop/contracts/inventory';
 import { env, grpcOptions } from '@kshop/nest-kit';
 import { ClientGrpcProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { Images } from './images.js';
+import { setFirstStock } from './stock.js';
 import { getAllSetIds, getCard, getCardIds, getGenerations, toProduct } from './tcgdex.js';
 
 // Usage: main.js [--all | set ids]
 const DEFAULT_SETS = ['me01', 'me02', 'sv01'];
 const PARALLEL_CARDS = 8;
 
-const client = new ClientGrpcProxy(grpcOptions('catalog', env('CATALOG_GRPC_URL')).options);
-const catalog = client.getService<CatalogServiceClient>(CATALOG_SERVICE_NAME);
+const catalogClient = new ClientGrpcProxy(grpcOptions('catalog', env('CATALOG_GRPC_URL')).options);
+const catalog = catalogClient.getService<CatalogServiceClient>(CATALOG_SERVICE_NAME);
+const inventoryClient = new ClientGrpcProxy(
+  grpcOptions('inventory', env('INVENTORY_GRPC_URL')).options,
+);
+const inventory = inventoryClient.getService<InventoryServiceClient>(INVENTORY_SERVICE_NAME);
 const images = new Images();
 
-// These two also stop the import at once if the catalog or the bucket cannot be reached.
+// These three also stop the import at once if a service or the bucket cannot be reached.
 const before = await countProducts();
+await firstValueFrom(inventory.getStock({ productIds: [] }));
 await images.copyDefault();
 const generations = await getGenerations();
 
@@ -38,7 +45,8 @@ if (failedSets.length) {
   process.exitCode = 1;
 }
 console.log(`visible products: ${before} before, ${await countProducts()} now`);
-client.close();
+catalogClient.close();
+inventoryClient.close();
 
 async function importSet(setId: string) {
   let imported = 0;
@@ -70,9 +78,10 @@ async function importCard(id: string) {
   const card = await getCard(id);
   const product = toProduct(card, await images.copy(card), generations);
   // No sale mode: a hidden product stays hidden (ADR 0011).
-  await firstValueFrom(
+  const response = await firstValueFrom(
     catalog.upsertProduct({ ...product, saleMode: SaleMode.SALE_MODE_UNSPECIFIED }),
   );
+  await setFirstStock(inventory, response.product!.id);
 }
 
 // fetch hides the useful part of a network error in its cause.

@@ -1,12 +1,12 @@
 # Importeur pokemon-tcg
 
-Un script lancé à la main. Il lit les cartes sur TCGdex, copie leurs images dans le bucket S3, puis les envoie à `catalog` en gRPC. On peut le relancer sans risque : le `sku` évite les doublons, une image déjà copiée n'est pas téléchargée de nouveau, et une carte masquée le reste.
+Un script lancé à la main. Il lit les cartes sur TCGdex, copie leurs images dans le bucket S3, puis les envoie à `catalog` en gRPC. Une carte sans stock enregistré en reçoit 5 dans `inventory`. On peut le relancer sans risque : le `sku` évite les doublons, une image déjà copiée n'est pas téléchargée de nouveau, une carte masquée le reste et un stock déjà fixé ne change pas.
 
 La correspondance entre une carte et un produit est dans la [spec 06](../../docs/specs/06-catalogue-et-themes.md#correspondance).
 
 ## Lancer
 
-PostgreSQL, Garage et [catalog](../../services/catalog/README.md) doivent tourner. Depuis la racine :
+PostgreSQL, Garage, [catalog](../../services/catalog/README.md) et [inventory](../../services/inventory/README.md) doivent tourner. Depuis la racine :
 
 ```sh
 P=@kshop/importer-pokemon-tcg
@@ -21,7 +21,7 @@ pnpm --filter $P test                # sans réseau
 Chiffres relevés le 2026-12-23 : 188 extensions papier en français, soit 20 233 cartes. Les 15 extensions du jeu mobile Pocket sont exclues.
 
 1. Prévoir 2 Go de disque. Les images occupent environ 1,4 Go.
-2. Démarrer l'infrastructure, puis `catalog` dans un premier terminal. Sur un poste neuf, suivre d'abord « Démarrer » dans le [README](../../README.md#démarrer) de la racine, pour le `.env` et les dépendances.
+2. Démarrer l'infrastructure, puis `catalog` dans un premier terminal et [inventory](../../services/inventory/README.md#lancer) dans un deuxième. Sur un poste neuf, suivre d'abord « Démarrer » dans le [README](../../README.md#démarrer) de la racine, pour le `.env` et les dépendances.
 
    ```sh
    docker compose up -d --wait
@@ -30,7 +30,7 @@ Chiffres relevés le 2026-12-23 : 188 extensions papier en français, soit 20 23
    pnpm --filter @kshop/catalog start
    ```
 
-3. Lancer l'import dans un second terminal. Compter environ 25 minutes, d'après la vitesse des 576 premières cartes. Une ligne s'affiche par extension.
+3. Lancer l'import dans un troisième terminal. Compter environ 25 minutes, d'après la vitesse des 576 premières cartes. Une ligne s'affiche par extension.
 
    ```sh
    pnpm --filter @kshop/importer-pokemon-tcg start --all 2>&1 | tee /tmp/import.log
@@ -74,12 +74,14 @@ docker compose down -v
 docker compose up -d --wait
 ./deploy/local/garage-init.sh
 pnpm --filter @kshop/catalog migrate
+set -a; source .env; set +a
+go run ./services/inventory migrate
 ```
 
 ## Variables
 
 | Variable | Rôle |
 |---|---|
-| `CATALOG_GRPC_URL` | adresse gRPC de `catalog` |
+| `CATALOG_GRPC_URL`, `INVENTORY_GRPC_URL` | adresses gRPC de `catalog` et `inventory` |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | bucket des images |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | clé avec droit d'écriture |
