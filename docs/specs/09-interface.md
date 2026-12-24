@@ -25,7 +25,7 @@ Un élément dont le service n'existe pas encore est absent de la page. On n'aff
 | M4 | recherche, tri, filtres du thème, « En stock », cartes possédées et progression par extension, cartes proches |
 | M5 | pages d'enchères, à dessiner au début du jalon |
 
-La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille.
+La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille. Les trois encarts d'extension de la maquette montrent la progression de la collection, donc ils arrivent en M4. La bannière montre les quatre premières cartes et n'apparaît que sur la première page, sans filtre.
 
 ## Badges
 
@@ -39,7 +39,7 @@ Un badge associe toujours une forme, une couleur et un mot : la couleur seule ne
 | Rare | losange | principal |
 | Légendaire | étoile | accent |
 
-Les raretés de TCGdex sont plus nombreuses. La tâche 1.7 relève celles des 576 cartes importées et les répartit entre ces trois badges. Une valeur absente du thème s'affiche avec le badge neutre.
+Les raretés de TCGdex sont plus nombreuses. `themes/pokemon/theme.json` répartit toutes celles des cartes papier entre ces trois badges. Une valeur absente du thème s'affiche avec le badge neutre.
 
 ## Quantité
 
@@ -71,7 +71,6 @@ Les couleurs viennent de `theme.json`, qui les expose en variables CSS. Aucun co
 | Rôle | Valeur | Usage |
 |---|---|---|
 | `primary` | `#4A1FD1` | en-tête, bouton « Ajouter », badge principal |
-| `primaryDark` | `#3713A8` | survol |
 | `accent` | `#FFD52E` | panier, « Commander », badge accent |
 | `ink` | `#170A3D` | texte, pied de page |
 | `muted` | `#51457A` | texte secondaire |

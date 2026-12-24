@@ -6,6 +6,8 @@ node_modules/
 dist/
 services/*/src/generated/
 .next/
+next-env.d.ts
+*.tsbuildinfo
 coverage/
 __pycache__/
 .venv/
