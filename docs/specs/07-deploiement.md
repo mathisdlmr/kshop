@@ -79,4 +79,8 @@ L'objectif tient en une phrase : retrouver tout le parcours d'une commande à pa
 
 ## CI
 
-GitHub Actions, sur chaque PR : lint, vérification des types, tests, `buf lint`, contrôle que le code généré est à jour, `scripts/check-simplicity.sh`, rendu du chart et kubeconform. Sur `main` : construction des images modifiées, scan Trivy, publication sur GHCR avec le SHA du commit comme tag. Chaque service a donc son propre `tag` dans les values, mis à jour par une PR dans `k3s-project`.
+GitHub Actions, sur chaque PR : lint, vérification des types, tests, `buf lint`, contrôle que le code généré est à jour, `scripts/check-simplicity.sh`, rendu du chart et kubeconform.
+
+Les images sont construites à chaque fois, sur les PR comme sur `main` : une construction cassée se voit avant la fusion. La CI démarre ensuite toute la boutique avec ces images, lance `scripts/smoke-test.sh`, puis Trivy, qui échoue sur une faille grave ayant un correctif. Sur `main` seulement, les images sont publiées sur GHCR avec le SHA du commit comme tag. Elles ont donc toutes le même tag, mis à jour dans les values par une PR dans `k3s-project`.
+
+Les services TypeScript partagent le `Dockerfile` de la racine, avec une étape par image : `catalog`, `gateway`, `web` et `importer`. L'image de `catalog` contient aussi la commande de migration de Prisma, ce qui la rend deux fois plus grosse que les autres.

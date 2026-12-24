@@ -83,7 +83,7 @@ Chaque appel gRPC a un délai maximum de 2 secondes. Il n'y a pas de nouvelle te
 
 ## Routes REST de la gateway
 
-Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `web`. En local, Next.js fait cette redirection (`rewrites`). Il n'y a donc pas de CORS à configurer.
+Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `web`. En local, Next.js fait cette redirection (`apps/web/proxy.ts`). Il n'y a donc pas de CORS à configurer.
 
 | Route | Appelle | Jalon |
 |---|---|---|
