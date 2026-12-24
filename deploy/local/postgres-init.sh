@@ -4,7 +4,7 @@
 #   docker compose exec -T postgres bash -s inventory < deploy/local/postgres-init.sh
 set -euo pipefail
 
-for service in ${@:-catalog inventory payment}; do
+for service in ${@:-catalog order inventory payment}; do
   psql -v ON_ERROR_STOP=1 -U postgres <<SQL
 -- CREATEDB is for local dev only: \`prisma migrate dev\` creates a temporary database.
 CREATE USER "$service" CREATEDB PASSWORD '$service';

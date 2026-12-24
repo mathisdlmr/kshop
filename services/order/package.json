@@ -1,0 +1,37 @@
+{
+  "name": "@kshop/order",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "prisma",
+    "prisma.config.ts"
+  ],
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "test": "prisma generate && vitest run",
+    "migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate dev",
+    "start": "pnpm build && node --env-file=../../.env dist/main.js"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.3",
+    "@types/node": "^22.20.8",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
+    "@kshop/contracts": "workspace:*",
+    "@kshop/nest-kit": "workspace:*",
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/microservices": "^12.7.6",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "prisma": "7.10.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  }
+}

@@ -104,6 +104,39 @@ services:
     depends_on:
       catalog-migrate: { condition: service_completed_successfully }
 
+  order-migrate:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-order:${TAG:-dev}
+    build: { target: order }
+    command: [node, node_modules/prisma/build/index.js, migrate, deploy]
+    environment: &order-env
+      ORDER_DATABASE_URL: postgresql://order:order@postgres:5432/order
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  order:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-order:${TAG:-dev}
+    build: { target: order }
+    environment:
+      <<: *order-env
+      CATALOG_GRPC_URL: catalog:50051
+    ports: ['127.0.0.1:50052:50052']
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://localhost:9052/healthz').then((r) => process.exit(r.ok ? 0 : 1))",
+        ]
+    depends_on:
+      order-migrate: { condition: service_completed_successfully }
+      catalog: { condition: service_healthy }
+
   inventory-migrate:
     <<: *restricted
     profiles: [shop]
@@ -131,6 +164,22 @@ services:
       rabbitmq: { condition: service_healthy }
 
   # One relay per database that has an outbox.
+  order-relay:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-outbox-relay:${TAG:-dev}
+    build: { target: outbox-relay }
+    environment:
+      DATABASE_URL: postgresql://order:order@postgres:5432/order
+      RABBITMQ_URL: amqp://kshop:kshop@rabbitmq:5672
+      HEALTH_PORT: 9061
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -qO-, 'http://localhost:9061/healthz']
+    depends_on:
+      order-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
   inventory-relay:
     <<: *restricted
     profiles: [shop]

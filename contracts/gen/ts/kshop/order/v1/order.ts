@@ -59,7 +59,10 @@ export interface OrderLine {
 }
 
 export interface CreateOrderRequest {
-  /** Required. Chosen by the caller, unique for each purchase of a user. */
+  /**
+   * Required: 1 to 100 letters, digits, "-" or "_". Chosen by the caller, unique for each purchase
+   * of a user.
+   */
   idempotencyKey: string;
   /** Between 1 and 100, each product only once. */
   lines: CreateOrderLine[];

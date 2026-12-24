@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
-import { GrpcOptions, Transport } from '@nestjs/microservices';
+import { ClientGrpcProxy, GrpcOptions, Transport } from '@nestjs/microservices';
+import { env } from './env.js';
 
 // Every call fails after 2 seconds, without retry (docs/specs/01-architecture.md).
 const TIMEOUT = { methodConfig: [{ name: [{}], timeout: { seconds: 2, nanos: 0 } }] };
@@ -27,4 +28,15 @@ export function grpcOptions(service: string, url: string) {
       gracefulShutdown: true,
     },
   } satisfies GrpcOptions;
+}
+
+// A provider for the client of another service. The address comes from <SERVICE>_GRPC_URL, for example CATALOG_GRPC_URL.
+export function grpcClient(service: string, serviceName: string) {
+  return {
+    provide: serviceName,
+    useFactory: () => {
+      const url = env(`${service.toUpperCase()}_GRPC_URL`);
+      return new ClientGrpcProxy(grpcOptions(service, url).options).getService(serviceName);
+    },
+  };
 }

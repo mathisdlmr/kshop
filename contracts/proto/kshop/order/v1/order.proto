@@ -65,7 +65,8 @@ message OrderLine {
 }
 
 message CreateOrderRequest {
-  // Required. Chosen by the caller, unique for each purchase of a user.
+  // Required: 1 to 100 letters, digits, "-" or "_". Chosen by the caller, unique for each purchase
+  // of a user.
   string idempotency_key = 1;
   // Between 1 and 100, each product only once.
   repeated CreateOrderLine lines = 2;
