@@ -1,0 +1,67 @@
+# The four empty values come from the homelab repository: this one is public.
+tag: '' # commit published by the CI, the same for every image
+hostname: ''
+secretsPath: '' # folder of the secrets in Infisical
+s3Endpoint: ''
+
+registry: ghcr.io/mathisdlmr
+
+# One entry = one Deployment, one Service and one network rule (templates/services.yaml).
+#   port         where the service answers; healthPort serves /healthz
+#   env          plain variables
+#   database     name of the variable that receives the address of its own database
+#   migrate      command that updates the tables before the service starts
+#   s3           true: receives the S3_* variables, with its own key
+#   clients      services allowed to call it; nobody else can
+#   publicPath   path opened to the browser through the Ingress
+services:
+  catalog:
+    port: 50051
+    healthPort: 9051
+    database: CATALOG_DATABASE_URL
+    migrate: [node, node_modules/prisma/build/index.js, migrate, deploy]
+    clients: [gateway, importer]
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { memory: 512Mi }
+
+  gateway:
+    port: 4001
+    healthPort: 9040
+    env:
+      CATALOG_GRPC_URL: catalog:50051
+    s3: true
+    clients: [web]
+    publicPath: /api
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { memory: 512Mi }
+
+  web:
+    port: 4000
+    healthPort: 4000
+    env:
+      GATEWAY_URL: http://gateway:4001
+      THEME: pokemon
+    publicPath: /
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { memory: 512Mi }
+
+# Never runs by itself: kubectl create job import-1 --from=cronjob/importer
+importer:
+  args: [] # set names, or --all
+  env:
+    CATALOG_GRPC_URL: catalog:50051
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+postgres:
+  image: ghcr.io/cloudnative-pg/postgresql:18.7-202612140810-system-trixie
+  storage: 5Gi
+  backupSchedule: '0 0 4 * * *' # every day at 4:00; the first field is the seconds
+  backupRetention: 14d
+  resources:
+    requests: { cpu: 100m, memory: 1Gi }
+    limits: { memory: 1Gi }

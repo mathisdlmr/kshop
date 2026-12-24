@@ -1,0 +1,4 @@
+apiVersion: v2
+name: kshop
+description: The shop, its database and its network rules
+version: 0.1.0
