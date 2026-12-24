@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
+import { InterceptingCall, type Interceptor } from '@grpc/grpc-js';
 import { ClientGrpcProxy, GrpcOptions, Transport } from '@nestjs/microservices';
 import { env } from './env.js';
+import { traceparent } from './tracing.js';
 
 // Every call fails after 2 seconds, without retry (docs/specs/01-architecture.md).
 const TIMEOUT = { methodConfig: [{ name: [{}], timeout: { seconds: 2, nanos: 0 } }] };
@@ -36,7 +38,20 @@ export function grpcClient(service: string, serviceName: string) {
     provide: serviceName,
     useFactory: () => {
       const url = env(`${service.toUpperCase()}_GRPC_URL`);
-      return new ClientGrpcProxy(grpcOptions(service, url).options).getService(serviceName);
+      const { options } = grpcOptions(service, url);
+      const channelOptions = { ...options.channelOptions, interceptors: [sendTraceparent] };
+      return new ClientGrpcProxy({ ...options, channelOptions }).getService(serviceName);
     },
   };
 }
+
+// Adds the current trace to each call: the other service continues it.
+const sendTraceparent: Interceptor = (options, nextCall) =>
+  new InterceptingCall(nextCall(options), {
+    start(metadata, listener, next) {
+      const copy = metadata.clone(); // the original can be shared by several calls
+      const parent = traceparent();
+      if (parent) copy.set('traceparent', parent);
+      next(copy, listener);
+    },
+  });

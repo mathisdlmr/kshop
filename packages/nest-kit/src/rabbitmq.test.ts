@@ -1,9 +1,11 @@
+import 'reflect-metadata';
 import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Logger } from '@nestjs/common';
 import { RabbitMQContainer, type StartedRabbitMQContainer } from '@testcontainers/rabbitmq';
 import { type Channel, type ChannelModel, connect } from 'amqplib';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import { startTracing, traceparent } from './tracing.js';
 import { Consumer, decode, type Message, UnreadableError } from './rabbitmq.js';
 
 // The same tests as packages/go-kit/rabbitmq_test.go, with a real RabbitMQ.
@@ -90,6 +92,19 @@ test('a message moved from the DLQ starts again at attempt 1', async () => {
   expect(attempts(warn)).toEqual([1, 2, 3, 4, 5]);
   expect(attempts(error)).toEqual([6]);
   vi.restoreAllMocks();
+});
+
+test('a message continues the trace of its sender', async () => {
+  startTracing('test');
+  let seen: string | undefined;
+  await start('traced', async () => {
+    await sleep(10);
+    seen = traceparent();
+  });
+  const trace = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+  channel.publish('kshop', queue, Buffer.from(VALID), { headers: { traceparent: trace } });
+  await vi.waitFor(() => expect(seen).toContain('0af7651916cd43dd8448eb211c80319c'), WAIT);
+  expect(seen).not.toBe(trace); // a new span
 });
 
 test('an unreadable message goes straight to the DLQ', async () => {

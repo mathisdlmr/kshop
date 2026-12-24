@@ -122,6 +122,7 @@ func (r relay) publish(ctx context.Context, channel *amqp.Channel, returns <-cha
 			ContentType:  "application/json",
 			DeliveryMode: amqp.Persistent,
 			Body:         message.Payload,
+			Headers:      amqp.Table{"traceparent": message.Traceparent}, // the consumer continues the trace
 		})
 	if err != nil {
 		return fmt.Errorf("publish: %w", err)

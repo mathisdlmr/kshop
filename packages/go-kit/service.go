@@ -16,6 +16,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // lets database/sql, used by goose, talk to PostgreSQL
 	"github.com/pressly/goose/v3"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -31,7 +32,12 @@ func Main(service string, run func(context.Context) error) {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("service", service))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
-	if err := run(ctx); err != nil {
+	stopTracing, err := startTracing(ctx, service)
+	if err == nil {
+		err = run(ctx)
+		stopTracing()
+	}
+	if err != nil {
 		slog.Error("the service stopped", "error", err)
 		os.Exit(1)
 	}
@@ -105,7 +111,8 @@ func ServeGRPC(ctx context.Context, port int, register func(*grpc.Server)) error
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
-	server := grpc.NewServer(grpc.UnaryInterceptor(limitAndLog))
+	// otelgrpc makes a span for each call.
+	server := grpc.NewServer(grpc.StatsHandler(otelgrpc.NewServerHandler()), grpc.UnaryInterceptor(limitAndLog))
 	register(server)
 	// Runs when ctx is cancelled. Serve, below, returns once the last call is finished.
 	context.AfterFunc(ctx, server.GracefulStop)
@@ -129,9 +136,9 @@ func limitAndLog(ctx context.Context, request any, info *grpc.UnaryServerInfo, h
 	switch status.Code(err) {
 	case codes.OK:
 	case codes.Unknown, codes.Internal:
-		slog.Error("call failed", "method", info.FullMethod, "error", err)
+		Log(ctx).Error("call failed", "method", info.FullMethod, "error", err)
 	default:
-		slog.Warn("call refused", "method", info.FullMethod, "error", err)
+		Log(ctx).Warn("call refused", "method", info.FullMethod, "error", err)
 	}
 	return response, err
 }

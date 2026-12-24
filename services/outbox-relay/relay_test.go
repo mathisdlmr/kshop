@@ -160,6 +160,22 @@ func TestMessageWithoutQueueWaits(t *testing.T) {
 	expectOnly(t, absent, "absent", first)
 }
 
+func TestSendsTheTraceparent(t *testing.T) {
+	queue := newQueue(t, "traced")
+	startRelay(t)
+	const want = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+	id := uuid.New()
+	_, err := pool.Exec(t.Context(), `INSERT INTO outbox (id, routing_key, payload, traceparent) VALUES ($1, 'traced', '{}', $2)`, id, want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitUntilSent(t, id)
+	delivery, ok, err := queue.Get("traced", true)
+	if err != nil || !ok || delivery.Headers["traceparent"] != want {
+		t.Errorf("got headers %v (%v), want traceparent %s", delivery.Headers, err, want)
+	}
+}
+
 func TestReconnects(t *testing.T) {
 	queue := newQueue(t, "reconnect")
 	startRelay(t)

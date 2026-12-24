@@ -1,4 +1,4 @@
-import { env } from '@kshop/nest-kit';
+import { env, tracing } from '@kshop/nest-kit';
 import { Module } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { CatalogController } from './catalog.controller.js';
@@ -6,6 +6,7 @@ import { CatalogService } from './catalog.service.js';
 import { PrismaClient } from './generated/prisma/client.js';
 
 @Module({
+  imports: [tracing('catalog')],
   controllers: [CatalogController],
   providers: [
     CatalogService,

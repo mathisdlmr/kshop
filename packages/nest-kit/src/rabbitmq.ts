@@ -1,8 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Logger } from '@nestjs/common';
+import type { Span } from '@opentelemetry/api';
 import { type Channel, connect, type ConsumeMessage } from 'amqplib';
 import { env, envNumber } from './env.js';
 import { isUuid } from './errors.js';
+import { continueTrace, markFailed } from './tracing.js';
 
 // The same thing as packages/go-kit/rabbitmq.go, for the NestJS services.
 
@@ -85,7 +87,7 @@ export class Consumer {
         if (signal.aborted) resolve(); // stopped while connecting: the event is already past
       });
       const { consumerTag } = await channel.consume(this.service, (delivery) => {
-        if (delivery) current = this.process(channel, delivery);
+        if (delivery) current = this.traceAndProcess(channel, delivery);
       });
       logger.log('receiving messages', { queue: this.service });
 
@@ -123,9 +125,18 @@ export class Consumer {
     for (const type of this.types) await channel.bindQueue(this.service, EXCHANGE, type);
   }
 
+  // The span covers the logs too, so that they have a trace_id.
+  private traceAndProcess(channel: Channel, delivery: ConsumeMessage) {
+    const parent = delivery.properties.headers?.traceparent;
+    return continueTrace(`receive ${delivery.fields.routingKey}`, parent, async (span) => {
+      await this.process(channel, delivery, span);
+      span.end();
+    });
+  }
+
   // Gives the message to the handler, then tells RabbitMQ what to do with it. There are three
   // outcomes. Never use nack: it does not count the attempts, so the message would loop (ADR 0005).
-  private async process(channel: Channel, delivery: ConsumeMessage) {
+  private async process(channel: Channel, delivery: ConsumeMessage, span: Span) {
     // RabbitMQ counts the failed attempts. The first time, the header is absent, or it is an old count
     // if a person moved the message from the DLQ.
     const count = delivery.properties.headers?.['x-delivery-count'];
@@ -139,6 +150,7 @@ export class Consumer {
       fields.type = message.type; // the routing key is another one if a person moved the message
       await this.handle(message);
     } catch (error) {
+      markFailed(span, error);
       const retry = !(error instanceof UnreadableError);
       answer = () => channel.reject(delivery, retry);
       if (!retry) logger.error(`message sent to the DLQ, unreadable: ${error}`, fields);

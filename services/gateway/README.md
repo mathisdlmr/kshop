@@ -44,6 +44,7 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 | `DEMO_USER_ID`, `DEMO_USER_EMAIL` | l'utilisateur de démonstration |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | bucket des images |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | clé S3, la lecture suffit |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | où envoyer les traces ; facultative, rien n'est envoyé sans elle |
 
 ## Lancer
 

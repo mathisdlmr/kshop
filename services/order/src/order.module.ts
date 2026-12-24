@@ -1,5 +1,5 @@
 import { CATALOG_SERVICE_NAME } from '@kshop/contracts/catalog';
-import { env, grpcClient } from '@kshop/nest-kit';
+import { env, grpcClient, tracing } from '@kshop/nest-kit';
 import { Module } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from './generated/prisma/client.js';
@@ -8,6 +8,7 @@ import { OrderController } from './order.controller.js';
 import { OrderService } from './order.service.js';
 
 @Module({
+  imports: [tracing('order')],
   controllers: [OrderController],
   providers: [
     OrderService,

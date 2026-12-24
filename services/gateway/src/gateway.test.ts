@@ -94,6 +94,7 @@ const ORDER_JSON = {
 };
 // What the last call to order contained.
 let received: { request: object; user: unknown[] };
+const traceIds: Record<string, string> = {}; // by order id
 
 @Controller()
 @OrderServiceControllerMethods()
@@ -104,6 +105,7 @@ class FakeOrder {
   }
   getOrder({ id }: { id: string }, metadata?: Metadata) {
     keep({ id }, metadata);
+    traceIds[id] = String(metadata!.get('traceparent')[0]).split('-')[1];
     if (id === 'other') throw new RpcException({ code: status.NOT_FOUND, message: 'no order' });
     return { order: { ...ORDER, id } };
   }
@@ -376,4 +378,12 @@ test('a service that is down is a 503 that does not reveal its address', async (
   expect(status).toBe(503);
   expect(body.error.code).toBe('UNAVAILABLE');
   expect(JSON.stringify(body)).not.toContain('50940');
+});
+
+test('each request has its own trace, even at the same time', async () => {
+  const ids = ['trace-1', 'trace-2', 'trace-3'];
+  await Promise.all(ids.map((id) => fetch(`${url}/api/orders/${id}`)));
+  const found = ids.map((id) => traceIds[id]);
+  expect(found.every((id) => /^[0-9a-f]{32}$/.test(id))).toBe(true);
+  expect(new Set(found).size).toBe(3);
 });

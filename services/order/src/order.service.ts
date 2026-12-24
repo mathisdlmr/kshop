@@ -5,7 +5,14 @@ import {
   type CatalogServiceClient,
   SaleMode,
 } from '@kshop/contracts/catalog';
-import { checkIds, invalid, refuse, UnreadableError } from '@kshop/nest-kit';
+import {
+  checkIds,
+  invalid,
+  refuse,
+  setTraceAttribute,
+  traceparent,
+  UnreadableError,
+} from '@kshop/nest-kit';
 import { Inject, Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { Prisma, PrismaClient } from './generated/prisma/client.js';
@@ -76,6 +83,7 @@ export class OrderService implements OnApplicationShutdown {
         });
         return created;
       });
+      setTraceAttribute('order.id', order.id);
       logger.log('order created', { order_id: order.id });
       return order;
     } catch (error) {
@@ -111,6 +119,7 @@ export class OrderService implements OnApplicationShutdown {
   // The saga: moves an order forward when inventory or payment answers. It follows the table of
   // docs/specs/03-commande.md. Everything is saved together, or nothing is and the message is retried.
   async handleAnswer(messageId: string, type: string, orderId: string) {
+    setTraceAttribute('order.id', orderId);
     await this.prisma.$transaction(async (tx) => {
       // RabbitMQ can deliver a message twice: the second time, no row is added.
       const { count } = await tx.processedMessage.createMany({
@@ -218,7 +227,7 @@ async function changeStatus(
 function send(tx: Prisma.TransactionClient, type: string, data: Prisma.InputJsonObject) {
   const id = randomUUID();
   const payload = { id, type, version: 1, occurred_at: new Date().toISOString(), data };
-  return tx.outbox.create({ data: { id, routingKey: type, payload } });
+  return tx.outbox.create({ data: { id, routingKey: type, payload, traceparent: traceparent() } });
 }
 
 function isDuplicate(error: unknown) {

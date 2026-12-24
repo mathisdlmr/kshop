@@ -43,6 +43,7 @@ Ce qui est commun aux services Go est dans `packages/go-kit`.
 | `PAYMENT_DATABASE_URL` | connexion PostgreSQL |
 | `RABBITMQ_URL` | connexion RabbitMQ |
 | `RETRY_MIN_MS`, `RETRY_MAX_MS` | attente avant de retenter un message : la première, et la plus longue |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | où envoyer les traces ; facultative, rien n'est envoyé sans elle |
 
 ## Lancer
 

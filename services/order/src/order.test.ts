@@ -33,6 +33,8 @@ const CARD = 'aaaaaaaa-0000-7000-8000-000000000001';
 const OTHER_CARD = 'aaaaaaaa-0000-7000-8000-000000000002';
 const AUCTIONED = 'aaaaaaaa-0000-7000-8000-000000000003';
 const UNKNOWN = 'aaaaaaaa-0000-7000-8000-000000000009';
+const TRACE_ID = '0af7651916cd43dd8448eb211c80319c';
+const TRACEPARENT = `00-${TRACE_ID}-b7ad6b7169203331-01`;
 let postgres: StartedPostgreSqlContainer;
 let app: INestMicroservice;
 let client: ClientGrpcProxy;
@@ -156,6 +158,17 @@ test('writes inventory.reserve like the example shared with inventory', async ()
     occurred_at: expect.any(String),
     data: { ...example.data, order_id: order.id },
   });
+});
+
+test('the message continues the trace of the call', async () => {
+  const metadata = as('ash');
+  metadata.set('traceparent', TRACEPARENT);
+  const lines = [{ productId: CARD, quantity: 1 }];
+  const request = { idempotencyKey: 'key-1', lines, paymentMethod: 1 };
+  await firstValueFrom(orders().createOrder(request, metadata));
+  const [{ traceparent }] = await prisma.outbox.findMany();
+  expect(traceparent).toContain(TRACE_ID);
+  expect(traceparent).not.toBe(TRACEPARENT); // the parent is now the span of order
 });
 
 test('the same key returns the same order, even with another content', async () => {
