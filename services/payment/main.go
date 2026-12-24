@@ -50,8 +50,8 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("open database: %w", err)
 	}
 	defer pool.Close()
-	charger := charger{pool: pool, slowPayment: slowPayment}
-	consumer, err := kit.NewConsumer("payment", []string{"payment.charge"}, charger.handleMessage)
+	handler := charger{pool: pool, slowPayment: slowPayment}
+	consumer, err := kit.NewConsumer("payment", []string{"payment.charge"}, handler.handleMessage)
 	if err != nil {
 		return err
 	}

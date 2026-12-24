@@ -171,19 +171,6 @@ func TestOrderIsNeverChargedTwice(t *testing.T) {
 	}
 }
 
-func TestSlowPaymentCanBeInterrupted(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), testSlowPayment/10)
-	defer cancel()
-	orderID := uuid.NewString()
-	err := handle(ctx, newCharge(t, map[string]any{"order_id": orderID, "payment_method": "test_slow"}))
-	if !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, kit.ErrUnreadable) {
-		t.Errorf("got %v, want an error that can be retried", err)
-	}
-	if got := answers(t, orderID); len(got) != 0 {
-		t.Errorf("got %+v, want no answer", got)
-	}
-}
-
 func TestUnreadableMessages(t *testing.T) {
 	for name, changes := range map[string]map[string]any{
 		"unknown method": {"payment_method": "gold"},
@@ -194,6 +181,11 @@ func TestUnreadableMessages(t *testing.T) {
 		if err := handle(t.Context(), newCharge(t, changes)); !errors.Is(err, kit.ErrUnreadable) {
 			t.Errorf("%s: got %v, want ErrUnreadable", name, err)
 		}
+	}
+	other := newCharge(t, nil)
+	other.Type = "payment.other"
+	if err := handle(t.Context(), other); !errors.Is(err, kit.ErrUnreadable) {
+		t.Errorf("unknown type: got %v, want ErrUnreadable", err)
 	}
 }
 

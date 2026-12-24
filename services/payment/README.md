@@ -12,7 +12,7 @@ Le service reçoit `payment.charge`, envoyé par `order`, et lui répond :
 | `test_declined` | `payment.failed`, motif `card_declined` |
 | `test_slow` | attend 10 secondes, puis `payment.succeeded` |
 
-La réponse est écrite dans la table `outbox`. C'est [outbox-relay](../outbox-relay/README.md) qui la publie. Une commande n'a qu'un paiement : la base refuse le second.
+La réponse est écrite dans la table `outbox`. C'est [outbox-relay](../outbox-relay/README.md) qui la publie. Une commande n'a qu'un paiement : la base refuse le second, et son message finit en DLQ après 5 reprises.
 
 Un `test_slow` bloque les paiements suivants pendant 10 secondes, car le service traite un message à la fois.
 
@@ -61,12 +61,21 @@ go run ./services/payment                # gRPC sur 50054, /healthz sur 9054
 go test ./services/payment               # demande Docker
 ```
 
+Changer `RETRY_MIN_MS` ou `RETRY_MAX_MS` demande de supprimer d'abord la file `payment` dans RabbitMQ, sinon le service ne reçoit rien et journalise `PRECONDITION_FAILED`.
+
 Payer une commande à la main : dans l'interface de RabbitMQ (http://localhost:15672), ouvrir l'exchange `kshop`, puis publier [payment.charge.json](../../contracts/events/payment.charge.json) avec la clé de routage `payment.charge`. Ensuite :
 
 ```sh
 grpcurl -plaintext -import-path contracts/proto -proto kshop/payment/v1/payment.proto \
   -d '{"order_id":"0193f0a2-7c1e-7b52-9d0e-2f6f1f0c9a11"}' \
   localhost:50054 kshop.payment.v1.PaymentService/GetPayment
+```
+
+La réponse est dans l'outbox. `sent_at` reste vide tant que la file d'`order` n'existe pas (tâche 2.8) :
+
+```sh
+docker compose exec postgres psql -U payment -d payment \
+  -c 'SELECT routing_key, payload, sent_at FROM outbox ORDER BY seq'
 ```
 
 Pour recommencer, changer `id` et `order_id` dans le message.

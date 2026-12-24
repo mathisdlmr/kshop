@@ -77,6 +77,7 @@ CMD ["inventory"]
 
 FROM go-runtime AS payment
 COPY --from=go-build /out/payment /usr/local/bin/
+# Migrations: payment migrate
 CMD ["payment"]
 
 FROM go-runtime AS outbox-relay

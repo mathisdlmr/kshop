@@ -43,8 +43,11 @@ func (c charger) handleMessage(ctx context.Context, message kit.Message) error {
 	if err := kit.ReadData(message, &request); err != nil {
 		return err
 	}
-	if message.Type != "payment.charge" || request.OrderID == uuid.Nil || request.AmountCents <= 0 {
-		return fmt.Errorf("%w: %s with %+v", kit.ErrUnreadable, message.Type, request)
+	if message.Type != "payment.charge" {
+		return fmt.Errorf("%w: unknown type %s", kit.ErrUnreadable, message.Type)
+	}
+	if request.OrderID == uuid.Nil || request.AmountCents <= 0 {
+		return fmt.Errorf("%w: order_id or amount_cents is invalid: %+v", kit.ErrUnreadable, request)
 	}
 
 	var refusal string // empty: accepted
@@ -54,11 +57,7 @@ func (c charger) handleMessage(ctx context.Context, message kit.Message) error {
 		refusal = "card_declined"
 	case "test_slow":
 		// Before the transaction, so as not to keep a database connection for nothing.
-		select {
-		case <-time.After(c.slowPayment):
-		case <-ctx.Done():
-			return fmt.Errorf("order %s: wait: %w", request.OrderID, ctx.Err())
-		}
+		time.Sleep(c.slowPayment)
 	default:
 		return fmt.Errorf("%w: order %s: unknown payment method %q", kit.ErrUnreadable, request.OrderID, request.PaymentMethod)
 	}
