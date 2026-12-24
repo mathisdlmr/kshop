@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/google/uuid"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
@@ -42,6 +43,23 @@ type Consumer struct {
 	// Handle returns nil when the message is dealt with, even if the answer is a refusal. It has
 	// 30 seconds: it must pass its context to every call.
 	Handle func(context.Context, Message) error
+}
+
+// NewConsumer reads the address of RabbitMQ and the retry delays from the environment.
+func NewConsumer(service string, types []string, handle func(context.Context, Message) error) (Consumer, error) {
+	url, err := Env("RABBITMQ_URL")
+	if err != nil {
+		return Consumer{}, err
+	}
+	retryMin, err := envMilliseconds("RETRY_MIN_MS")
+	if err != nil {
+		return Consumer{}, err
+	}
+	retryMax, err := envMilliseconds("RETRY_MAX_MS")
+	if err != nil {
+		return Consumer{}, err
+	}
+	return Consumer{URL: url, Service: service, Types: types, RetryMin: retryMin, RetryMax: retryMax, Handle: handle}, nil
 }
 
 // Run receives messages one at a time until ctx is cancelled, for example by SIGTERM. The message
@@ -176,8 +194,10 @@ func decode(body []byte) (Message, error) {
 	if err := json.Unmarshal(body, &message); err != nil {
 		return message, fmt.Errorf("%w: %w", ErrUnreadable, err)
 	}
-	if message.ID == "" || message.Type == "" {
-		return message, fmt.Errorf("%w: id or type is missing", ErrUnreadable)
+	id, err := uuid.Parse(message.ID)
+	if err != nil || message.Type == "" {
+		return message, fmt.Errorf("%w: id is not a UUID or type is missing", ErrUnreadable)
 	}
+	message.ID = id.String() // Parse accepts other forms that PostgreSQL refuses
 	return message, nil
 }

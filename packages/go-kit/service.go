@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -43,6 +44,18 @@ func Env(name string) (string, error) {
 		return "", fmt.Errorf("%s is not set", name)
 	}
 	return value, nil
+}
+
+func envMilliseconds(name string) (time.Duration, error) {
+	value, err := Env(name)
+	if err != nil {
+		return 0, err
+	}
+	milliseconds, err := strconv.Atoi(value)
+	if err != nil || milliseconds <= 0 {
+		return 0, fmt.Errorf("%s is %q, it must be a positive number", name, value)
+	}
+	return time.Duration(milliseconds) * time.Millisecond, nil
 }
 
 // Migrate applies the SQL files that the database has not seen yet.

@@ -19,6 +19,12 @@ x-s3: &s3
   S3_ACCESS_KEY_ID: GK000000000000000000000000
   S3_SECRET_ACCESS_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
 
+# For every service that receives messages (docs/specs/02-messages.md).
+x-rabbitmq: &rabbitmq
+  RABBITMQ_URL: amqp://kshop:kshop@rabbitmq:5672
+  RETRY_MIN_MS: 10000
+  RETRY_MAX_MS: 60000
+
 services:
   postgres:
     image: postgres:18
@@ -114,13 +120,15 @@ services:
     profiles: [shop]
     image: ghcr.io/mathisdlmr/kshop-inventory:${TAG:-dev}
     build: { target: inventory }
-    environment: *inventory-env
+    environment:
+      <<: [*inventory-env, *rabbitmq]
     ports: ['127.0.0.1:50053:50053']
     healthcheck:
       <<: *healthcheck
       test: [CMD, wget, -qO-, 'http://localhost:9053/healthz']
     depends_on:
       inventory-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
 
   gateway:
     <<: *restricted

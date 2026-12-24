@@ -69,7 +69,7 @@ Les reprises différées demandent RabbitMQ 4.3 ou plus récent. La même versio
 |---|---|
 | Traité, déjà traité, ou refus métier (stock insuffisant, paiement refusé) | `ack`, après le commit |
 | Panne passagère (base ou réseau indisponible) | `reject` avec `requeue = true` |
-| Message illisible ou type inconnu | `reject` avec `requeue = false` : DLQ immédiate |
+| Message illisible, `id` qui n'est pas un UUID, ou type inconnu | `reject` avec `requeue = false` : DLQ immédiate |
 
 Ne jamais utiliser `nack` avec `requeue = true`. Depuis RabbitMQ 4.3, il n'incrémente pas le compteur de relivraisons et le message tourne sans fin (mesuré : 60 livraisons en une demi-seconde, compteur toujours à 0).
 
@@ -110,6 +110,8 @@ début de transaction
 commit
 ack
 ```
+
+Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cette séquence.
 
 `notification` fait exception. Un email ne s'annule pas avec une transaction, donc il envoie puis enregistre l'`id`. Un arrêt entre les deux produit un email en double, ce qui est accepté.
 

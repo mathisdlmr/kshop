@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
@@ -45,10 +46,24 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("open database: %w", err)
 	}
 	defer pool.Close()
+	consumer, err := kit.NewConsumer("inventory", messageTypes, func(ctx context.Context, message kit.Message) error {
+		return handleMessage(ctx, pool, message)
+	})
+	if err != nil {
+		return err
+	}
 	kit.ServeHealth(healthPort, pool.Ping)
-	return kit.ServeGRPC(ctx, grpcPort, func(server *grpc.Server) {
+
+	// Messages in the background, calls here. Both stop on SIGTERM.
+	ctx, stop := context.WithCancel(ctx)
+	var background sync.WaitGroup
+	background.Go(func() { consumer.Run(ctx) })
+	err = kit.ServeGRPC(ctx, grpcPort, func(server *grpc.Server) {
 		inventoryv1.RegisterInventoryServiceServer(server, &grpcServer{store: store{pool}})
 	})
+	stop()            // if the server failed, the consumer is still running
+	background.Wait() // the message in progress still needs the database
+	return err
 }
 
 func migrate(ctx context.Context, databaseURL string) error {
