@@ -36,9 +36,19 @@ Sous `secretsPath` :
 | `garage/gateway/` | lecture sur `kshop-images` |
 | `garage/importer/` | lecture et écriture sur `kshop-images` |
 | `garage/backups/` | lecture et écriture sur `kshop-pg-backups` |
-| `ghcr/PULL_TOKEN` | jeton GitHub avec le droit `read:packages` |
 
-Chaque dossier de `garage/` contient `ACCESS_KEY_ID` et `SECRET_ACCESS_KEY`.
+Chaque dossier contient `ACCESS_KEY_ID` et `SECRET_ACCESS_KEY`. Les images Docker sont publiques, comme le dépôt : aucun jeton GitHub n'est nécessaire.
+
+Pour créer les buckets et les clés, avec la commande `garage` reliée au serveur :
+
+```sh
+garage bucket create kshop-images
+garage bucket create kshop-pg-backups
+for name in gateway importer backups; do garage key create "kshop-$name"; done   # affiche les clés
+garage bucket allow kshop-images --read --key kshop-gateway
+garage bucket allow kshop-images --read --write --key kshop-importer
+garage bucket allow kshop-pg-backups --read --write --key kshop-backups
+```
 
 ## Importer des cartes
 

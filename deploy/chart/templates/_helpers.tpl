@@ -3,8 +3,6 @@
 automountServiceAccountToken: false
 # Kubernetes would add variables such as CATALOG_PORT for every Service.
 enableServiceLinks: false
-imagePullSecrets:
-  - name: ghcr
 securityContext:
   runAsNonRoot: true
   runAsUser: 1000

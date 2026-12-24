@@ -8,7 +8,7 @@ La boutique doit rester privée, même si le dépôt est public : les illustrati
 
 ## Choix
 
-`kshop.mdlmr.fr`, puis `kshop-auth.mdlmr.fr` en M3, sont protégés par Cloudflare Access, comme les interfaces d'administration du homelab. La règle Access existe avant l'Ingress. La configuration côté Cloudflare est déjà faite ; on vérifie avant le premier déploiement que l'adresse demande bien une connexion.
+`kshop.mdlmr.fr`, puis `kshop-auth.mdlmr.fr` en M3, sont protégés par Cloudflare Access, comme les interfaces d'administration du homelab. La règle Access existe avant l'Ingress. On vérifie avant le premier déploiement que l'adresse demande bien une connexion : elle doit renvoyer vers la page de Cloudflare.
 
 Autre option : aucun Ingress, et un accès par `kubectl port-forward`. C'est plus fermé, mais on perd le vrai parcours web et la connexion Keycloak devient pénible à tester.
 
