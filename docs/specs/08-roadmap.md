@@ -61,7 +61,7 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
 | [x] | 2.10 Scénario complet dans `tests/e2e` : succès, paiement refusé, message en double | `pnpm test:e2e` passe. Le stock revient à sa valeur de départ après un refus | 2.9 |
-| [ ] | 2.11 Exercice de panne et `docs/runbooks/dlq.md` : arrêt de `inventory`, arrêt de sa base plus de 150 s, renvoi depuis la DLQ | Chaque cas se termine par une commande `CONFIRMED` | 2.10 |
+| [x] | 2.11 Exercice de panne et `docs/runbooks/dlq.md` : arrêt de `inventory`, arrêt de sa base plus de 150 s, renvoi depuis la DLQ | Chaque cas se termine par une commande `CONFIRMED` | 2.10 |
 
 ### Lot C : on voit ce qui se passe, sur le cluster
 

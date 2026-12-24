@@ -178,8 +178,12 @@ func (c Consumer) declare(channel *amqp.Channel) error {
 // outcomes. Never use Nack: it does not count the attempts, so the message would loop (ADR 0005).
 func (c Consumer) process(ctx context.Context, delivery amqp.Delivery) error {
 	message, err := decode(delivery.Body)
-	// RabbitMQ counts the failed attempts. The header is absent the first time.
-	failures, _ := delivery.Headers["x-delivery-count"].(int64)
+	// RabbitMQ counts the failed attempts. The first time, the header is absent, or it is an old count
+	// if a person moved the message from the DLQ.
+	var failures int64
+	if delivery.Redelivered {
+		failures, _ = delivery.Headers["x-delivery-count"].(int64)
+	}
 	log := slog.With("message_id", message.ID, "type", message.Type, "queue", c.Service, "attempt", failures+1)
 	if err == nil {
 		// SIGTERM must not interrupt a message in progress.
