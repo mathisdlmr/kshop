@@ -17,7 +17,7 @@ Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager,
 - L'importeur est un CronJob suspendu, lancé avec `kubectl create job import-1 --from=cronjob/importer`.
 - Une base et un utilisateur par service, créés par CloudNativePG, qui génère aussi le mot de passe. Aucun n'est à ranger dans Infisical.
 - Un pod qui s'arrête répond encore 5 secondes, le temps que le trafic parte ailleurs. Mesuré le 2026-12-24 dans un cluster d'essai : 4 872 requêtes pendant un redéploiement, aucune perdue.
-- Un service qui consomme RabbitMQ (M2) peut mettre 45 secondes à s'arrêter : 30 pour le message en cours, 13,5 mesurées avec un RabbitMQ figé (29 en tout pour `order`, en NestJS). S'y ajoutent 5 secondes de `preStop` et jusqu'à 15 pour fermer les connexions à une base figée. Son `terminationGracePeriodSeconds` sera donc de 75. Un relais s'arrête en 16 secondes quand RabbitMQ manque de mémoire (mesuré), donc 60 lui suffisent.
+- Un service qui consomme RabbitMQ (M2) peut mettre 45 secondes à s'arrêter : 30 pour le message en cours, 13,5 mesurées avec un RabbitMQ figé (29 en tout pour `order`, en NestJS). S'y ajoutent 5 secondes de `preStop` et jusqu'à 15 pour fermer les connexions à une base figée. Si le collecteur de traces ne répond pas, l'envoi des dernières traces prend environ 2 secondes de plus. Son `terminationGracePeriodSeconds` sera donc de 75. Un relais s'arrête en 16 secondes quand RabbitMQ manque de mémoire (mesuré), donc 60 lui suffisent.
 - Argo CD suit le chart de `main`, mais le tag des images est figé dans `k3s-project`. Un nouveau service entre donc dans le chart avec la PR qui change ce tag, sinon le cluster demande une image qui n'existe pas. Pour M2, c'est la tâche 2.14 : `order`, `inventory`, `payment`, leurs relais, `INVENTORY_GRPC_URL` pour l'importeur, et pour la gateway `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL`, `DEMO_USER_ID` et `DEMO_USER_EMAIL`. Les deux refusent de démarrer sans leurs variables : ne pas changer le tag avant.
 - Pas de `livenessProbe` : redémarrer un service ne répare pas une base en panne, et Kubernetes relance déjà un processus qui s'arrête.
 
@@ -73,7 +73,8 @@ L'objectif tient en une phrase : retrouver tout le parcours d'une commande à pa
 
 - Traces OpenTelemetry en OTLP vers Alloy, puis Tempo. En local, l'image `grafana/otel-lgtm` remplace toute la pile.
 - Le contexte de trace traverse l'outbox grâce à la colonne `traceparent`. Sans elle, la trace s'arrêterait à l'écriture en base.
-- L'attribut `order.id` est posé sur les spans et `order_id` sur les logs.
+- L'attribut `order.id` est posé sur les spans et `order_id` sur les logs. Chaque log écrit pendant un traitement porte aussi le `trace_id`. Le détail est dans l'[ADR 0013](../adr/0013-traces.md).
+- La variable `OTEL_EXPORTER_OTLP_ENDPOINT` active l'envoi. Le chart la reçoit à la tâche 2.14.
 
 | Mesure | Source | Alerte |
 |---|---|---|
