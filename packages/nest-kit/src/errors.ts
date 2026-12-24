@@ -15,8 +15,12 @@ export function invalid(message: string) {
   return refuse(status.INVALID_ARGUMENT, message);
 }
 
+export function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && UUID.test(value);
+}
+
 // To call before a query: PostgreSQL rejects a malformed uuid with an internal error.
 export function checkIds(ids: string[]) {
-  const bad = ids.find((id) => !UUID.test(id));
+  const bad = ids.find((id) => !isUuid(id));
   if (bad !== undefined) throw invalid(`"${bad}" is not an id`);
 }

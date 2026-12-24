@@ -4,3 +4,11 @@ export function env(name: string) {
   if (!value) throw new Error(`${name} is not set`);
   return value;
 }
+
+export function envNumber(name: string) {
+  const value = Number(env(name));
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`${name} is "${env(name)}", it must be a positive number`);
+  }
+  return value;
+}
