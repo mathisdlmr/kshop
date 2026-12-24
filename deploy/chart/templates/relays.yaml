@@ -8,6 +8,7 @@ metadata:
   name: {{ $name }}-relay
 spec:
   replicas: 1
+  strategy: { type: Recreate } # two relays at once would send every message twice
   revisionHistoryLimit: 3
   selector:
     matchLabels: { app.kubernetes.io/name: {{ $name }}-relay }
