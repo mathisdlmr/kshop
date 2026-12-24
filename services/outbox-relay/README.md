@@ -9,7 +9,7 @@ Toutes les 500 ms, le relais lit jusqu'à 100 messages non envoyés. Il publie c
 | Situation | Ce qui se passe |
 |---|---|
 | Une file a reçu le message | `sent_at` est rempli |
-| Aucune file ne veut ce message, ou RabbitMQ le refuse | il reste dans l'outbox, les suivants partent, nouvel essai après 5 s |
+| Aucune file ne veut ce message, ou RabbitMQ le refuse | il reste dans l'outbox, les suivants partent avec jusqu'à 5 s de retard, nouvel essai après 5 s |
 | RabbitMQ ou la base ne répond plus | nouvelle connexion après 5 s |
 | Le relais s'arrête juste après l'envoi | le message part une seconde fois, et son consommateur l'ignore |
 

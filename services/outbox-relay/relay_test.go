@@ -65,12 +65,15 @@ func startDatabase(ctx context.Context) (*postgres.PostgresContainer, error) {
 	return container, err
 }
 
-func startRelay(t *testing.T) {
+// startRelay runs a relay. The function it returns stops it and waits.
+func startRelay(t *testing.T) (stopAndWait func()) {
 	t.Helper()
 	ctx, stop := context.WithCancel(context.Background())
 	var background sync.WaitGroup
 	background.Go(func() { relay{store: store{pool}, rabbitURL: rabbitURL}.run(ctx) })
-	t.Cleanup(func() { stop(); background.Wait() })
+	stopAndWait = func() { stop(); background.Wait() }
+	t.Cleanup(stopAndWait)
+	return stopAndWait
 }
 
 func addToOutbox(t *testing.T, messageType string) uuid.UUID {
@@ -109,7 +112,10 @@ func newQueue(t *testing.T, messageType string) *amqp.Channel {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { connection.Close() })
+	t.Cleanup(func() {
+		channel.QueueDelete(messageType, false, false, false)
+		connection.Close()
+	})
 	if _, err := channel.QueueDeclare(messageType, true, false, false, false, amqp.Table{"x-queue-type": "quorum"}); err != nil {
 		t.Fatal(err)
 	}
@@ -138,16 +144,13 @@ func expectOnly(t *testing.T, channel *amqp.Channel, queue string, id uuid.UUID)
 func TestMessageWithoutQueueWaits(t *testing.T) {
 	startRelay(t)
 	first := addToOutbox(t, "absent")
-	time.Sleep(2 * time.Second) // several rounds would be possible
-	if isSent(t, first) {
-		t.Fatal("the message is marked as sent, but no queue received it")
-	}
 
 	// It does not block the ones after it, and leaves once its queue exists.
 	present := newQueue(t, "present")
 	second := addToOutbox(t, "present")
 	waitUntilSent(t, second)
 	expectOnly(t, present, "present", second)
+	// The relay takes the oldest first, so it has already tried this one.
 	if isSent(t, first) {
 		t.Fatal("the message is marked as sent, but no queue received it")
 	}
@@ -164,11 +167,40 @@ func TestReconnects(t *testing.T) {
 	waitUntilSent(t, before)
 	expectOnly(t, queue, "reconnect", before)
 
-	code, _, err := broker.Exec(t.Context(), []string{"rabbitmqctl", "close_all_connections", "test"})
-	if err != nil || code != 0 {
-		t.Fatalf("close connections: code %d, %v", code, err)
-	}
+	rabbitmqctl(t, "close_all_connections", "test")
 	after := addToOutbox(t, "reconnect")
 	waitUntilSent(t, after)
 	expectOnly(t, newQueue(t, "reconnect"), "reconnect", after)
+}
+
+func rabbitmqctl(t *testing.T, arguments ...string) {
+	t.Helper()
+	code, _, err := broker.Exec(context.Background(), append([]string{"rabbitmqctl"}, arguments...))
+	if err != nil || code != 0 {
+		t.Fatalf("rabbitmqctl %v: code %d, %v", arguments, code, err)
+	}
+}
+
+// Short of memory, RabbitMQ keeps the connection open but reads nothing more from it.
+func TestStopsWhenRabbitMQIsShortOfMemory(t *testing.T) {
+	newQueue(t, "memory")
+	stopRelay := startRelay(t)
+	waitUntilSent(t, addToOutbox(t, "memory"))
+
+	t.Cleanup(func() { rabbitmqctl(t, "set_vm_memory_high_watermark", "0.6") })
+	rabbitmqctl(t, "set_vm_memory_high_watermark", "0.00001")
+	time.Sleep(time.Second) // the alarm takes a moment
+	blocked := addToOutbox(t, "memory")
+	time.Sleep(2 * pause) // the relay is now waiting for a confirmation
+
+	stopped := make(chan struct{})
+	go func() { stopRelay(); close(stopped) }()
+	select {
+	case <-stopped:
+	case <-time.After(30 * time.Second):
+		t.Error("the relay does not stop")
+	}
+	if isSent(t, blocked) {
+		t.Error("the message is marked as sent, but RabbitMQ did not confirm it")
+	}
 }

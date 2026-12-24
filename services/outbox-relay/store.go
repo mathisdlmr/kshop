@@ -37,7 +37,7 @@ func (s store) unsent(ctx context.Context) ([]outboxRow, error) {
 
 func (s store) markSent(ctx context.Context, id uuid.UUID) error {
 	if _, err := s.pool.Exec(ctx, `UPDATE outbox SET sent_at = now() WHERE id = $1`, id); err != nil {
-		return fmt.Errorf("mark message %s as sent: %w", id, err)
+		return fmt.Errorf("mark as sent: %w", err)
 	}
 	return nil
 }

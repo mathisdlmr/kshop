@@ -17,7 +17,8 @@ const (
 	// After a failure, so as not to fill the logs with the same line.
 	longPause = 5 * time.Second
 	// For one read of the outbox, or one message.
-	stepTimeout = 10 * time.Second
+	stepTimeout  = 10 * time.Second
+	closeTimeout = 5 * time.Second
 )
 
 // errNotDelivered concerns one message only: the next ones can still leave.
@@ -44,7 +45,8 @@ func (r relay) connectAndPublish(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer connection.Close()
+	// Without a deadline, it would wait forever when RabbitMQ is short of memory: it stops reading.
+	defer func() { connection.CloseDeadline(time.Now().Add(closeTimeout)) }()
 	// RabbitMQ will confirm each message.
 	if err := channel.Confirm(false); err != nil {
 		return fmt.Errorf("ask for confirmations: %w", err)
@@ -78,24 +80,31 @@ func (r relay) publishUnsent(ctx context.Context, channel *amqp.Channel, returns
 	if err != nil {
 		return false, err
 	}
-	allSent := true
+	blocked := 0
+	var lastError error
 	for _, message := range messages {
 		if ctx.Err() != nil {
 			break // SIGTERM: the rest will leave after the restart
 		}
-		log := slog.With("message_id", message.ID, "type", message.RoutingKey)
 		err := r.publish(ctx, channel, returns, message)
+		if err != nil {
+			err = fmt.Errorf("message %s (%s): %w", message.ID, message.RoutingKey, err)
+		}
 		if errors.Is(err, errNotDelivered) {
-			log.Warn("message stays in the outbox, trying again", "error", err)
-			allSent = false
+			blocked++
+			lastError = err
 			continue
 		}
 		if err != nil {
-			return false, fmt.Errorf("message %s: %w", message.ID, err)
+			return false, err
 		}
-		log.Info("message sent")
+		slog.Info("message sent", "message_id", message.ID, "type", message.RoutingKey)
 	}
-	return allSent, nil
+	if blocked > 0 {
+		// One line for all of them: they can be many, and come back at every round.
+		slog.Warn("messages stay in the outbox, trying again", "count", blocked, "last_error", lastError)
+	}
+	return blocked == 0, nil
 }
 
 // publish sends a message, waits for RabbitMQ, and only then marks it as sent. If the relay stops in
@@ -122,7 +131,7 @@ func (r relay) publish(ctx context.Context, channel *amqp.Channel, returns <-cha
 		return fmt.Errorf("wait for the confirmation: %w", err)
 	}
 	if !accepted {
-		return fmt.Errorf("%w: refused by RabbitMQ", errNotDelivered)
+		return fmt.Errorf("%w: not confirmed by RabbitMQ", errNotDelivered)
 	}
 	// A returned message is confirmed too, but it always comes back before its confirmation.
 	select {
