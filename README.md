@@ -25,7 +25,7 @@ Mêmes images et mêmes restrictions que sur le cluster (utilisateur non root, d
 docker compose --profile shop up -d --wait --build   # http://localhost:4000
 docker compose run --rm --build importer             # remplit la boutique
 ./scripts/smoke-test.sh                              # vérifie la page et le bucket
-docker compose --profile shop stop catalog inventory gateway web
+docker compose --profile shop stop catalog inventory inventory-relay gateway web
 ```
 
 L'interface de RabbitMQ est sur http://localhost:15672 (utilisateur et mot de passe `kshop`).

@@ -23,7 +23,7 @@ Tous viennent de `order` et y retournent. Le déroulé est dans la [spec 03](../
 | `inventory.confirm` | les cartes réservées sont vendues | |
 | `inventory.release` | les cartes réservées reviennent en vente | |
 
-Une réponse est écrite dans la table `outbox`. C'est `outbox-relay` (tâche 2.5) qui la publie.
+Une réponse est écrite dans la table `outbox`. C'est [outbox-relay](../outbox-relay/README.md) qui la publie.
 
 ## Fichiers
 

@@ -41,7 +41,7 @@ Un exchange `direct`, durable, nommé `kshop`. La clé de routage est le `type` 
 
 ### Files
 
-Chaque service consommateur a une seule file, qui porte son nom, et une DLQ : `inventory` et `inventory.dlq`, `order` et `order.dlq`, etc. Seul le consommateur déclare sa file, sa DLQ et ses liaisons, au démarrage.
+Chaque service consommateur a une seule file, qui porte son nom, et une DLQ : `inventory` et `inventory.dlq`, `order` et `order.dlq`, etc. Seul le consommateur déclare sa file, sa DLQ et ses liaisons, au démarrage. L'exchange `kshop` est déclaré par tous ceux qui se connectent, relais compris : le premier démarré le crée.
 
 | Argument de la file | Valeur | Effet |
 |---|---|---|
@@ -90,10 +90,12 @@ Boucle du relais, toutes les 500 ms :
 1. Lire jusqu'à 100 lignes où `sent_at IS NULL`, triées par `seq`.
 2. Publier chacune avec `mandatory` et attendre la confirmation du broker.
 3. Remplir `sent_at` seulement si le message est confirmé et n'a pas été retourné.
-4. En cas d'échec, journaliser et passer à la ligne suivante. Elle sera relue au tour suivant.
+4. Si le message n'est pas arrivé dans une file, journaliser et passer à la ligne suivante. Il sera relu au tour suivant, qui attend alors 5 secondes au lieu de 500 ms pour ne pas remplir les logs.
+5. Si RabbitMQ ou la base ne répond plus, se reconnecter après 5 secondes.
 
 - `mandatory` est indispensable : sans lui, RabbitMQ confirme puis jette un message dont la file n'existe pas encore (mesuré). C'est le cas si `inventory` n'a jamais démarré.
 - On filtre sur `sent_at IS NULL` et jamais sur « `seq` supérieur au dernier lu » : deux transactions peuvent être validées dans le désordre et une ligne serait oubliée.
+- Cent messages bloqués en tête empêcheraient les suivants de partir. Ce cas demande un consommateur jamais démarré et cent commandes : l'alerte sur les commandes en attente ([spec 07](07-deploiement.md#observabilité)) le rendra visible.
 - Le relais a un seul réplica par base, remplacé avec la stratégie `Recreate`. Il n'a donc pas besoin de verrou.
 - Le relais peut publier deux fois le même message s'il s'arrête entre les étapes 2 et 3. Les consommateurs doivent donc être idempotents.
 
