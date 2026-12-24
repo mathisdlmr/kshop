@@ -25,6 +25,10 @@ x-rabbitmq: &rabbitmq
   RETRY_MIN_MS: 10000
   RETRY_MAX_MS: 60000
 
+# For every service: where to send the traces. A missing lgtm does not stop the shop.
+x-tracing: &tracing
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+
 services:
   postgres:
     image: postgres:18
@@ -72,6 +76,17 @@ services:
       timeout: 10s
       retries: 20
 
+  # Grafana and Tempo, for the traces: http://localhost:4003. The data is lost with the container.
+  lgtm:
+    profiles: [shop]
+    image: grafana/otel-lgtm:0.44.0
+    ports: ['127.0.0.1:4003:3000', '127.0.0.1:4318:4318']
+    healthcheck:
+      test: ['CMD', '/otel-lgtm/docker/healthcheck.sh']
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
   catalog-migrate:
     <<: *restricted
     profiles: [shop]
@@ -88,7 +103,8 @@ services:
     profiles: [shop]
     image: ghcr.io/mathisdlmr/kshop-catalog:${TAG:-dev}
     build: { target: catalog }
-    environment: *catalog-env
+    environment:
+      <<: [*catalog-env, *tracing]
     ports: ['127.0.0.1:50051:50051']
     healthcheck: &healthcheck
       test:
@@ -121,7 +137,7 @@ services:
     image: ghcr.io/mathisdlmr/kshop-order:${TAG:-dev}
     build: { target: order }
     environment:
-      <<: [*order-env, *rabbitmq]
+      <<: [*order-env, *rabbitmq, *tracing]
       CATALOG_GRPC_URL: catalog:50051
     ports: ['127.0.0.1:50052:50052']
     healthcheck:
@@ -155,7 +171,7 @@ services:
     image: ghcr.io/mathisdlmr/kshop-inventory:${TAG:-dev}
     build: { target: inventory }
     environment:
-      <<: [*inventory-env, *rabbitmq]
+      <<: [*inventory-env, *rabbitmq, *tracing]
     ports: ['127.0.0.1:50053:50053']
     healthcheck:
       <<: *healthcheck
@@ -214,7 +230,7 @@ services:
     image: ghcr.io/mathisdlmr/kshop-payment:${TAG:-dev}
     build: { target: payment }
     environment:
-      <<: [*payment-env, *rabbitmq]
+      <<: [*payment-env, *rabbitmq, *tracing]
     ports: ['127.0.0.1:50054:50054']
     healthcheck:
       <<: *healthcheck
@@ -245,7 +261,7 @@ services:
     image: ghcr.io/mathisdlmr/kshop-gateway:${TAG:-dev}
     build: { target: gateway }
     environment:
-      <<: *s3
+      <<: [*s3, *tracing]
       CATALOG_GRPC_URL: catalog:50051
       INVENTORY_GRPC_URL: inventory:50053
       ORDER_GRPC_URL: order:50052
