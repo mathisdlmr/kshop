@@ -48,6 +48,24 @@ services:
       timeout: 3s
       retries: 30
 
+  # Interface on http://localhost:15672 (kshop / kshop).
+  rabbitmq:
+    image: rabbitmq:4.4.2-management
+    hostname: rabbitmq # the data is stored under this name
+    environment:
+      RABBITMQ_DEFAULT_USER: kshop
+      RABBITMQ_DEFAULT_PASS: kshop
+    ports: ['127.0.0.1:5672:5672', '127.0.0.1:15672:15672']
+    volumes:
+      # The shovel plugins add "Move messages", to send a message from a DLQ back to its queue.
+      - ./deploy/local/rabbitmq-plugins:/etc/rabbitmq/enabled_plugins:ro
+      - rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
   catalog-migrate:
     <<: *restricted
     profiles: [shop]
@@ -129,4 +147,5 @@ services:
 
 volumes:
   postgres:
+  rabbitmq:
   garage:
