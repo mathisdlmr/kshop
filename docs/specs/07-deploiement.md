@@ -14,16 +14,16 @@ Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager,
 - `deploy/chart/` est un seul chart Helm ([son README](../../deploy/chart/README.md)). Un même modèle produit le Deployment et le Service de chaque entrée de `services` dans `values.yaml` : ajouter un service revient à ajouter un bloc de values.
 - L'Application Argo CD et les values du homelab sont dans `k3s-project`, comme pour khoster. La CI n'écrit pas dans ce dépôt.
 - Les migrations s'exécutent dans un initContainer du service concerné.
-- L'importeur est un CronJob suspendu, lancé avec `kubectl create job import-1 --from=cronjob/importer`.
+- L'importeur est un CronJob suspendu, lancé à la main ([commande](../../deploy/chart/README.md)).
 - Une base et un utilisateur par service, créés par CloudNativePG, qui génère aussi le mot de passe. Aucun n'est à ranger dans Infisical. C'est pareil pour RabbitMQ : son opérateur écrit l'adresse et le mot de passe dans un Secret.
-- RabbitMQ a un seul nœud. Un redémarrage coupe les messages 71 secondes, surtout à cause d'une attente de 60 secondes prévue pour les clusters à plusieurs nœuds. Une commande passée pendant ce temps a abouti (mesuré le 2026-12-24 dans un cluster d'essai).
+- RabbitMQ a un seul nœud. Un redémarrage coupe les messages 71 secondes : moins de 10 pour l'arrêt, le reste pour le démarrage. Une commande passée pendant ce temps a abouti (mesuré le 2026-12-24 dans un cluster d'essai).
 - Son disque fait 5 Gio, parce que RabbitMQ refuse les messages quand il reste moins de 2 Go.
 - Un pod qui s'arrête répond encore 5 secondes, le temps que le trafic parte ailleurs. Mesuré le 2026-12-24 dans un cluster d'essai : 4 872 requêtes pendant un redéploiement, aucune perdue.
 - Un service qui consomme RabbitMQ (M2) peut mettre 45 secondes à s'arrêter : 30 pour le message en cours, 13,5 mesurées avec un RabbitMQ figé (29 en tout pour `order`, en NestJS). S'y ajoutent 5 secondes de `preStop` et jusqu'à 15 pour fermer les connexions à une base figée. Si le collecteur de traces ne répond pas, l'envoi des dernières traces prend environ 2 secondes de plus. Son `terminationGracePeriodSeconds` sera donc de 75. Un relais s'arrête en 16 secondes quand RabbitMQ manque de mémoire (mesuré), donc 60 lui suffisent.
-- Argo CD suit le chart de `main`, mais le tag des images est figé dans `k3s-project`. Un nouveau service entre donc dans le chart avec la PR qui change ce tag, sinon le cluster demande une image qui n'existe pas. Ordre pour M2 : installer l'opérateur RabbitMQ, fusionner le chart, puis changer le tag. Entre les deux dernières étapes, les nouveaux pods attendent leur image et l'ancienne version continue de répondre. Il reste ensuite à relancer l'import, qui donne un stock aux cartes déjà présentes.
+- Argo CD suit le chart de `main`, mais le tag des images est figé dans `k3s-project`. Un nouveau service entre donc dans le chart avec la PR qui change ce tag, sinon le cluster demande une image qui n'existe pas. Ordre pour M2 : installer l'opérateur RabbitMQ, attendre que son Application soit `Healthy`, fusionner le chart, puis changer le tag. Entre les deux dernières étapes, les nouveaux pods attendent leur image et l'ancienne version continue de répondre. Il reste ensuite à relancer l'import, qui donne un stock aux cartes déjà présentes.
 - Pas de `livenessProbe` : redémarrer un service ne répare pas une base en panne, et Kubernetes relance déjà un processus qui s'arrête.
 
-Chaque pod respecte le profil `restricted` : utilisateur non root, système de fichiers en lecture seule, aucune capability, `automountServiceAccountToken: false`. Il a des `requests` CPU et mémoire et une limite mémoire, sans limite CPU.
+Chaque pod respecte le profil `restricted`. Ceux de nos services ont en plus les réglages suivants : utilisateur non root, système de fichiers en lecture seule, aucune capability, `automountServiceAccountToken: false`. Il a des `requests` CPU et mémoire et une limite mémoire, sans limite CPU.
 
 ## Modifications nécessaires dans `k3s-project`
 

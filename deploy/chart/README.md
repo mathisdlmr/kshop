@@ -61,9 +61,11 @@ garage bucket allow kshop-pg-backups --read --write --key kshop-backups
 ## Importer des cartes
 
 ```sh
-kubectl -n kshop create job import-1 --from=cronjob/importer
-kubectl -n kshop logs -f job/import-1
+kubectl -n kshop create job import-2 --from=cronjob/importer
+kubectl -n kshop logs -f job/import-2
 ```
+
+Changer le numéro à chaque import : un Job terminé garde son nom.
 
 Sans réglage, trois extensions sont importées. Pour tout importer, mettre `importer.args: [--all]` dans les values.
 

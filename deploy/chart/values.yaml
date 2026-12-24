@@ -109,7 +109,7 @@ rabbitmq:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 1Gi }
 
-# Never runs by itself: kubectl create job import-1 --from=cronjob/importer
+# Never runs by itself, see README.md
 importer:
   args: [] # set names, or --all
   env:
