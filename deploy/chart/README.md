@@ -25,6 +25,8 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 
 Ajouter un service revient à ajouter un bloc dans `values.yaml`, où chaque champ est expliqué.
 
+Retirer un service laisse sa base dans PostgreSQL : rien n'est perdu, et on la supprime à la main si elle ne sert plus.
+
 ## Secrets attendus dans Infisical
 
 Sous `secretsPath` :

@@ -8,6 +8,8 @@ spec:
   ingress:
     - fromEntities: [host] # the node itself, for the health checks
 {{- range $name, $service := .Values.services }}
+{{- /* No caller, no rule: Cilium reads an empty list of callers as "everyone". */}}
+{{- if or $service.clients $service.publicPath }}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -27,14 +29,16 @@ spec:
       toPorts:
         - ports: [{ port: {{ $service.port | quote }}, protocol: TCP }]
 {{- end }}
+{{- end }}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: postgres
 spec:
+  # Any PostgreSQL of the namespace, so that a restored one works too.
   endpointSelector:
-    matchLabels: { cnpg.io/cluster: postgres }
+    matchExpressions: [{ key: cnpg.io/cluster, operator: Exists }]
   ingress:
     - fromEndpoints:
         {{- range $name, $service := .Values.services }}
