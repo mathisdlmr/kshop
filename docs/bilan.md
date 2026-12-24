@@ -32,7 +32,7 @@ Ce qui a surpris pendant la construction :
 | Écriture idempotente | `UpsertProduct` dans `services/catalog/src/catalog.service.ts` | relancer l'import sans créer de doublon : le `sku` identifie la carte |
 | Délai maximum | `packages/nest-kit/src/grpc.ts` | un service lent donne une erreur au bout de 2 secondes, au lieu de tout bloquer |
 | Traduction des erreurs | `services/gateway/src/error.filter.ts` | un message clair pour le client, les détails dans les logs seulement |
-| Arrêt sans perte | `services/*/src/main.ts`, `preStop` dans `deploy/chart/templates/services.yaml` | redéployer sans couper une requête : 4 872 envoyées pendant un redéploiement, aucune perdue |
+| Arrêt sans perte | `services/*/src/main.ts`, `preStop` dans `deploy/chart/templates/services.yaml` | redéployer sans couper une requête : 4 872 envoyées pendant un redéploiement dans un cluster d'essai, aucune perdue |
 | Une base par service | `deploy/chart/templates/database.yaml` | empêcher un service de lire les tables d'un autre |
 | Moindre privilège | `deploy/chart/templates/secrets.yaml`, `network-policy.yaml` | une clé S3 par usage, et seulement les appels prévus sur le réseau |
 
