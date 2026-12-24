@@ -56,7 +56,6 @@ func run(ctx context.Context) error {
 
 	// Messages in the background, calls here. Both stop on SIGTERM.
 	ctx, stop := context.WithCancel(ctx)
-	defer stop()
 	var background sync.WaitGroup
 	background.Go(func() { consumer.Run(ctx) })
 	err = kit.ServeGRPC(ctx, grpcPort, func(server *grpc.Server) {

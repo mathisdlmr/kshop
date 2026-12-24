@@ -14,13 +14,13 @@ import (
 
 var messageTypes = []string{"inventory.reserve", "inventory.confirm", "inventory.release"}
 
-// request is the data of the three messages. Only inventory.reserve has lines.
-type request struct {
-	OrderID uuid.UUID `json:"order_id"`
-	Lines   []line    `json:"lines"`
+// stockRequest is the data of the three messages. Only inventory.reserve has lines.
+type stockRequest struct {
+	OrderID uuid.UUID   `json:"order_id"`
+	Lines   []orderLine `json:"lines"`
 }
 
-type line struct {
+type orderLine struct {
 	ProductID uuid.UUID `json:"product_id"`
 	Quantity  int32     `json:"quantity"`
 }
@@ -36,16 +36,17 @@ type rejectedData struct {
 
 // handleMessage changes the stock for an order, as described in docs/specs/03-commande.md.
 func handleMessage(ctx context.Context, pool *pgxpool.Pool, message kit.Message) error {
-	var request request
+	var request stockRequest
 	if err := kit.ReadData(message, &request); err != nil {
 		return err
 	}
 	if request.OrderID == uuid.Nil {
 		return fmt.Errorf("%w: order_id is missing", kit.ErrUnreadable)
 	}
+	// These logs come just before the commit. If it fails, the message is tried again and logs again.
 	log := slog.With("message_id", message.ID, "order_id", request.OrderID)
 
-	return kit.HandleOnce(ctx, pool, message, func(tx pgx.Tx) error {
+	err := kit.HandleOnce(ctx, pool, message, func(tx pgx.Tx) error {
 		switch message.Type {
 		case "inventory.reserve":
 			return handleReserve(ctx, tx, log, request)
@@ -57,9 +58,13 @@ func handleMessage(ctx context.Context, pool *pgxpool.Pool, message kit.Message)
 			return fmt.Errorf("%w: unknown type %s", kit.ErrUnreadable, message.Type)
 		}
 	})
+	if err != nil {
+		return fmt.Errorf("order %s: %w", request.OrderID, err)
+	}
+	return nil
 }
 
-func handleReserve(ctx context.Context, tx pgx.Tx, log *slog.Logger, request request) error {
+func handleReserve(ctx context.Context, tx pgx.Tx, log *slog.Logger, request stockRequest) error {
 	if len(request.Lines) == 0 {
 		return fmt.Errorf("%w: no lines", kit.ErrUnreadable)
 	}

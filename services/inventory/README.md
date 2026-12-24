@@ -47,7 +47,7 @@ Ce qui est commun aux services Go est dans `packages/go-kit` : `service.go` (log
 
 ## Lancer
 
-PostgreSQL et RabbitMQ doivent tourner (voir le [README](../../README.md) de la racine). Depuis la racine :
+PostgreSQL et RabbitMQ doivent tourner (voir le [README](../../README.md) de la racine). Si le `.env` date d'avant ce service, y recopier les nouvelles lignes de `.env.example`. Depuis la racine :
 
 ```sh
 set -a; source .env; set +a              # charge les variables dans ce terminal

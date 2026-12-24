@@ -194,8 +194,10 @@ func decode(body []byte) (Message, error) {
 	if err := json.Unmarshal(body, &message); err != nil {
 		return message, fmt.Errorf("%w: %w", ErrUnreadable, err)
 	}
-	if _, err := uuid.Parse(message.ID); err != nil || message.Type == "" {
+	id, err := uuid.Parse(message.ID)
+	if err != nil || message.Type == "" {
 		return message, fmt.Errorf("%w: id is not a UUID or type is missing", ErrUnreadable)
 	}
+	message.ID = id.String() // Parse accepts other forms that PostgreSQL refuses
 	return message, nil
 }

@@ -55,7 +55,7 @@ func (s store) setStock(ctx context.Context, productID uuid.UUID, available int3
 }
 
 // reserve sets aside every line, or none: it returns false if a product is missing.
-func reserve(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, lines []line) (bool, error) {
+func reserve(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, lines []orderLine) (bool, error) {
 	// A transaction in a transaction is a savepoint: its rollback keeps what came before.
 	savepoint, err := tx.Begin(ctx)
 	if err != nil {
@@ -88,7 +88,7 @@ func closeReservations(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, status
 	rows, _ := tx.Query(ctx, `
 		UPDATE reservations SET status = $2 WHERE order_id = $1 AND status = 'RESERVED'
 		RETURNING product_id, quantity`, orderID, status)
-	lines, err := pgx.CollectRows(rows, pgx.RowToStructByPos[line])
+	lines, err := pgx.CollectRows(rows, pgx.RowToStructByPos[orderLine])
 	if err != nil {
 		return 0, fmt.Errorf("close reservations: %w", err)
 	}
@@ -109,8 +109,8 @@ func closeReservations(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, status
 
 // sorted puts the lines in the same order for everyone. Otherwise two orders for the same two
 // products could each hold one and wait for the other.
-func sorted(lines []line) []line {
-	return slices.SortedFunc(slices.Values(lines), func(a, b line) int {
+func sorted(lines []orderLine) []orderLine {
+	return slices.SortedFunc(slices.Values(lines), func(a, b orderLine) int {
 		return bytes.Compare(a.ProductID[:], b.ProductID[:])
 	})
 }

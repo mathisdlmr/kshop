@@ -13,9 +13,9 @@ import (
 	kit "github.com/mathisdlmr/kshop/packages/go-kit"
 )
 
-// message builds a message like the ones order sends.
-func message(messageType string, orderID uuid.UUID, lines ...line) kit.Message {
-	data, _ := json.Marshal(request{OrderID: orderID, Lines: lines})
+// newMessage builds a message like the ones order sends.
+func newMessage(messageType string, orderID uuid.UUID, lines ...orderLine) kit.Message {
+	data, _ := json.Marshal(stockRequest{OrderID: orderID, Lines: lines})
 	return kit.Message{ID: uuid.NewString(), Type: messageType, Version: 1, Data: data}
 }
 
@@ -62,23 +62,25 @@ func expectAnswers(t *testing.T, orderID uuid.UUID, want ...string) {
 
 func TestReserveThenConfirmOrRelease(t *testing.T) {
 	for _, test := range []struct {
-		messageType string
-		available   int32
+		messageType               string
+		available, otherAvailable int32
 	}{
-		{"inventory.confirm", 3}, // sold
-		{"inventory.release", 5}, // for sale again
+		{"inventory.confirm", 3, 0}, // sold
+		{"inventory.release", 5, 1}, // for sale again
 	} {
 		t.Run(test.messageType, func(t *testing.T) {
-			productID, orderID := newProduct(t, 5), uuid.New()
-			handle(t, message("inventory.reserve", orderID, line{productID, 2}))
+			productID, other, orderID := newProduct(t, 5), newProduct(t, 1), uuid.New()
+			handle(t, newMessage("inventory.reserve", orderID, orderLine{productID, 2}, orderLine{other, 1}))
 			expectStock(t, productID, 3, 2)
+			expectStock(t, other, 0, 1)
 			expectAnswers(t, orderID, "inventory.reserved")
 
-			handle(t, message(test.messageType, orderID))
+			handle(t, newMessage(test.messageType, orderID))
 			expectStock(t, productID, test.available, 0)
+			expectStock(t, other, test.otherAvailable, 0)
 
 			// The reservation is closed: another message cannot change the stock again.
-			handle(t, message("inventory.release", orderID))
+			handle(t, newMessage("inventory.release", orderID))
 			expectStock(t, productID, test.available, 0)
 			expectAnswers(t, orderID, "inventory.reserved")
 		})
@@ -89,18 +91,18 @@ func TestReserveAllOrNothing(t *testing.T) {
 	enough, orderID := newProduct(t, 5), uuid.New()
 	for _, missing := range []uuid.UUID{newProduct(t, 1), uuid.New()} { // not enough, never set
 		orderID = uuid.New()
-		handle(t, message("inventory.reserve", orderID, line{enough, 2}, line{missing, 2}))
+		handle(t, newMessage("inventory.reserve", orderID, orderLine{enough, 2}, orderLine{missing, 2}))
 		expectStock(t, enough, 5, 0)
 		expectAnswers(t, orderID, "inventory.rejected")
 	}
 	// Nothing to give back.
-	handle(t, message("inventory.release", orderID))
+	handle(t, newMessage("inventory.release", orderID))
 	expectStock(t, enough, 5, 0)
 }
 
 func TestMessageReceivedTwice(t *testing.T) {
 	productID, orderID := newProduct(t, 5), uuid.New()
-	reserve := message("inventory.reserve", orderID, line{productID, 2})
+	reserve := newMessage("inventory.reserve", orderID, orderLine{productID, 2})
 	handle(t, reserve)
 	handle(t, reserve)
 	expectStock(t, productID, 3, 2)
@@ -112,9 +114,9 @@ func TestTwoOrdersForTheLastCards(t *testing.T) {
 		a, b := newProduct(t, 1), newProduct(t, 1)
 		first, second := uuid.New(), uuid.New()
 		messages := []kit.Message{
-			message("inventory.reserve", first, line{a, 1}, line{b, 1}),
+			newMessage("inventory.reserve", first, orderLine{a, 1}, orderLine{b, 1}),
 			// The other way round: without sorting, the two orders would block each other.
-			message("inventory.reserve", second, line{b, 1}, line{a, 1}),
+			newMessage("inventory.reserve", second, orderLine{b, 1}, orderLine{a, 1}),
 		}
 		var both sync.WaitGroup
 		for _, message := range messages {
@@ -141,10 +143,10 @@ func TestTwoOrdersForTheLastCards(t *testing.T) {
 
 func TestFailureKeepsNothing(t *testing.T) {
 	first, second, orderID := newProduct(t, 5), newProduct(t, 5), uuid.New()
-	handle(t, message("inventory.reserve", orderID, line{first, 1}))
+	handle(t, newMessage("inventory.reserve", orderID, orderLine{first, 1}))
 
 	// The same order again in a new message: the database refuses the second reservation.
-	again := message("inventory.reserve", orderID, line{second, 1}, line{first, 1})
+	again := newMessage("inventory.reserve", orderID, orderLine{second, 1}, orderLine{first, 1})
 	err := handleMessage(t.Context(), pool, again)
 	if err == nil || errors.Is(err, kit.ErrUnreadable) {
 		t.Fatalf("got %v, want an error that can be retried", err)
@@ -162,11 +164,11 @@ func TestFailureKeepsNothing(t *testing.T) {
 func TestUnreadableMessages(t *testing.T) {
 	product, order := uuid.New(), uuid.New()
 	for name, message := range map[string]kit.Message{
-		"unknown type":  message("inventory.other", order),
-		"no order":      message("inventory.confirm", uuid.Nil),
-		"no lines":      message("inventory.reserve", order),
-		"no product":    message("inventory.reserve", order, line{uuid.Nil, 1}),
-		"zero quantity": message("inventory.reserve", order, line{product, 0}),
+		"unknown type":  newMessage("inventory.other", order),
+		"no order":      newMessage("inventory.confirm", uuid.Nil),
+		"no lines":      newMessage("inventory.reserve", order),
+		"no product":    newMessage("inventory.reserve", order, orderLine{uuid.Nil, 1}),
+		"zero quantity": newMessage("inventory.reserve", order, orderLine{product, 0}),
 		"wrong shape":   {ID: uuid.NewString(), Type: "inventory.confirm", Data: json.RawMessage(`{"order_id":12}`)},
 		"no data":       {ID: uuid.NewString(), Type: "inventory.confirm"},
 	} {
@@ -190,7 +192,7 @@ func readExample(t *testing.T, messageType string) (example kit.Message) {
 
 // What we read and write matches the examples shared with order.
 func TestContractExamples(t *testing.T) {
-	var reserve request
+	var reserve stockRequest
 	if err := kit.ReadData(readExample(t, "inventory.reserve"), &reserve); err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +207,7 @@ func TestContractExamples(t *testing.T) {
 			setStock(t, line.ProductID.String(), answer.available)
 		}
 		orderID := uuid.New()
-		handle(t, message("inventory.reserve", orderID, reserve.Lines...))
+		handle(t, newMessage("inventory.reserve", orderID, reserve.Lines...))
 		var got kit.Message
 		err := pool.QueryRow(t.Context(), `SELECT payload FROM outbox WHERE payload->'data'->>'order_id' = $1`, orderID.String()).Scan(&got)
 		if err != nil {
