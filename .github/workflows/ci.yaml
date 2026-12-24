@@ -20,11 +20,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - name: Generated code matches the contracts
         run: pnpm generate && git add -N contracts/gen && git diff --exit-code HEAD -- contracts/gen
       - run: pnpm typecheck
+      - run: go vet ./...
       - run: pnpm test
       - run: ./scripts/check-simplicity.sh
 
