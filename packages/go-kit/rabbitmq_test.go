@@ -74,7 +74,7 @@ func channel(t *testing.T) *amqp.Channel {
 
 func publish(t *testing.T, body string) {
 	t.Helper()
-	err := channel(t).PublishWithContext(t.Context(), exchange, t.Name(), true, false,
+	err := channel(t).PublishWithContext(t.Context(), Exchange, t.Name(), true, false,
 		amqp.Publishing{Body: []byte(body), DeliveryMode: amqp.Persistent})
 	if err != nil {
 		t.Fatal(err)

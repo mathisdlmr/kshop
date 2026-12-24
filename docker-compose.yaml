@@ -130,6 +130,23 @@ services:
       inventory-migrate: { condition: service_completed_successfully }
       rabbitmq: { condition: service_healthy }
 
+  # One relay per database that has an outbox.
+  inventory-relay:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-outbox-relay:${TAG:-dev}
+    build: { target: outbox-relay }
+    environment:
+      DATABASE_URL: postgresql://inventory:inventory@postgres:5432/inventory
+      RABBITMQ_URL: amqp://kshop:kshop@rabbitmq:5672
+      HEALTH_PORT: 9062
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -qO-, 'http://localhost:9062/healthz']
+    depends_on:
+      inventory-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
   gateway:
     <<: *restricted
     profiles: [shop]

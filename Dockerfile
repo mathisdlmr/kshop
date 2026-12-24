@@ -63,12 +63,18 @@ COPY contracts/gen/go contracts/gen/go
 COPY packages/go-kit packages/go-kit
 COPY services services
 # Without cgo, the program needs no library from the system.
-RUN CGO_ENABLED=0 go build -o /out/ ./services/inventory
+RUN CGO_ENABLED=0 go build -o /out/ ./services/...
 
-FROM alpine:3.25 AS inventory
+FROM alpine:3.25 AS go-runtime
 # Security fixes published since the image was built.
 RUN apk upgrade --no-cache
 USER 1000
+
+FROM go-runtime AS inventory
 COPY --from=go-build /out/inventory /usr/local/bin/
 # Migrations: inventory migrate
 CMD ["inventory"]
+
+FROM go-runtime AS outbox-relay
+COPY --from=go-build /out/outbox-relay /usr/local/bin/
+CMD ["outbox-relay"]
