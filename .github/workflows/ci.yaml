@@ -37,6 +37,7 @@ jobs:
       - run: helm lint deploy/chart -f deploy/chart/ci-values.yaml
       # The second location has the resources of CloudNativePG, Cilium and External Secrets.
       - name: Check the rendered resources against the Kubernetes schemas
+        shell: bash # fails when helm fails, not only kubeconform
         run: |
           helm template kshop deploy/chart -f deploy/chart/ci-values.yaml | docker run --rm -i "$KUBECONFORM" \
             -strict -summary -kubernetes-version 1.37.4 -schema-location default \
