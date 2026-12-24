@@ -59,7 +59,11 @@ func call(t *testing.T, work time.Duration, during func(stop func())) error {
 			Check(context.Background(), &grpc_health_v1.HealthCheckRequest{}, grpc.WaitForReady(true))
 		answered <- err
 	}()
-	<-server.started
+	select {
+	case <-server.started:
+	case err := <-served:
+		t.Fatalf("the server did not start: %v", err)
+	}
 	during(stop)
 	err = <-answered
 	stop()

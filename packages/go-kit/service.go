@@ -3,7 +3,6 @@ package kit
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -23,6 +22,8 @@ import (
 
 // Every call must end within 2 seconds (docs/specs/01-architecture.md).
 const callTimeout = 2 * time.Second
+
+const migrateTimeout = time.Minute
 
 // Main runs a service with JSON logs. The context is cancelled on SIGTERM or Ctrl+C.
 func Main(service string, run func(context.Context) error) {
@@ -46,6 +47,8 @@ func Env(name string) (string, error) {
 
 // Migrate applies the SQL files that the database has not seen yet.
 func Migrate(ctx context.Context, databaseURL string, files fs.FS) error {
+	ctx, cancel := context.WithTimeout(ctx, migrateTimeout)
+	defer cancel()
 	db, err := sql.Open("pgx", databaseURL)
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
@@ -90,17 +93,12 @@ func ServeGRPC(ctx context.Context, port int, register func(*grpc.Server)) error
 	}
 	server := grpc.NewServer(grpc.UnaryInterceptor(limitAndLog))
 	register(server)
-	stopped := make(chan struct{})
-	context.AfterFunc(ctx, func() {
-		server.GracefulStop()
-		close(stopped)
-	})
+	// Runs when ctx is cancelled. Serve, below, returns once the last call is finished.
+	context.AfterFunc(ctx, server.GracefulStop)
 	slog.Info("receiving calls", "port", port)
-	if err := server.Serve(listener); err != nil {
+	if err := server.Serve(listener); err != nil && ctx.Err() == nil {
 		return fmt.Errorf("serve gRPC: %w", err)
 	}
-	// Serve returns as soon as the server stops listening, before the last calls are finished.
-	<-stopped
 	return nil
 }
 
@@ -109,8 +107,10 @@ func limitAndLog(ctx context.Context, request any, info *grpc.UnaryServerInfo, h
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 	response, err := handle(ctx, request)
-	if errors.Is(err, context.DeadlineExceeded) {
-		err = status.Error(codes.DeadlineExceeded, err.Error())
+	// Gives a code to an error that has none: Canceled or DeadlineExceeded if the time is over,
+	// Unknown for the rest.
+	if _, ok := status.FromError(err); !ok {
+		err = status.FromContextError(err).Err()
 	}
 	switch status.Code(err) {
 	case codes.OK:

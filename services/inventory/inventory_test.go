@@ -107,7 +107,9 @@ func TestInvalidRequests(t *testing.T) {
 			t.Errorf("%s: got %v, want InvalidArgument", name, err)
 		}
 	}
-	if err := get(); err != nil {
-		t.Errorf("no product: got %v, want an empty answer", err)
+	for _, count := range []int{0, 100} {
+		if err := get(slices.Repeat([]string{uuid.NewString()}, count)...); err != nil {
+			t.Errorf("%d products: got %v, want an answer", count, err)
+		}
 	}
 }

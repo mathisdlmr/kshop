@@ -65,10 +65,10 @@ func parseID(text string) (uuid.UUID, error) {
 	return id, nil
 }
 
-func toMessage(stock stock) *inventoryv1.Stock {
+func toMessage(row stock) *inventoryv1.Stock {
 	return &inventoryv1.Stock{
-		ProductId: stock.ProductID.String(),
-		Available: stock.Available,
-		Reserved:  stock.Reserved,
+		ProductId: row.ProductID.String(),
+		Available: row.Available,
+		Reserved:  row.Reserved,
 	}
 }
