@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1
+# The images of every TypeScript service: one common build, then one stage per image.
+#   docker build --target gateway .
+ARG NODE_IMAGE=node:22-trixie-slim
+
+FROM ${NODE_IMAGE} AS build
+WORKDIR /repo
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN corepack enable
+COPY . .
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
+RUN pnpm --filter "./services/*" --filter "./importers/*" --filter "./apps/*" build
+# Copies each service with its production dependencies only.
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+  pnpm --filter @kshop/catalog deploy --prod --legacy /out/catalog && \
+  pnpm --filter @kshop/gateway deploy --prod --legacy /out/gateway && \
+  pnpm --filter @kshop/importer-pokemon-tcg deploy --prod --legacy /out/importer
+# Prisma downloads its migration engine on first use, but the final image is read-only: do it now.
+RUN pnpm --filter @kshop/catalog exec prisma version && \
+  cp /root/.cache/prisma/master/*/*/schema-engine /out/catalog/
+
+FROM ${NODE_IMAGE} AS runtime
+# npm is never used at runtime, and its dependencies often have known vulnerabilities.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
+ENV NODE_ENV=production
+# The files belong to root: the services can read them, not change them.
+USER 1000
+
+FROM runtime AS catalog
+WORKDIR /app
+COPY --from=build /out/catalog .
+ENV PRISMA_SCHEMA_ENGINE_BINARY=/app/schema-engine
+# Migrations: node node_modules/prisma/build/index.js migrate deploy
+CMD ["node", "dist/main.js"]
+
+FROM runtime AS gateway
+WORKDIR /app
+COPY --from=build /out/gateway .
+CMD ["node", "dist/main.js"]
+
+# The importer and web read themes/ two folders above their own, as in the repository.
+FROM runtime AS importer
+WORKDIR /app/importers/pokemon-tcg
+COPY themes /app/themes
+COPY --from=build /out/importer .
+# Set names or --all can follow.
+ENTRYPOINT ["node", "dist/main.js"]
+
+FROM runtime AS web
+WORKDIR /app/apps/web
+COPY themes /app/themes
+# Next.js gathers the server and the few dependencies it needs in "standalone".
+COPY --from=build /repo/apps/web/.next/standalone /app
+COPY --from=build /repo/apps/web/.next/static .next/static
+ENV HOSTNAME=0.0.0.0 PORT=4000
+CMD ["node", "server.js"]

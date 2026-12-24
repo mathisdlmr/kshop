@@ -2,6 +2,10 @@
   "name": "@kshop/contracts",
   "private": true,
   "type": "module",
+  "files": [
+    "dist",
+    "proto"
+  ],
   "exports": {
     "./catalog": "./dist/kshop/catalog/v1/catalog.js",
     "./proto/*": "./proto/*"

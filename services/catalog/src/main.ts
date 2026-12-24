@@ -13,7 +13,9 @@ const app = await NestFactory.createMicroservice(CatalogModule, {
   logger,
 });
 // On SIGTERM: finish the current calls, then close the database connections.
-app.enableShutdownHooks();
+// By default NestJS ends by sending itself SIGTERM, which Linux ignores for the first process of a
+// container: it would wait to be killed. This option makes it exit instead.
+app.enableShutdownHooks(undefined, { useProcessExit: true });
 await app.listen();
 
 serveHealth(HEALTH_PORT, () => app.get(CatalogService).checkDatabase());

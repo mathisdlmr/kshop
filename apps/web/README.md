@@ -28,7 +28,7 @@ L'apparence suit la [spec 09](../../docs/specs/09-interface.md). Le nom, l'accro
 | `GATEWAY_URL` | adresse de la gateway pour le serveur, par exemple `http://localhost:4001` |
 | `THEME` | nom du dossier dans `themes/` |
 
-Le navigateur appelle `/api/*` sur la même adresse que la boutique. En local, `next.config.ts` renvoie ces appels vers `localhost:4001`. Sur le cluster, l'Ingress s'en charge.
+Le navigateur appelle `/api/*` sur la même adresse que la boutique. En local, `proxy.ts` renvoie ces appels vers `GATEWAY_URL`. Sur le cluster, l'Ingress s'en charge.
 
 ## Lancer
 

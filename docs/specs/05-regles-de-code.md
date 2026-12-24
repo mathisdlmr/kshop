@@ -26,8 +26,8 @@ services/inventory/                services/order/
                                      src/order.module.ts      assemblage NestJS
   service.go    logique              src/order.service.ts     logique
   store.go      SQL                  prisma/schema.prisma     tables
-  migrations/   tables               Dockerfile
-  Dockerfile                         README.md
+  migrations/   tables               README.md
+  Dockerfile
   README.md
 ```
 

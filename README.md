@@ -17,7 +17,18 @@ docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910
 
 Chaque service se lance d'après son README, par exemple [catalog](services/catalog/README.md). Pour voir la boutique sur http://localhost:4000, lancer dans trois terminaux `catalog`, la [gateway](services/gateway/README.md) et [web](apps/web/README.md), puis la remplir avec l'[importeur](importers/pokemon-tcg/README.md).
 
-`docker compose down -v` efface les données locales.
+## Lancer toute la boutique en conteneurs
+
+Mêmes images et mêmes restrictions que sur le cluster (utilisateur non root, disque en lecture seule). Arrêter d'abord les services lancés à la main, car les ports sont les mêmes.
+
+```sh
+docker compose --profile shop up -d --wait --build   # http://localhost:4000
+docker compose run --rm --build importer             # remplit la boutique
+./scripts/smoke-test.sh                              # vérifie la page et le bucket
+docker compose --profile shop stop catalog gateway web
+```
+
+`docker compose --profile shop down -v` arrête tout et efface les données locales.
 
 ## Contrats
 
