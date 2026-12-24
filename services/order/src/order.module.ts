@@ -3,6 +3,7 @@ import { env, grpcClient } from '@kshop/nest-kit';
 import { Module } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from './generated/prisma/client.js';
+import { OrderConsumer } from './order.consumer.js';
 import { OrderController } from './order.controller.js';
 import { OrderService } from './order.service.js';
 
@@ -10,6 +11,7 @@ import { OrderService } from './order.service.js';
   controllers: [OrderController],
   providers: [
     OrderService,
+    OrderConsumer,
     grpcClient('catalog', CATALOG_SERVICE_NAME),
     {
       provide: PrismaClient,

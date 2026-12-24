@@ -63,7 +63,7 @@ Les reprises différées demandent RabbitMQ 4.3 ou plus récent. La même versio
 
 ### Traiter un message
 
-`prefetch` vaut 1, et un traitement dure 30 secondes au plus. Côté Go, tout cela est dans `packages/go-kit/rabbitmq.go`. Il y a exactement trois issues :
+`prefetch` vaut 1. Un traitement dure 30 secondes au plus : `go-kit` l'interrompt. En NestJS, rien ne l'interrompt, donc chaque appel fait par le traitement doit avoir son propre délai (Prisma annule une transaction au bout de 5 secondes). Le code est dans `packages/go-kit/rabbitmq.go` et `packages/nest-kit/src/rabbitmq.ts`, qui font la même chose. Il y a exactement trois issues :
 
 | Situation | Action |
 |---|---|
@@ -113,7 +113,7 @@ commit
 ack
 ```
 
-Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cette séquence.
+Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cette séquence. Côté NestJS, c'est `handleAnswer`, dans `services/order/src/order.service.ts` : chaque service a son propre client Prisma, donc `nest-kit` ne peut pas s'en charger.
 
 `notification` fait exception. Un email ne s'annule pas avec une transaction, donc il envoie puis enregistre l'`id`. Un arrêt entre les deux produit un email en double, ce qui est accepté.
 

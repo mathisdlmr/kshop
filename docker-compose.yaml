@@ -121,7 +121,7 @@ services:
     image: ghcr.io/mathisdlmr/kshop-order:${TAG:-dev}
     build: { target: order }
     environment:
-      <<: *order-env
+      <<: [*order-env, *rabbitmq]
       CATALOG_GRPC_URL: catalog:50051
     ports: ['127.0.0.1:50052:50052']
     healthcheck:
@@ -136,6 +136,7 @@ services:
     depends_on:
       order-migrate: { condition: service_completed_successfully }
       catalog: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   inventory-migrate:
     <<: *restricted
