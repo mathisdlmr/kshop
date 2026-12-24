@@ -19,6 +19,12 @@ Les specs font foi. Si le code et une spec se contredisent, on le signale et on 
 | [08-roadmap](specs/08-roadmap.md) | les jalons et les tâches |
 | [09-interface](specs/09-interface.md) | une page de `web`, à partir de la maquette [rayons.html](design/rayons.html) |
 
+## Procédures
+
+| Fichier | Quand |
+|---|---|
+| [dlq](runbooks/dlq.md) | un message est en DLQ, ou pour s'entraîner à une panne |
+
 Ce que chaque jalon a appris est dans le [bilan](bilan.md).
 
 ## Décisions (ADR)
