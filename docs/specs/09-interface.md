@@ -62,7 +62,9 @@ La page interroge `GET /api/orders` toutes les deux secondes tant qu'une command
 | `CANCELLED` (`payment_declined`) | Annulée | fait | fait | refusé |
 | `CANCELLED` (`out_of_stock`) | Annulée | fait | stock insuffisant | à venir |
 
-Le dernier cas n'est pas dans la maquette. Le compteur de l'en-tête donne le nombre de commandes en cours.
+Le dernier cas n'est pas dans la maquette. Le compteur de l'en-tête donne le nombre de commandes en cours parmi les 24 plus récentes.
+
+La maquette numérote les commandes. La boutique affiche à la place les 8 derniers caractères de leur identifiant : les premiers viennent de l'heure et se ressemblent d'une commande à l'autre.
 
 ## Couleurs et police
 

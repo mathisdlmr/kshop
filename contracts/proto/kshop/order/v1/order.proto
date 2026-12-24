@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package kshop.order.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Owns the orders and drives each one to its end (docs/specs/03-commande.md).
+// The user comes from the x-user-id and x-user-email metadata: a call without them fails with
+// UNAUTHENTICATED.
+service OrderService {
+  // Saves the order and returns at once: stock and payment are handled afterwards.
+  // The same idempotency_key always returns the same order.
+  // Fails with NOT_FOUND if a product does not exist, and with FAILED_PRECONDITION if one is not
+  // for direct sale.
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+
+  // Fails with NOT_FOUND if the order does not exist or belongs to someone else.
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+
+  // Lists the orders of the user, most recent first.
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+}
+
+enum OrderStatus {
+  // Never returned.
+  ORDER_STATUS_UNSPECIFIED = 0;
+  // Waiting for the stock.
+  ORDER_STATUS_PENDING = 1;
+  // The stock is set aside, waiting for the payment.
+  ORDER_STATUS_RESERVED = 2;
+  // Paid. Final.
+  ORDER_STATUS_CONFIRMED = 3;
+  // Final, see cancel_reason.
+  ORDER_STATUS_CANCELLED = 4;
+}
+
+// Payments are simulated: the method chooses the result.
+enum PaymentMethod {
+  // Refused by CreateOrder.
+  PAYMENT_METHOD_UNSPECIFIED = 0;
+  PAYMENT_METHOD_TEST_SUCCESS = 1;
+  PAYMENT_METHOD_TEST_DECLINED = 2;
+  // Accepted after 10 seconds.
+  PAYMENT_METHOD_TEST_SLOW = 3;
+}
+
+message Order {
+  string id = 1;
+  OrderStatus status = 2;
+  // "out_of_stock" or "payment_declined". Empty unless the order is cancelled.
+  string cancel_reason = 3;
+  PaymentMethod payment_method = 4;
+  int64 total_cents = 5;
+  repeated OrderLine lines = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+// Name, image and price are copied when the order is created: they never change afterwards.
+message OrderLine {
+  string product_id = 1;
+  string name = 2;
+  string image_url = 3;
+  int64 unit_price_cents = 4;
+  int32 quantity = 5;
+}
+
+message CreateOrderRequest {
+  // Required. Chosen by the caller, unique for each purchase of a user.
+  string idempotency_key = 1;
+  // Between 1 and 100, each product only once.
+  repeated CreateOrderLine lines = 2;
+  PaymentMethod payment_method = 3;
+}
+
+message CreateOrderLine {
+  string product_id = 1;
+  // Between 1 and 99.
+  int32 quantity = 2;
+}
+
+message CreateOrderResponse {
+  Order order = 1;
+}
+
+message GetOrderRequest {
+  string id = 1;
+}
+
+message GetOrderResponse {
+  Order order = 1;
+}
+
+message ListOrdersRequest {
+  // Starts at 1.
+  int32 page = 1;
+  // Between 1 and 100.
+  int32 page_size = 2;
+}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+  // Number of orders over all pages.
+  int32 total = 2;
+}

@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package kshop.inventory.v1;
+
+// Owns the stock. Reserving goes through RabbitMQ, not here (docs/specs/02-messages.md).
+service InventoryService {
+  // A product whose stock was never set is absent from the response: that is not a stock of 0.
+  rpc GetStock(GetStockRequest) returns (GetStockResponse);
+
+  // Sets the quantity for sale, whatever it was. Does not touch what is reserved.
+  rpc SetStock(SetStockRequest) returns (SetStockResponse);
+}
+
+message Stock {
+  string product_id = 1;
+  // Can still be bought.
+  int32 available = 2;
+  // Set aside for orders waiting for their payment.
+  int32 reserved = 3;
+}
+
+message GetStockRequest {
+  // 100 at most.
+  repeated string product_ids = 1;
+}
+
+message GetStockResponse {
+  repeated Stock stocks = 1;
+}
+
+message SetStockRequest {
+  string product_id = 1;
+  // Zero or more.
+  int32 available = 2;
+}
+
+message SetStockResponse {
+  Stock stock = 1;
+}

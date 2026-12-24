@@ -1,8 +1,23 @@
 # Run with `pnpm generate`. The output is committed (ADR 0001).
 version: v2
 clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/mathisdlmr/kshop/contracts/gen/go
 plugins:
   - local: protoc-gen-ts_proto
     out: contracts/gen/ts
     # The services load the .proto files at startup: only types and NestJS decorators are needed.
-    opt: [nestJs=true]
+    opt: [nestJs=true, importSuffix=.js]
+    # Also generates the type of google.protobuf.Timestamp.
+    include_imports: true
+    include_wkt: true
+  # The versions of the Go plugins are in go.mod.
+  - local: [go, tool, protoc-gen-go]
+    out: contracts/gen/go
+    opt: [paths=source_relative]
+  - local: [go, tool, protoc-gen-go-grpc]
+    out: contracts/gen/go
+    opt: [paths=source_relative]

@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package kshop.payment.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Owns the simulated payments. Charging goes through RabbitMQ, not here (docs/specs/02-messages.md).
+service PaymentService {
+  // Fails with NOT_FOUND until the payment is accepted or refused. An order without stock never has
+  // a payment.
+  rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+}
+
+enum PaymentStatus {
+  // Never returned.
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_SUCCEEDED = 1;
+  PAYMENT_STATUS_FAILED = 2;
+}
+
+message Payment {
+  string id = 1;
+  string order_id = 2;
+  PaymentStatus status = 3;
+  int64 amount_cents = 4;
+  // Such as "card_declined". Empty if the payment succeeded.
+  string reason = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message GetPaymentRequest {
+  string order_id = 1;
+}
+
+message GetPaymentResponse {
+  Payment payment = 1;
+}
