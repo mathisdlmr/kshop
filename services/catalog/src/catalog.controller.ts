@@ -8,8 +8,9 @@ import {
   SaleMode as SaleModeMessage,
   UpsertProductRequest,
 } from '@kshop/contracts/catalog';
+import { invalid } from '@kshop/nest-kit';
 import { Controller } from '@nestjs/common';
-import { CatalogService, invalid, SaleMode } from './catalog.service.js';
+import { CatalogService, SaleMode } from './catalog.service.js';
 import type { Product } from './generated/prisma/client.js';
 
 @Controller()

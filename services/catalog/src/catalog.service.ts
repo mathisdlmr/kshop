@@ -1,6 +1,6 @@
 import { status } from '@grpc/grpc-js';
-import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
+import { checkIds, invalid, refuse } from '@kshop/nest-kit';
+import { Injectable, OnApplicationShutdown } from '@nestjs/common';
 import { Prisma, PrismaClient } from './generated/prisma/client.js';
 
 export type SaleMode = 'direct' | 'auction' | 'hidden';
@@ -16,9 +16,7 @@ export interface ProductInput {
   attributesJson: string;
 }
 
-const logger = new Logger('catalog');
 const MAX_ITEMS = 100;
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class CatalogService implements OnApplicationShutdown {
@@ -32,6 +30,7 @@ export class CatalogService implements OnApplicationShutdown {
   }
 
   getProducts(ids: string[]) {
+    if (ids.length > MAX_ITEMS) throw invalid(`${MAX_ITEMS} ids at most`);
     checkIds(ids);
     return this.prisma.product.findMany({ where: { id: { in: ids } } });
   }
@@ -87,23 +86,6 @@ export class CatalogService implements OnApplicationShutdown {
   onApplicationShutdown() {
     return this.prisma.$disconnect();
   }
-}
-
-// NestJS logs unexpected errors by itself, but not the calls we refuse.
-function refuse(code: status, message: string) {
-  logger.warn(`call refused, ${status[code]}: ${message}`);
-  return new RpcException({ code, message });
-}
-
-export function invalid(message: string) {
-  return refuse(status.INVALID_ARGUMENT, message);
-}
-
-// PostgreSQL would reject a malformed uuid with an internal error.
-function checkIds(ids: string[]) {
-  if (ids.length > MAX_ITEMS) throw invalid(`${MAX_ITEMS} ids at most`);
-  const bad = ids.find((id) => !UUID.test(id));
-  if (bad !== undefined) throw invalid(`"${bad}" is not a product id`);
 }
 
 function parseAttributes(sku: string, json: string): Prisma.InputJsonObject {
