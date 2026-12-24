@@ -148,7 +148,7 @@ func TestUnreadableMessage(t *testing.T) {
 		calls.Add(1)
 		return fmt.Errorf("%w: unknown type", ErrUnreadable)
 	})
-	for _, body := range []string{`not json`, `{"type":"x"}`, `{"id":"1"}`, valid} {
+	for _, body := range []string{`not json`, `{"type":"x"}`, `{"id":"1","type":"x"}`, valid} {
 		publish(t, body)
 	}
 	eventually(t, "the 4 messages are in the DLQ", func() bool { return count(t, t.Name()+".dlq") == 4 })
