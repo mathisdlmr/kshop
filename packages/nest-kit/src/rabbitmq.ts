@@ -126,8 +126,10 @@ export class Consumer {
   // Gives the message to the handler, then tells RabbitMQ what to do with it. There are three
   // outcomes. Never use nack: it does not count the attempts, so the message would loop (ADR 0005).
   private async process(channel: Channel, delivery: ConsumeMessage) {
-    // RabbitMQ counts the failed attempts. The header is absent the first time.
-    const failures = Number(delivery.properties.headers?.['x-delivery-count'] ?? 0);
+    // RabbitMQ counts the failed attempts. The first time, the header is absent, or it is an old count
+    // if a person moved the message from the DLQ.
+    const count = delivery.properties.headers?.['x-delivery-count'];
+    const failures = delivery.fields.redelivered ? Number(count ?? 0) : 0;
     const type = delivery.fields.routingKey;
     const fields: Record<string, unknown> = { queue: this.service, type, attempt: failures + 1 };
     let answer = () => channel.ack(delivery);

@@ -1,9 +1,11 @@
 package kit
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -138,6 +140,34 @@ func TestMessageThatFailsOnce(t *testing.T) {
 	stop()
 	if queue, dlq := count(t, t.Name()), count(t, t.Name()+".dlq"); queue != 0 || dlq != 0 {
 		t.Errorf("%d messages in the queue and %d in the DLQ, want none", queue, dlq)
+	}
+}
+
+// Not parallel: it reads the logs of every test.
+func TestMessageMovedFromTheDLQStartsAgain(t *testing.T) {
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	defer slog.SetDefault(previous)
+	stop := start(t, func(context.Context, Message) error { return errors.New("database is down") })
+	// "Move messages" keeps the headers, so the count of the first 6 attempts.
+	err := channel(t).PublishWithContext(t.Context(), Exchange, t.Name(), true, false,
+		amqp.Publishing{Body: []byte(valid), Headers: amqp.Table{"x-delivery-count": int64(6)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the message is in the DLQ", func() bool { return count(t, t.Name()+".dlq") == 1 })
+	stop()
+	for attempt := 1; attempt <= 6; attempt++ {
+		if want := fmt.Sprintf("attempt=%d ", attempt); strings.Count(logs.String(), want) != 1 {
+			t.Errorf("want %q once in the logs", want)
+		}
+	}
+	if strings.Count(logs.String(), "sent to the DLQ") != 1 {
+		t.Error("want one line about the DLQ")
+	}
+	if t.Failed() {
+		t.Log(logs.String())
 	}
 }
 

@@ -79,6 +79,19 @@ test('a message that fails once is retried, then acknowledged', async () => {
   expect(await waiting('fails-once.dlq')).toBe(0);
 });
 
+test('a message moved from the DLQ starts again at attempt 1', async () => {
+  const warn = vi.spyOn(Logger.prototype, 'warn');
+  const error = vi.spyOn(Logger.prototype, 'error');
+  await start('moved', vi.fn().mockRejectedValue(new Error('database is down')));
+  // "Move messages" keeps the headers, so the count of the first 6 attempts.
+  channel.publish('kshop', queue, Buffer.from(VALID), { headers: { 'x-delivery-count': 6 } });
+  await vi.waitFor(() => expect(waiting('moved.dlq')).resolves.toBe(1), WAIT);
+  const attempts = (spy: typeof warn) => spy.mock.calls.map(([, fields]) => fields.attempt);
+  expect(attempts(warn)).toEqual([1, 2, 3, 4, 5]);
+  expect(attempts(error)).toEqual([6]);
+  vi.restoreAllMocks();
+});
+
 test('an unreadable message goes straight to the DLQ', async () => {
   const handle = vi.fn().mockRejectedValue(new UnreadableError('unknown type'));
   await start('unreadable', handle);
