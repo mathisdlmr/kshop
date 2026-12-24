@@ -27,10 +27,10 @@ Un push sur ce dépôt déploie immédiatement. Ces changements sont donc prépa
 
 | Changement | Jalon |
 |---|---|
-| AppProject `kshop`, Application, values, deploy key du dépôt, secret de pull GHCR | M1 |
+| AppProject `kshop`, Application, values, deploy key du dépôt (les images sont publiques, sans secret) | M1 |
 | Exception à `deny-private-egress` pour joindre Garage sur le port 3900, comme pour khoster | M1 |
 | Buckets `kshop-images` et `kshop-pg-backups`, et trois clés dans Infisical : lecture des images (`gateway`), écriture des images (`importer`), sauvegardes (`backups`) | M1 |
-| Cloudflare Access pour `kshop.mdlmr.fr` : déjà configuré, à vérifier avant l'Ingress | M1 |
+| Cloudflare Access pour `kshop.mdlmr.fr`, à ajouter avant l'Ingress | M1 |
 | Autoriser `kshop` à joindre Alloy (OTLP) dans `monitoring` | M2 |
 | RabbitMQ Cluster Operator (cert-manager requis, déjà présent) | M2 |
 | Keycloak, et Cloudflare Access pour `kshop-auth.mdlmr.fr` | M3 |
