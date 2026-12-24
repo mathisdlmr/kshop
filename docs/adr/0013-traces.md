@@ -1,6 +1,6 @@
 # 0013 : des traces OpenTelemetry, qui traversent RabbitMQ
 
-Statut : proposé (2026-12-24)
+Statut : accepté (2026-12-24)
 
 ## Problème
 
