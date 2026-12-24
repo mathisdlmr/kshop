@@ -23,6 +23,8 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 | `network-policy.yaml` | qui a le droit d'appeler qui |
 | `_helpers.tpl` | ce que tous les pods ont en commun |
 
+`rules/` contient les alertes de Prometheus et `dashboards/` le tableau de bord de Grafana. Seule la boutique locale les lit pour l'instant, le chart les installera à la tâche 2.14.
+
 Ajouter un service revient à ajouter un bloc dans `values.yaml`, où chaque champ est expliqué.
 
 Retirer un service laisse sa base dans PostgreSQL : rien n'est perdu, et on la supprime à la main si elle ne sert plus.

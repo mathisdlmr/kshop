@@ -83,6 +83,12 @@ L'objectif tient en une phrase : retrouver tout le parcours d'une commande à pa
 | Taille des files et des DLQ | plugin Prometheus de RabbitMQ | DLQ non vide |
 | Retard des lecteurs Kafka (M4) | exporteur de Strimzi | à définir en M4 |
 
+Prometheus lit la page `/metrics` de chaque service. Les services n'ont donc pas à savoir où sont les mesures, à l'inverse des traces, qu'ils envoient eux-mêmes. Les deux jauges sont lues dans la base à chaque passage : elles restent justes après un redémarrage.
+
+Pour RabbitMQ, la page à lire est `/metrics/detailed?family=queue_coarse_metrics`, sur le port 15692. La page `/metrics` additionne toutes les files et ne montre pas une DLQ.
+
+Les alertes sont dans `deploy/chart/rules/` et le tableau de bord dans `deploy/chart/dashboards/`. La boutique locale lit ces fichiers, et le chart les reprendra à la tâche 2.14. Une alerte ne dit rien si Prometheus ne peut plus lire un service : sur le cluster, l'alerte `TargetDown` déjà en place couvre ce cas.
+
 ## CI
 
 GitHub Actions, sur chaque PR : lint, vérification des types, tests, `buf lint`, contrôle que le code généré est à jour, `scripts/check-simplicity.sh`, rendu du chart et kubeconform.

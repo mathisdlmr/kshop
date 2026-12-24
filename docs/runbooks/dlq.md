@@ -7,6 +7,8 @@ Une DLQ est la file où RabbitMQ range un message après six essais ratés, ou t
 | `inventory.confirm`, `inventory.release` | la commande est déjà `CONFIRMED` ou `CANCELLED`, mais ses cartes restent réservées. Il faut réparer quand même |
 | les autres | la commande reste `PENDING` ou `RESERVED` |
 
+L'alerte `KshopMessageInDeadLetterQueue` se déclenche alors. En local, elle est sur http://localhost:4003, dans « Alerting », « Alert rules ». Elle s'éteint quand la DLQ est vide.
+
 Le mécanisme est décrit dans la [spec 02](../specs/02-messages.md#dlq).
 
 Les commandes sont pour la boutique locale, lancée avec `docker compose --profile shop up -d --wait`. Elles se lancent depuis la racine du dépôt et demandent `jq`. L'exemple est `inventory`. Dans la partie « Réparer », changer le nom pour `order` ou `payment`.
