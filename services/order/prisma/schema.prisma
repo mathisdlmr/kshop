@@ -1,0 +1,55 @@
+// Reference: docs/specs/04-donnees.md. The CHECK constraints and the partial index of the outbox are
+// in the SQL of the migrations.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Order {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  userId         String      @map("user_id")
+  userEmail      String      @map("user_email")
+  status         String
+  cancelReason   String?     @map("cancel_reason")
+  paymentMethod  String      @map("payment_method")
+  totalCents     BigInt      @map("total_cents")
+  idempotencyKey String      @map("idempotency_key")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  lines          OrderLine[]
+
+  @@unique([userId, idempotencyKey])
+  @@map("orders")
+}
+
+model OrderLine {
+  order          Order  @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orderId        String @map("order_id") @db.Uuid
+  productId      String @map("product_id") @db.Uuid
+  name           String
+  imageUrl       String @map("image_url")
+  unitPriceCents BigInt @map("unit_price_cents")
+  quantity       Int
+
+  @@id([orderId, productId])
+  @@map("order_lines")
+}
+
+// Read by outbox-relay (docs/specs/02-messages.md).
+model Outbox {
+  id          String    @id @db.Uuid
+  seq         BigInt    @default(autoincrement())
+  routingKey  String    @map("routing_key")
+  payload     Json
+  traceparent String?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz
+
+  @@map("outbox")
+}
