@@ -47,6 +47,7 @@ Le code, les commentaires, les logs, les branches et les commits sont en anglais
 ## Go
 
 - Bibliothèque standard d'abord : `log/slog`, `net/http`, `testing`.
+- Ce que tous les services Go ont en commun (démarrage, délai par appel, arrêt propre, RabbitMQ) est dans `packages/go-kit`. Le programme contient ses migrations : `inventory migrate` les applique.
 - Un seul paquet `main` par service, sans dossier `internal/` ni `pkg/`.
 - Une erreur est traitée ou renvoyée avec son contexte : `fmt.Errorf("reserve order %s: %w", id, err)`.
 - Pas d'interface déclarée uniquement pour simuler un composant dans un test.
