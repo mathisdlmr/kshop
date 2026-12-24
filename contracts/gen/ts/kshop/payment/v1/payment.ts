@@ -44,7 +44,10 @@ export const KSHOP_PAYMENT_V1_PACKAGE_NAME = "kshop.payment.v1";
 /** Owns the simulated payments. Charging goes through RabbitMQ, not here (docs/specs/02-messages.md). */
 
 export interface PaymentServiceClient {
-  /** Fails with NOT_FOUND as long as the order has not reached the payment. */
+  /**
+   * Fails with NOT_FOUND until the payment is accepted or refused. An order without stock never has
+   * a payment.
+   */
 
   getPayment(request: GetPaymentRequest): Observable<GetPaymentResponse>;
 }
@@ -52,7 +55,10 @@ export interface PaymentServiceClient {
 /** Owns the simulated payments. Charging goes through RabbitMQ, not here (docs/specs/02-messages.md). */
 
 export interface PaymentServiceController {
-  /** Fails with NOT_FOUND as long as the order has not reached the payment. */
+  /**
+   * Fails with NOT_FOUND until the payment is accepted or refused. An order without stock never has
+   * a payment.
+   */
 
   getPayment(
     request: GetPaymentRequest,

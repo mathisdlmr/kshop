@@ -29,7 +29,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Owns the orders and drives each one to its end (docs/specs/03-commande.md).
-// The user comes from the x-user-id and x-user-email metadata, which every call must have.
+// The user comes from the x-user-id and x-user-email metadata: a call without them fails with
+// UNAUTHENTICATED.
 type OrderServiceClient interface {
 	// Saves the order and returns at once: stock and payment are handled afterwards.
 	// The same idempotency_key always returns the same order.
@@ -85,7 +86,8 @@ func (c *orderServiceClient) ListOrders(ctx context.Context, in *ListOrdersReque
 // for forward compatibility.
 //
 // Owns the orders and drives each one to its end (docs/specs/03-commande.md).
-// The user comes from the x-user-id and x-user-email metadata, which every call must have.
+// The user comes from the x-user-id and x-user-email metadata: a call without them fails with
+// UNAUTHENTICATED.
 type OrderServiceServer interface {
 	// Saves the order and returns at once: stock and payment are handled afterwards.
 	// The same idempotency_key always returns the same order.

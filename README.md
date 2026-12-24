@@ -34,7 +34,7 @@ docker compose --profile shop stop catalog gateway web
 
 Les contrats gRPC sont dans `contracts/proto`. Après une modification, `pnpm generate` met à jour `contracts/gen`, qui est commité. Il faut Go 1.27 ou plus récent ; ses générateurs sont déclarés dans `go.mod` et se téléchargent seuls.
 
-`contracts/events` contient un exemple de chaque message RabbitMQ. Les tests des services les lisent.
+`contracts/events` contient un exemple de chaque message RabbitMQ. Les tests des services s'appuient dessus.
 
 Après une modification de `packages/nest-kit`, y compris par `git pull`, lancer `pnpm --filter @kshop/nest-kit build`. Sinon les services gardent l'ancienne version, sans erreur.
 

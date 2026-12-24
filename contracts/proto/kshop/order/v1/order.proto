@@ -5,7 +5,8 @@ package kshop.order.v1;
 import "google/protobuf/timestamp.proto";
 
 // Owns the orders and drives each one to its end (docs/specs/03-commande.md).
-// The user comes from the x-user-id and x-user-email metadata, which every call must have.
+// The user comes from the x-user-id and x-user-email metadata: a call without them fails with
+// UNAUTHENTICATED.
 service OrderService {
   // Saves the order and returns at once: stock and payment are handled afterwards.
   // The same idempotency_key always returns the same order.
@@ -64,7 +65,7 @@ message OrderLine {
 }
 
 message CreateOrderRequest {
-  // Chosen by the caller, unique for each purchase of a user.
+  // Required. Chosen by the caller, unique for each purchase of a user.
   string idempotency_key = 1;
   // Between 1 and 100, each product only once.
   repeated CreateOrderLine lines = 2;

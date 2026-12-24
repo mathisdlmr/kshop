@@ -65,7 +65,7 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | | `ListOrders` | `page`, `page_size` (100 au plus) | les commandes de l'utilisateur, la plus récente d'abord, et `total` |
 | `inventory` | `GetStock` | liste de `product_id` | `available` et `reserved` par produit. Un produit sans stock enregistré est absent de la réponse, ce qui le distingue d'un stock à 0 |
 | | `SetStock` | `product_id`, `available` (0 ou plus) | le stock. La valeur est absolue et ne touche pas `reserved` |
-| `payment` | `GetPayment` | `order_id` | statut, montant, motif de refus. `NOT_FOUND` tant que la commande n'est pas arrivée au paiement |
+| `payment` | `GetPayment` | `order_id` | statut, montant, motif de refus. `NOT_FOUND` tant que le paiement n'est ni accepté ni refusé, et toujours pour une commande sans stock : la gateway y lit « pas de paiement », pas une erreur |
 | `cart` | `GetCart`, `SetItem`, `ClearCart` | détaillées en M3 | |
 | `search` | `SearchProducts` | détaillée en M4 | |
 | `collection` | `GetCollection` | détaillée en M4 | |
@@ -90,7 +90,8 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 | `GET /api/products`, `GET /api/products/:id` | `catalog`, puis `inventory` à partir de M2 | M1 |
 | `GET /api/images/:key` | le bucket Garage ([ADR 0009](../adr/0009-images-servies-par-la-gateway.md)) | M1 |
 | `POST /api/checkout` (en-tête `Idempotency-Key` obligatoire) | `order` ; `cart` à partir de M3 | M2 |
-| `GET /api/orders`, `GET /api/orders/:id` | `order`, `payment` | M2 |
+| `GET /api/orders` | `order` | M2 |
+| `GET /api/orders/:id` | `order`, qui vérifie à qui est la commande, puis `payment` | M2 |
 | `PUT /api/admin/stock/:productId` | `inventory` | M2 |
 | `GET /api/cart`, `PUT /api/cart/items/:productId`, `DELETE /api/cart` | `cart` | M3 |
 | `GET /api/search`, `GET /api/collection`, `GET /api/products/:id/recommendations`, `GET /api/admin/stats` | `search`, `collection`, `analytics` | M4 |

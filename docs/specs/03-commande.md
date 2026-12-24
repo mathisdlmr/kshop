@@ -29,7 +29,7 @@ sequenceDiagram
 
 `CreateOrder` fait, dans l'ordre :
 
-1. Vérifier l'entrée : entre 1 et 100 lignes (la limite de `GetProducts`), quantités entre 1 et 99, pas de produit en double, moyen de paiement connu.
+1. Vérifier l'entrée : clé d'idempotence non vide, entre 1 et 100 lignes (la limite de `GetProducts`), quantités entre 1 et 99, pas de produit en double, moyen de paiement connu.
 2. Chercher une commande avec le même couple (`user_id`, `idempotency_key`). Si elle existe, la renvoyer telle quelle.
 3. Demander les produits à `catalog`. Un produit absent donne `NOT_FOUND`. Un produit dont `sale_mode` n'est pas `direct` donne `FAILED_PRECONDITION`.
 4. Dans une transaction, enregistrer la commande `PENDING`, ses lignes et `inventory.reserve` dans l'outbox.

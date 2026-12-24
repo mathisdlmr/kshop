@@ -28,7 +28,8 @@ const (
 //
 // Owns the simulated payments. Charging goes through RabbitMQ, not here (docs/specs/02-messages.md).
 type PaymentServiceClient interface {
-	// Fails with NOT_FOUND as long as the order has not reached the payment.
+	// Fails with NOT_FOUND until the payment is accepted or refused. An order without stock never has
+	// a payment.
 	GetPayment(ctx context.Context, in *GetPaymentRequest, opts ...grpc.CallOption) (*GetPaymentResponse, error)
 }
 
@@ -56,7 +57,8 @@ func (c *paymentServiceClient) GetPayment(ctx context.Context, in *GetPaymentReq
 //
 // Owns the simulated payments. Charging goes through RabbitMQ, not here (docs/specs/02-messages.md).
 type PaymentServiceServer interface {
-	// Fails with NOT_FOUND as long as the order has not reached the payment.
+	// Fails with NOT_FOUND until the payment is accepted or refused. An order without stock never has
+	// a payment.
 	GetPayment(context.Context, *GetPaymentRequest) (*GetPaymentResponse, error)
 	mustEmbedUnimplementedPaymentServiceServer()
 }

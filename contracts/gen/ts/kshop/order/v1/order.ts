@@ -59,7 +59,7 @@ export interface OrderLine {
 }
 
 export interface CreateOrderRequest {
-  /** Chosen by the caller, unique for each purchase of a user. */
+  /** Required. Chosen by the caller, unique for each purchase of a user. */
   idempotencyKey: string;
   /** Between 1 and 100, each product only once. */
   lines: CreateOrderLine[];
@@ -101,7 +101,8 @@ export const KSHOP_ORDER_V1_PACKAGE_NAME = "kshop.order.v1";
 
 /**
  * Owns the orders and drives each one to its end (docs/specs/03-commande.md).
- * The user comes from the x-user-id and x-user-email metadata, which every call must have.
+ * The user comes from the x-user-id and x-user-email metadata: a call without them fails with
+ * UNAUTHENTICATED.
  */
 
 export interface OrderServiceClient {
@@ -125,7 +126,8 @@ export interface OrderServiceClient {
 
 /**
  * Owns the orders and drives each one to its end (docs/specs/03-commande.md).
- * The user comes from the x-user-id and x-user-email metadata, which every call must have.
+ * The user comes from the x-user-id and x-user-email metadata: a call without them fails with
+ * UNAUTHENTICATED.
  */
 
 export interface OrderServiceController {
