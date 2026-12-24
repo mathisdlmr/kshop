@@ -247,6 +247,11 @@ services:
     environment:
       <<: *s3
       CATALOG_GRPC_URL: catalog:50051
+      INVENTORY_GRPC_URL: inventory:50053
+      ORDER_GRPC_URL: order:50052
+      PAYMENT_GRPC_URL: payment:50054
+      DEMO_USER_ID: demo
+      DEMO_USER_EMAIL: demo@example.com
     ports: ['127.0.0.1:4001:4001']
     healthcheck:
       <<: *healthcheck
@@ -259,6 +264,9 @@ services:
         ]
     depends_on:
       catalog: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+      order: { condition: service_healthy }
+      payment: { condition: service_healthy }
       garage: { condition: service_healthy }
 
   web:

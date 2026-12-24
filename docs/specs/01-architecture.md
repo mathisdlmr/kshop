@@ -99,6 +99,20 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 
 `GET /api/products` accepte `category`, `page` (1 par défaut) et `pageSize` (24 par défaut). Les réponses sont en camelCase, `attributes` y est un objet JSON et `saleMode` vaut `direct`, `auction` ou `hidden`.
 
+Chaque produit a un champ `available` : le nombre d'exemplaires en vente, ou `null` si aucun stock n'a été enregistré. Il vaut aussi `null` quand `inventory` ne répond pas : la boutique reste consultable, sans achat possible.
+
+`POST /api/checkout` reçoit :
+
+```json
+{ "lines": [{ "productId": "…", "quantity": 1 }], "paymentMethod": "test_success" }
+```
+
+`paymentMethod` vaut `test_success`, `test_declined` ou `test_slow`. La réponse est un 201 avec la commande, encore `PENDING`. Renvoyer la même `Idempotency-Key` renvoie la même commande : après une erreur 503, on réessaie donc avec la même clé.
+
+Une commande contient `id`, `status`, `cancelReason` (vide si elle n'est pas annulée), `paymentMethod`, `totalCents`, `createdAt` (date ISO) et `lines` (`productId`, `name`, `imageUrl`, `unitPriceCents`, `quantity`). `GET /api/orders` accepte `page` et `pageSize` comme les produits, et répond `{ "orders": [], "total": 0 }`. `GET /api/orders/:id` ajoute `payment` (`id`, `status`, `amountCents`, `reason`, `createdAt`), ou `null` tant qu'il n'y a pas de paiement.
+
+`PUT /api/admin/stock/:productId` reçoit `{ "available": 5 }` et répond `{ "productId": "…", "available": 5, "reserved": 0 }`.
+
 Une erreur a toujours la même forme : `{ "error": { "code": "NOT_FOUND", "message": "..." } }`.
 
 | Code gRPC | HTTP |

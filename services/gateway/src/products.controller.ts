@@ -4,11 +4,13 @@ import {
   type Product,
   SaleMode,
 } from '@kshop/contracts/catalog';
+import { INVENTORY_SERVICE_NAME, type InventoryServiceClient } from '@kshop/contracts/inventory';
 import {
   Controller,
   DefaultValuePipe,
   Get,
   Inject,
+  Logger,
   Param,
   ParseIntPipe,
   Query,
@@ -17,7 +19,12 @@ import { firstValueFrom } from 'rxjs';
 
 @Controller('api/products')
 export class ProductsController {
-  constructor(@Inject(CATALOG_SERVICE_NAME) private readonly catalog: CatalogServiceClient) {}
+  private readonly logger = new Logger('products');
+
+  constructor(
+    @Inject(CATALOG_SERVICE_NAME) private readonly catalog: CatalogServiceClient,
+    @Inject(INVENTORY_SERVICE_NAME) private readonly inventory: InventoryServiceClient,
+  ) {}
 
   // Only the type is checked here. Catalog refuses the values out of range.
   @Get()
@@ -28,13 +35,29 @@ export class ProductsController {
   ) {
     const request = { category, page, pageSize };
     const result = await firstValueFrom(this.catalog.listProducts(request));
-    return { ...result, products: result.products.map(toJson) };
+    return { ...result, products: await this.addStock(result.products) };
   }
 
   @Get(':id')
   async get(@Param('id') id: string) {
     const { product } = await firstValueFrom(this.catalog.getProduct({ id }));
-    return toJson(product!);
+    return (await this.addStock([product!]))[0];
+  }
+
+  // `available` is null when the stock is unknown. Without inventory, the shop can still be visited.
+  private async addStock(products: Product[]) {
+    const productIds = products.map(({ id }) => id);
+    const { stocks } = await firstValueFrom(this.inventory.getStock({ productIds })).catch(
+      (error) => {
+        this.logger.warn(`products shown without their stock: ${error}`);
+        return { stocks: [] };
+      },
+    );
+    const available = new Map(stocks.map((stock) => [stock.productId, stock.available]));
+    return products.map((product) => ({
+      ...toJson(product),
+      available: available.get(product.id) ?? null,
+    }));
   }
 }
 
