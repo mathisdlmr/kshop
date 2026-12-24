@@ -11,10 +11,13 @@ Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager,
 ## Forme du déploiement
 
 - Tout kshop vit dans le namespace `kshop`. Les opérateurs ont le leur.
-- `deploy/chart/` est un seul chart Helm. Un même modèle produit le Deployment et le Service de chaque entrée de `services` dans `values.yaml` : ajouter un service revient à ajouter un bloc de values.
+- `deploy/chart/` est un seul chart Helm ([son README](../../deploy/chart/README.md)). Un même modèle produit le Deployment et le Service de chaque entrée de `services` dans `values.yaml` : ajouter un service revient à ajouter un bloc de values.
 - L'Application Argo CD et les values du homelab sont dans `k3s-project`, comme pour khoster. La CI n'écrit pas dans ce dépôt.
 - Les migrations s'exécutent dans un initContainer du service concerné.
-- L'importeur est un CronJob suspendu, lancé avec `kubectl create job --from=cronjob/importer`.
+- L'importeur est un CronJob suspendu, lancé avec `kubectl create job import-1 --from=cronjob/importer`.
+- Une base et un utilisateur par service, créés par CloudNativePG, qui génère aussi le mot de passe. Aucun n'est à ranger dans Infisical.
+- Un pod qui s'arrête répond encore 5 secondes, le temps que le trafic parte ailleurs. Mesuré le 2026-12-24 dans un cluster d'essai : 4 872 requêtes pendant un redéploiement, aucune perdue.
+- Pas de `livenessProbe` : redémarrer un service ne répare pas une base en panne, et Kubernetes relance déjà un processus qui s'arrête.
 
 Chaque pod respecte le profil `restricted` : utilisateur non root, système de fichiers en lecture seule, aucune capability, `automountServiceAccountToken: false`. Il a des `requests` CPU et mémoire et une limite mémoire, sans limite CPU.
 
@@ -26,7 +29,7 @@ Un push sur ce dépôt déploie immédiatement. Ces changements sont donc prépa
 |---|---|
 | AppProject `kshop`, Application, values, deploy key du dépôt, secret de pull GHCR | M1 |
 | Exception à `deny-private-egress` pour joindre Garage sur le port 3900, comme pour khoster | M1 |
-| Buckets `kshop-images` et `kshop-pg-backups`, clés dans Infisical | M1 |
+| Buckets `kshop-images` et `kshop-pg-backups`, et trois clés dans Infisical : lecture des images (`gateway`), écriture des images (`importer`), sauvegardes (`backups`) | M1 |
 | Cloudflare Access pour `kshop.mdlmr.fr` : déjà configuré, à vérifier avant l'Ingress | M1 |
 | Autoriser `kshop` à joindre Alloy (OTLP) dans `monitoring` | M2 |
 | RabbitMQ Cluster Operator (cert-manager requis, déjà présent) | M2 |

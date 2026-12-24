@@ -1,0 +1,55 @@
+# Nothing enters a pod of the namespace, except what a rule below allows. Replies always pass.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities: [host] # the node itself, for the health checks
+{{- range $name, $service := .Values.services }}
+{{- /* No caller, no rule: Cilium reads an empty list of callers as "everyone". */}}
+{{- if or $service.clients $service.publicPath }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $name }}
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: {{ $name }} }
+  ingress:
+    - fromEndpoints:
+        {{- range $service.clients }}
+        - matchLabels: { app.kubernetes.io/name: {{ . }} }
+        {{- end }}
+        {{- if $service.publicPath }}
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: traefik }
+        {{- end }}
+      toPorts:
+        - ports: [{ port: {{ $service.port | quote }}, protocol: TCP }]
+{{- end }}
+{{- end }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: postgres
+spec:
+  # Any PostgreSQL of the namespace, so that a restored one works too.
+  endpointSelector:
+    matchExpressions: [{ key: cnpg.io/cluster, operator: Exists }]
+  ingress:
+    - fromEndpoints:
+        {{- range $name, $service := .Values.services }}
+        {{- if $service.database }}
+        - matchLabels: { app.kubernetes.io/name: {{ $name }} }
+        {{- end }}
+        {{- end }}
+      toPorts:
+        - ports: [{ port: '5432', protocol: TCP }]
+    # The CloudNativePG operator reads the state of the server on port 8000.
+    - fromEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: cnpg-system }
+      toPorts:
+        - ports: [{ port: '8000', protocol: TCP }, { port: '5432', protocol: TCP }]

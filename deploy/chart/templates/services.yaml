@@ -1,0 +1,65 @@
+{{- range $name, $service := .Values.services }}
+{{- $image := printf "%s/kshop-%s:%s" $.Values.registry $name (required "tag is required" $.Values.tag) }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app.kubernetes.io/name: {{ $name }} }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: {{ $name }} }
+    spec:
+      {{- include "kshop.pod" $ | nindent 6 }}
+      {{- with $service.migrate }}
+      initContainers:
+        - name: migrate
+          image: {{ $image }}
+          command: {{ toJson . }}
+          env: {{- include "kshop.databaseEnv" (list $name $service) | nindent 12 }}
+          resources: {{- toYaml $service.resources | nindent 12 }}
+          {{- include "kshop.container" $ | nindent 10 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ $image }}
+          env:
+            {{- include "kshop.env" $service.env | nindent 12 }}
+            {{- if $service.database }}
+            {{- include "kshop.databaseEnv" (list $name $service) | nindent 12 }}
+            {{- end }}
+            {{- if $service.s3 }}
+            {{- include "kshop.s3Env" $ | nindent 12 }}
+            {{- end }}
+          {{- if $service.s3 }}
+          envFrom:
+            - secretRef: { name: s3-{{ $name }} }
+          {{- end }}
+          ports:
+            - { name: main, containerPort: {{ $service.port }} }
+          # Receives traffic only when healthy. There is no livenessProbe on purpose: a restart would
+          # not repair a database that is down, and Kubernetes already restarts a process that exits.
+          readinessProbe:
+            httpGet: { path: /healthz, port: {{ $service.healthPort }} }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # Keeps answering while Traefik and the other services learn that this pod is leaving.
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }
+          resources: {{- toYaml $service.resources | nindent 12 }}
+          {{- include "kshop.container" $ | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  selector: { app.kubernetes.io/name: {{ $name }} }
+  ports:
+    - { name: main, port: {{ $service.port }}, targetPort: main }
+---
+{{- end }}

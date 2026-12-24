@@ -1,0 +1,5 @@
+# Made-up values, to render the chart in the CI.
+tag: ci
+hostname: kshop.example.com
+secretsPath: /example
+s3Endpoint: http://garage.example.com:3900

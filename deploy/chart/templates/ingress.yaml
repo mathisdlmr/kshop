@@ -1,0 +1,22 @@
+# Everything here is reachable from the Internet through the tunnel: Cloudflare Access must protect
+# this hostname before the first deployment (ADR 0010).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kshop
+  annotations:
+    traefik.ingress.kubernetes.io/router.tls: 'true'
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: {{ required "hostname is required" .Values.hostname }}
+      http:
+        paths:
+          {{- range $name, $service := .Values.services }}
+          {{- with $service.publicPath }}
+          - path: {{ . }}
+            pathType: Prefix
+            backend:
+              service: { name: {{ $name }}, port: { name: main } }
+          {{- end }}
+          {{- end }}
