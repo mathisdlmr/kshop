@@ -74,9 +74,9 @@ docker compose down -v
 docker compose up -d --wait
 ./deploy/local/garage-init.sh
 pnpm --filter @kshop/catalog migrate
+set -a; source .env; set +a
+go run ./services/inventory migrate
 ```
-
-Appliquer aussi les migrations d'`inventory`.
 
 ## Variables
 

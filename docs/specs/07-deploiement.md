@@ -17,7 +17,7 @@ Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager,
 - L'importeur est un CronJob suspendu, lancé avec `kubectl create job import-1 --from=cronjob/importer`.
 - Une base et un utilisateur par service, créés par CloudNativePG, qui génère aussi le mot de passe. Aucun n'est à ranger dans Infisical.
 - Un pod qui s'arrête répond encore 5 secondes, le temps que le trafic parte ailleurs. Mesuré le 2026-12-24 dans un cluster d'essai : 4 872 requêtes pendant un redéploiement, aucune perdue.
-- Un service qui consomme RabbitMQ (M2) peut mettre 45 secondes à s'arrêter : 30 pour le message en cours, 13,5 mesurées avec un RabbitMQ figé. Son `terminationGracePeriodSeconds` sera donc de 60.
+- Un service qui consomme RabbitMQ (M2) peut mettre 45 secondes à s'arrêter : 30 pour le message en cours, 13,5 mesurées avec un RabbitMQ figé. S'y ajoutent 5 secondes de `preStop` et jusqu'à 15 pour fermer les connexions à une base figée. Son `terminationGracePeriodSeconds` sera donc de 75.
 - Argo CD suit le chart de `main`, mais le tag des images est figé dans `k3s-project`. Un nouveau service entre donc dans le chart avec la PR qui change ce tag, sinon le cluster demande une image qui n'existe pas. Pour M2, c'est la tâche 2.14 : `inventory`, et `INVENTORY_GRPC_URL` pour l'importeur, qui refuse de démarrer sans elle.
 - Pas de `livenessProbe` : redémarrer un service ne répare pas une base en panne, et Kubernetes relance déjà un processus qui s'arrête.
 

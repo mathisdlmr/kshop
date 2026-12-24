@@ -27,7 +27,6 @@ services/inventory/                services/order/
   service.go    logique              src/order.service.ts     logique
   store.go      SQL                  prisma/schema.prisma     tables
   migrations/   tables               README.md
-  Dockerfile
   README.md
 ```
 
