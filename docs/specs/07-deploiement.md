@@ -17,6 +17,7 @@ Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager,
 - L'importeur est un CronJob suspendu, lancé avec `kubectl create job import-1 --from=cronjob/importer`.
 - Une base et un utilisateur par service, créés par CloudNativePG, qui génère aussi le mot de passe. Aucun n'est à ranger dans Infisical.
 - Un pod qui s'arrête répond encore 5 secondes, le temps que le trafic parte ailleurs. Mesuré le 2026-12-24 dans un cluster d'essai : 4 872 requêtes pendant un redéploiement, aucune perdue.
+- Un service qui consomme RabbitMQ (M2) peut mettre 45 secondes à s'arrêter : 30 pour le message en cours, 13,5 mesurées avec un RabbitMQ figé. Son `terminationGracePeriodSeconds` sera donc de 60.
 - Pas de `livenessProbe` : redémarrer un service ne répare pas une base en panne, et Kubernetes relance déjà un processus qui s'arrête.
 
 Chaque pod respecte le profil `restricted` : utilisateur non root, système de fichiers en lecture seule, aucune capability, `automountServiceAccountToken: false`. Il a des `requests` CPU et mémoire et une limite mémoire, sans limite CPU.
