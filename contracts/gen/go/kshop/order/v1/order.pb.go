@@ -309,7 +309,8 @@ func (x *OrderLine) GetQuantity() int32 {
 
 type CreateOrderRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required. Chosen by the caller, unique for each purchase of a user.
+	// Required: 1 to 100 letters, digits, "-" or "_". Chosen by the caller, unique for each purchase
+	// of a user.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Between 1 and 100, each product only once.
 	Lines         []*CreateOrderLine `protobuf:"bytes,2,rep,name=lines,proto3" json:"lines,omitempty"`
