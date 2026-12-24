@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 
 export interface Product {
   id: string;
@@ -10,12 +11,29 @@ export interface Product {
   saleMode: 'direct' | 'auction' | 'hidden';
   // Only the theme knows the keys.
   attributes: Record<string, unknown>;
+  // How many can be bought. Null: unknown, so it cannot be bought now.
+  available: number | null;
 }
 
 export interface ProductPage {
   products: Product[];
   total: number;
   categories: { name: string; productCount: number }[];
+}
+
+export interface Order {
+  id: string;
+  status: 'PENDING' | 'RESERVED' | 'CONFIRMED' | 'CANCELLED';
+  cancelReason: '' | 'out_of_stock' | 'payment_declined';
+  totalCents: number;
+  createdAt: string;
+  lines: {
+    productId: string;
+    name: string;
+    imageUrl: string;
+    unitPriceCents: number;
+    quantity: number;
+  }[];
 }
 
 export const PAGE_SIZE = 24;
@@ -28,6 +46,11 @@ export function getProducts(category: string, page: number) {
 export function getProduct(id: string) {
   return get<Product>(`/api/products/${encodeURIComponent(id)}`);
 }
+
+// The header and the page of the orders need the same list: ask for it once.
+export const getOrders = cache((page: number) =>
+  get<{ orders: Order[]; total: number }>(`/api/orders?page=${page}&pageSize=${PAGE_SIZE}`),
+);
 
 // Called by the server that renders the pages, never by the browser.
 async function get<T>(path: string): Promise<T> {
