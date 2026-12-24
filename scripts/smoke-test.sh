@@ -18,7 +18,8 @@ page=$(get '/?category=Smoke%20test')
 grep -q '1,23' <<<"$page" || { echo "FAIL the card is not on the page"; exit 1; }
 echo "ok the page shows the card"
 
-# Browser -> web -> gateway -> Garage. A missing image proves that the bucket answered.
-code=$(curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' http://localhost:4000/api/images/none.webp)
-[ "$code" = 404 ] || { echo "FAIL the bucket did not answer: HTTP $code"; exit 1; }
+# Browser -> web -> gateway -> Garage. The message proves that the bucket answered: a bare 404 could
+# come from Next.js.
+body=$(curl --silent --show-error --max-time 10 http://localhost:4000/api/images/none.webp)
+grep -q 'no image none.webp' <<<"$body" || { echo "FAIL the bucket did not answer: ${body:0:300}"; exit 1; }
 echo "ok the bucket answers"

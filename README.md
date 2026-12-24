@@ -28,7 +28,7 @@ docker compose run --rm --build importer             # remplit la boutique
 docker compose --profile shop stop catalog gateway web
 ```
 
-`docker compose down -v` efface les données locales.
+`docker compose --profile shop down -v` arrête tout et efface les données locales.
 
 ## Contrats
 
