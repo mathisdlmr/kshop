@@ -44,7 +44,7 @@ En parallèle : 1.4 et 1.5 après 1.3.
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
 | [x] | 2.1 Contrats : `order.proto`, `inventory.proto`, `payment.proto`, un exemple JSON pour chacun des 8 messages de M2, génération Go | `buf lint` passe, un test vérifie l'enveloppe de chaque exemple | M1 |
-| [ ] | 2.2 RabbitMQ dans compose, `packages/go-kit` : connexion, déclaration des files, trois issues de traitement | Test : un message toujours en échec arrive en DLQ après 6 livraisons, un message illisible y va tout de suite | 2.1 |
+| [x] | 2.2 RabbitMQ dans compose, `packages/go-kit` : connexion, déclaration des files, trois issues de traitement | Test : un message toujours en échec arrive en DLQ après 6 livraisons, un message illisible y va tout de suite | 2.1 |
 | [ ] | 2.3 `inventory`, partie gRPC, et stock initial dans l'importeur | `grpcurl` lit et modifie un stock. Un second import ne change pas un stock modifié | 2.2 |
 | [ ] | 2.4 `inventory`, partie messages : réserver, confirmer, libérer | Tests : tout ou rien, message en double, deux réservations simultanées de la dernière carte | 2.3 |
 | [ ] | 2.5 `outbox-relay` | Test : un message vers une file absente n'est pas marqué envoyé, puis part quand la file apparaît | 2.2 |
