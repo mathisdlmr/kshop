@@ -17,13 +17,12 @@ import {
   OrderStatus,
   PaymentMethod,
 } from '@kshop/contracts/order';
-import { grpcOptions, UnreadableError } from '@kshop/nest-kit';
+import { grpcOptions, register, UnreadableError } from '@kshop/nest-kit';
 import { INestMicroservice } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ClientGrpcProxy } from '@nestjs/microservices';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { first, firstValueFrom, map, of, Subject } from 'rxjs';
-import { register } from 'prom-client';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { PrismaClient } from './generated/prisma/client.js';
 import { OrderConsumer } from './order.consumer.js';

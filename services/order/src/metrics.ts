@@ -1,4 +1,4 @@
-import { Counter, Gauge } from 'prom-client';
+import { Counter, Gauge } from '@kshop/nest-kit';
 import type { PrismaClient } from './generated/prisma/client.js';
 
 // The measures of docs/specs/07-deploiement.md, read by Prometheus on /metrics.
