@@ -17,7 +17,7 @@ import {
   OrderStatus,
   PaymentMethod,
 } from '@kshop/contracts/order';
-import { grpcOptions, UnreadableError } from '@kshop/nest-kit';
+import { grpcOptions, register, UnreadableError } from '@kshop/nest-kit';
 import { INestMicroservice } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ClientGrpcProxy } from '@nestjs/microservices';
@@ -26,6 +26,7 @@ import { first, firstValueFrom, map, of, Subject } from 'rxjs';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { PrismaClient } from './generated/prisma/client.js';
 import { OrderConsumer } from './order.consumer.js';
+import { measurePendingOrders, ordersCancelled } from './metrics.js';
 import { OrderModule } from './order.module.js';
 
 // The whole service, called over gRPC, with a real PostgreSQL. The catalog is replaced, and the
@@ -325,6 +326,37 @@ test.each([
 test('an answer for an unknown order is ignored', async () => {
   await answer(UNKNOWN, 'inventory.reserved');
   expect(await prisma.outbox.count()).toBe(0);
+});
+
+const cancelled = async (reason: string) =>
+  (await ordersCancelled.get()).values.find(({ labels }) => labels.reason === reason)!.value;
+
+test('a cancelled order counts once, even if its message fails first or comes twice', async () => {
+  const before = await cancelled('payment_declined');
+  const { id } = await create();
+  await answer(id, 'inventory.reserved');
+  const messageId = randomUUID();
+  await prisma.$executeRaw`ALTER TABLE outbox RENAME TO outbox_away`;
+  await expect(answer(id, 'payment.failed', messageId)).rejects.toThrow();
+  await prisma.$executeRaw`ALTER TABLE outbox_away RENAME TO outbox`;
+  expect(await cancelled('payment_declined')).toBe(before);
+  await answer(id, 'payment.failed', messageId);
+  await answer(id, 'payment.failed', messageId);
+  expect(await cancelled('payment_declined')).toBe(before + 1);
+});
+
+test('the metrics give the number and the age of the orders still waiting', async () => {
+  measurePendingOrders(prisma);
+  const measure = () => register.metrics();
+  expect(await measure()).toContain('kshop_orders_pending 0\n');
+  expect(await measure()).toContain('kshop_orders_oldest_pending_seconds 0\n');
+
+  const { id } = await create();
+  const other = await create({ idempotencyKey: 'key-2' });
+  await answer(other.id, 'inventory.rejected');
+  await prisma.order.update({ where: { id }, data: { createdAt: new Date(Date.now() - 660_000) } });
+  expect(await measure()).toContain('kshop_orders_pending 1\n');
+  expect(await measure()).toMatch(/kshop_orders_oldest_pending_seconds 66\d/);
 });
 
 test('a message that failed can be handled again', async () => {

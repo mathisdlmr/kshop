@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: kshop
+    type: file
+    folder: kshop
+    options:
+      path: /etc/kshop/dashboards

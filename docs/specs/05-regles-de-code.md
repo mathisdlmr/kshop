@@ -68,6 +68,8 @@ Les versions sont épinglées dans les fichiers du dépôt et suivies par Renova
 
 Prisma reste en 7.10. La version 8 remplace le client et les commandes de migration, et son guide de migration ne dit pas comment garder les contraintes `CHECK` écrites à la main. À revoir quand ce sera documenté.
 
+Les mesures en Node.js utilisent `prom-client` 15, que npm signale comme remplacé par `@prometheus-io/client`. Ce remplaçant est encore en 0.16. On y passera à sa version 1.0.
+
 Plusieurs de ces versions majeures sont récentes. Avant d'utiliser une de leurs API, lire la documentation de la version installée plutôt que se fier à sa mémoire.
 
 ## Logs et erreurs
@@ -99,7 +101,7 @@ Ils évitent ceux de khoster (3000, 3001, 5432, 6379, 1025, 8025, 3900), pour qu
 | PostgreSQL | 5433 | web | 4000 | |
 | Garage (S3) | 3910 | gateway | 4001 | 9040 |
 | RabbitMQ | 5672, interface 15672 | catalog | 50051 | 9051 |
-| Grafana (traces locales) | 4003 | order | 50052 | 9052 |
+| Grafana | 4003 | order | 50052 | 9052 |
 | OTLP | 4317, 4318 | inventory | 50053 | 9053 |
 | Redis (M3) | 6380 | payment | 50054 | 9054 |
 | Mailpit (M3) | 1026, interface 8026 | cart | 50055 | 9055 |
@@ -110,7 +112,7 @@ Ils évitent ceux de khoster (3000, 3001, 5432, 6379, 1025, 8025, 3900), pour qu
 | | | notification | | 9060 |
 | | | relais de order, inventory, payment | | 9061, 9062, 9063 |
 
-Chaque service expose `/healthz` sur son port de santé, et `/metrics` à partir de la tâche 2.13.
+Chaque service expose `/healthz` et `/metrics` sur son port de santé, sauf `web`.
 
 ## Git
 

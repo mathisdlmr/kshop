@@ -34,11 +34,12 @@ Les messages envoyés sont écrits dans la table `outbox`, dans la même transac
 
 | Fichier | Rôle |
 |---|---|
-| `src/main.ts` | démarrage, `/healthz` |
+| `src/main.ts` | démarrage, `/healthz`, `/metrics` |
 | `src/order.module.ts` | connexion à la base et à `catalog` |
 | `src/order.controller.ts` | traduit les messages gRPC |
 | `src/order.consumer.ts` | reçoit les réponses d'`inventory` et de `payment` |
 | `src/order.service.ts` | création (`createOrder`), suite du parcours (`handleAnswer`) et requêtes |
+| `src/metrics.ts` | mesures : commandes en attente, commandes annulées |
 | `prisma/` | tables `orders`, `order_lines`, `outbox` et `processed_messages`, et leurs migrations |
 
 ## Variables

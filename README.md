@@ -36,6 +36,8 @@ Grafana est sur http://localhost:4003. Pour suivre une commande : menu « Explor
 { span.order.id = "01a2a85f-df66-774b-a21b-383f5b604442" }
 ```
 
+Le tableau de bord est dans « Dashboards », dossier `kshop` : commandes en attente, annulations, taille des files. Les alertes sont dans « Alerting », « Alert rules ».
+
 `docker compose --profile shop down -v` arrête tout et efface les données locales.
 
 ## Contrats
