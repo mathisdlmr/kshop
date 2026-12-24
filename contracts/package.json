@@ -8,16 +8,25 @@
   ],
   "exports": {
     "./catalog": "./dist/kshop/catalog/v1/catalog.js",
+    "./inventory": "./dist/kshop/inventory/v1/inventory.js",
+    "./order": "./dist/kshop/order/v1/order.js",
+    "./payment": "./dist/kshop/payment/v1/payment.js",
+    "./events/*": "./events/*",
     "./proto/*": "./proto/*"
   },
   "scripts": {
     "build": "tsc",
     "prepare": "tsc",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",
     "@nestjs/microservices": "^12.7.6",
     "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "vitest": "^5.1.2"
   }
 }
