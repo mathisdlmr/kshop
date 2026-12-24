@@ -98,6 +98,30 @@ services:
     depends_on:
       catalog-migrate: { condition: service_completed_successfully }
 
+  inventory-migrate:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-inventory:${TAG:-dev}
+    build: { target: inventory }
+    command: [inventory, migrate]
+    environment: &inventory-env
+      INVENTORY_DATABASE_URL: postgresql://inventory:inventory@postgres:5432/inventory
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  inventory:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-inventory:${TAG:-dev}
+    build: { target: inventory }
+    environment: *inventory-env
+    ports: ['127.0.0.1:50053:50053']
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -qO-, 'http://localhost:9053/healthz']
+    depends_on:
+      inventory-migrate: { condition: service_completed_successfully }
+
   gateway:
     <<: *restricted
     profiles: [shop]
@@ -144,6 +168,7 @@ services:
     environment:
       <<: *s3
       CATALOG_GRPC_URL: catalog:50051
+      INVENTORY_GRPC_URL: inventory:50053
 
 volumes:
   postgres:

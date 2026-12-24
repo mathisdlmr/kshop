@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# The images of every TypeScript service: one common build, then one stage per image.
+# Every image: one common build for TypeScript, one for Go, then one stage per image.
 #   docker build --target gateway .
 ARG NODE_IMAGE=node:22-trixie-slim
 
@@ -54,3 +54,21 @@ COPY --from=build /repo/apps/web/.next/standalone /app
 COPY --from=build /repo/apps/web/.next/static .next/static
 ENV HOSTNAME=0.0.0.0 PORT=4000
 CMD ["node", "server.js"]
+
+FROM golang:1.27-alpine AS go-build
+WORKDIR /repo
+COPY go.mod go.sum ./
+RUN go mod download
+COPY contracts/gen/go contracts/gen/go
+COPY packages/go-kit packages/go-kit
+COPY services services
+# Without cgo, the program needs no library from the system.
+RUN CGO_ENABLED=0 go build -o /out/ ./services/inventory
+
+FROM alpine:3.25 AS inventory
+# Security fixes published since the image was built.
+RUN apk upgrade --no-cache
+USER 1000
+COPY --from=go-build /out/inventory /usr/local/bin/
+# Migrations: inventory migrate
+CMD ["inventory"]
