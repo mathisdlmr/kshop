@@ -5,11 +5,12 @@ import {
   type CatalogServiceClient,
   SaleMode,
 } from '@kshop/contracts/catalog';
-import { checkIds, invalid, refuse } from '@kshop/nest-kit';
+import { checkIds, invalid, refuse, UnreadableError } from '@kshop/nest-kit';
 import { Inject, Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { Prisma, PrismaClient } from './generated/prisma/client.js';
 
+type Status = 'PENDING' | 'RESERVED' | 'CONFIRMED' | 'CANCELLED';
 export type PaymentMethod = 'test_success' | 'test_declined' | 'test_slow';
 
 interface User {
@@ -75,7 +76,7 @@ export class OrderService implements OnApplicationShutdown {
         });
         return created;
       });
-      logger.log(`order ${order.id} created`);
+      logger.log('order created', { order_id: order.id });
       return order;
     } catch (error) {
       // Two calls with the same key at the same time: the database refused the second one.
@@ -105,6 +106,49 @@ export class OrderService implements OnApplicationShutdown {
       this.prisma.order.count({ where: { userId } }),
     ]);
     return { orders, total };
+  }
+
+  // The saga: moves an order forward when inventory or payment answers. It follows the table of
+  // docs/specs/03-commande.md. Everything is saved together, or nothing is and the message is retried.
+  async handleAnswer(messageId: string, type: string, orderId: string) {
+    await this.prisma.$transaction(async (tx) => {
+      // RabbitMQ can deliver a message twice: the second time, no row is added.
+      const { count } = await tx.processedMessage.createMany({
+        data: { id: messageId },
+        skipDuplicates: true,
+      });
+      if (count === 0) {
+        logger.log('message already handled', { message_id: messageId, order_id: orderId });
+        return;
+      }
+      switch (type) {
+        case 'inventory.reserved':
+          if (await changeStatus(tx, orderId, 'PENDING', 'RESERVED')) {
+            const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
+            await send(tx, 'payment.charge', {
+              order_id: orderId,
+              amount_cents: Number(order.totalCents),
+              payment_method: order.paymentMethod,
+            });
+          }
+          break;
+        case 'inventory.rejected':
+          await changeStatus(tx, orderId, 'PENDING', 'CANCELLED', 'out_of_stock');
+          break;
+        case 'payment.succeeded':
+          if (await changeStatus(tx, orderId, 'RESERVED', 'CONFIRMED')) {
+            await send(tx, 'inventory.confirm', { order_id: orderId });
+          }
+          break;
+        case 'payment.failed':
+          if (await changeStatus(tx, orderId, 'RESERVED', 'CANCELLED', 'payment_declined')) {
+            await send(tx, 'inventory.release', { order_id: orderId });
+          }
+          break;
+        default:
+          throw new UnreadableError(`unknown type ${type}`);
+      }
+    });
   }
 
   async checkDatabase() {
@@ -148,6 +192,25 @@ function checkInput({ idempotencyKey, lines }: OrderInput) {
   if (new Set(lines.map((line) => line.productId)).size < lines.length) {
     throw invalid('the same product is on two lines');
   }
+}
+
+// Returns false if the order is not in the expected status: the message came too late, or the order
+// does not exist. The log comes just before the commit: if it fails, the message is tried and
+// logged again.
+async function changeStatus(
+  tx: Prisma.TransactionClient,
+  id: string,
+  from: Status,
+  to: Status,
+  cancelReason?: string,
+) {
+  const { count } = await tx.order.updateMany({
+    where: { id, status: from },
+    data: { status: to, cancelReason },
+  });
+  if (count === 0) logger.warn(`order not ${from}, it does not become ${to}`, { order_id: id });
+  else logger.log(`order ${to}`, { order_id: id, reason: cancelReason });
+  return count === 1;
 }
 
 // Writes a message to the outbox. outbox-relay publishes it once the transaction is committed

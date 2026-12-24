@@ -16,11 +16,19 @@ Deux appels avec la même `idempotency_key` donnent la même commande : un doubl
 
 ## Messages RabbitMQ
 
-| Message envoyé | Quand |
-|---|---|
-| `inventory.reserve` | à la création de la commande |
+`order` demande, `inventory` et `payment` répondent. Chaque réponse fait avancer la commande :
 
-Il est écrit dans la table `outbox`, dans la même transaction que la commande. C'est [outbox-relay](../outbox-relay/README.md) qui le publie. La suite du parcours arrive avec la tâche 2.8 : d'ici là, une commande reste `PENDING`.
+| Message reçu | Statut attendu | Nouveau statut | Message envoyé |
+|---|---|---|---|
+| aucun : c'est la création | | `PENDING` | `inventory.reserve` |
+| `inventory.reserved` | `PENDING` | `RESERVED` | `payment.charge` |
+| `inventory.rejected` | `PENDING` | `CANCELLED` (`out_of_stock`) | |
+| `payment.succeeded` | `RESERVED` | `CONFIRMED` | `inventory.confirm` |
+| `payment.failed` | `RESERVED` | `CANCELLED` (`payment_declined`) | `inventory.release` |
+
+Une réponse reçue deux fois, ou qui arrive alors que la commande n'a pas le statut attendu, ne change rien.
+
+Les messages envoyés sont écrits dans la table `outbox`, dans la même transaction que le changement de statut. C'est [outbox-relay](../outbox-relay/README.md) qui les publie. Un message reçu qui échoue est retenté, puis envoyé dans la file `order.dlq` ([spec 02](../../docs/specs/02-messages.md#traiter-un-message)).
 
 ## Fichiers
 
@@ -29,8 +37,9 @@ Il est écrit dans la table `outbox`, dans la même transaction que la commande.
 | `src/main.ts` | démarrage, `/healthz` |
 | `src/order.module.ts` | connexion à la base et à `catalog` |
 | `src/order.controller.ts` | traduit les messages gRPC |
-| `src/order.service.ts` | validation, prix et requêtes |
-| `prisma/` | tables `orders`, `order_lines` et `outbox`, et leurs migrations |
+| `src/order.consumer.ts` | reçoit les réponses d'`inventory` et de `payment` |
+| `src/order.service.ts` | création (`createOrder`), suite du parcours (`handleAnswer`) et requêtes |
+| `prisma/` | tables `orders`, `order_lines`, `outbox` et `processed_messages`, et leurs migrations |
 
 ## Variables
 
@@ -38,10 +47,12 @@ Il est écrit dans la table `outbox`, dans la même transaction que la commande.
 |---|---|
 | `ORDER_DATABASE_URL` | connexion PostgreSQL |
 | `CATALOG_GRPC_URL` | adresse gRPC de `catalog` |
+| `RABBITMQ_URL` | connexion à RabbitMQ |
+| `RETRY_MIN_MS`, `RETRY_MAX_MS` | attente avant de retenter un message : la première, et le maximum |
 
 ## Lancer
 
-PostgreSQL doit tourner (voir le [README](../../README.md) de la racine), ainsi que [catalog](../catalog/README.md). Si le `.env` date d'avant ce service, y recopier les nouvelles lignes de `.env.example`. Si la base locale date d'avant, la créer :
+PostgreSQL et RabbitMQ doivent tourner (voir le [README](../../README.md) de la racine), ainsi que [catalog](../catalog/README.md). Si le `.env` date d'avant ce service, y recopier les nouvelles lignes de `.env.example`. Si la base locale date d'avant, la créer :
 
 ```sh
 docker compose exec -T postgres bash -s order < deploy/local/postgres-init.sh
@@ -66,3 +77,11 @@ grpcurl -plaintext -import-path contracts/proto -proto kshop/order/v1/order.prot
 ```
 
 Relancer la même commande renvoie la même commande. Changer `idempotency_key` en crée une autre.
+
+Seul, `order` laisse la commande `PENDING`. Pour la voir passer à `CONFIRMED`, arrêter le `pnpm start` puis lancer tous les services dans Docker :
+
+```sh
+docker compose --profile shop up -d --build order order-relay inventory inventory-relay payment payment-relay
+```
+
+Relancer le même `grpcurl` quelques secondes plus tard montre le nouveau statut. `PAYMENT_METHOD_TEST_DECLINED` simule un paiement refusé, `PAYMENT_METHOD_TEST_SLOW` un paiement de 10 secondes.

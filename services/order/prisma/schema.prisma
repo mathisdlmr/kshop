@@ -41,6 +41,14 @@ model OrderLine {
   @@map("order_lines")
 }
 
+// The messages already handled: RabbitMQ can deliver one twice.
+model ProcessedMessage {
+  id          String   @id @db.Uuid
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz
+
+  @@map("processed_messages")
+}
+
 // Read by outbox-relay (docs/specs/02-messages.md).
 model Outbox {
   id          String    @id @db.Uuid

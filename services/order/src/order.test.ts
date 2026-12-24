@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Metadata, status } from '@grpc/grpc-js';
 import {
@@ -16,7 +17,7 @@ import {
   OrderStatus,
   PaymentMethod,
 } from '@kshop/contracts/order';
-import { grpcOptions } from '@kshop/nest-kit';
+import { grpcOptions, UnreadableError } from '@kshop/nest-kit';
 import { INestMicroservice } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ClientGrpcProxy } from '@nestjs/microservices';
@@ -24,9 +25,11 @@ import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers
 import { first, firstValueFrom, map, type Observable, of, Subject } from 'rxjs';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { PrismaClient } from './generated/prisma/client.js';
+import { OrderConsumer } from './order.consumer.js';
 import { OrderModule } from './order.module.js';
 
-// The whole service, called over gRPC, with a real PostgreSQL. Only the catalog is replaced.
+// The whole service, called over gRPC, with a real PostgreSQL. The catalog is replaced, and the
+// messages are given to the consumer directly: RabbitMQ is tested in packages/nest-kit.
 const URL = '127.0.0.1:50952';
 const CARD = 'aaaaaaaa-0000-7000-8000-000000000001';
 const OTHER_CARD = 'aaaaaaaa-0000-7000-8000-000000000002';
@@ -41,6 +44,8 @@ beforeAll(async () => {
   postgres = await new PostgreSqlContainer('postgres:18-alpine').start();
   process.env.ORDER_DATABASE_URL = postgres.getConnectionUri();
   process.env.CATALOG_GRPC_URL = '127.0.0.1:1'; // nobody answers there
+  process.env.RABBITMQ_URL = 'amqp://127.0.0.1:1';
+  process.env.RETRY_MIN_MS = process.env.RETRY_MAX_MS = '1';
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy']);
   app = await NestFactory.createMicroservice(OrderModule, {
     ...grpcOptions('order', URL),
@@ -61,7 +66,7 @@ const catalog = () => app.get<CatalogServiceClient>(CATALOG_SERVICE_NAME);
 let products: Product[];
 
 beforeEach(async () => {
-  await prisma.$executeRaw`TRUNCATE orders, order_lines, outbox`;
+  await prisma.$executeRaw`TRUNCATE orders, order_lines, outbox, processed_messages`;
   const product = {
     sku: '',
     description: '',
@@ -141,9 +146,11 @@ test('creates a PENDING order with the prices of the catalog', async () => {
   expect(await get(order.id)).toEqual(order);
 });
 
+const readExample = (type: string) =>
+  JSON.parse(readFileSync(`../../contracts/events/${type}.json`, 'utf8'));
+
 test('writes inventory.reserve like the example shared with inventory', async () => {
-  const file = '../../contracts/events/inventory.reserve.json';
-  const example = JSON.parse(readFileSync(file, 'utf8'));
+  const example = readExample('inventory.reserve');
   const lines: { product_id: string; quantity: number }[] = example.data.lines;
   products = lines.map((line) => ({ ...products[0], id: line.product_id }));
   const order = await create({
@@ -213,6 +220,109 @@ test('a call without a user is UNAUTHENTICATED', async () => {
 test('an order is refused when the catalog does not answer', async () => {
   vi.restoreAllMocks();
   await expect(create()).rejects.toMatchObject({ code: status.UNAVAILABLE });
+});
+
+// Gives the order an answer of inventory or payment, in the form of the shared example.
+function answer(orderId: string, type: string, id = randomUUID()) {
+  const { data } = readExample(type);
+  return app.get(OrderConsumer).handle({ id, type, data: { ...data, order_id: orderId } });
+}
+
+// The messages sent for the order since its creation, in the order of the outbox.
+async function sentAfterReserve() {
+  const messages = await prisma.outbox.findMany({ orderBy: { seq: 'asc' } });
+  return messages.slice(1).map((message) => message.payload as { type: string; data: object });
+}
+
+const { ORDER_STATUS_RESERVED, ORDER_STATUS_CONFIRMED, ORDER_STATUS_CANCELLED } = OrderStatus;
+
+test('stock reserved then payment accepted: CONFIRMED', async () => {
+  const { id } = await create({ lines: [{ productId: CARD, quantity: 3 }] });
+  await answer(id, 'inventory.reserved');
+  expect((await get(id)).status).toBe(ORDER_STATUS_RESERVED);
+  await answer(id, 'payment.succeeded');
+  expect(await get(id)).toMatchObject({ status: ORDER_STATUS_CONFIRMED, cancelReason: '' });
+
+  const [charge, confirm, ...others] = await sentAfterReserve();
+  expect(charge).toMatchObject({
+    type: 'payment.charge',
+    data: { ...readExample('payment.charge').data, order_id: id, amount_cents: 750 },
+  });
+  expect(confirm).toMatchObject({ type: 'inventory.confirm', data: { order_id: id } });
+  expect(others).toEqual([]);
+});
+
+test('payment declined: CANCELLED, and the stock is released', async () => {
+  const { id } = await create();
+  await answer(id, 'inventory.reserved');
+  await answer(id, 'payment.failed');
+  const expected = { status: ORDER_STATUS_CANCELLED, cancelReason: 'payment_declined' };
+  expect(await get(id)).toMatchObject(expected);
+  const [, release, ...others] = await sentAfterReserve();
+  expect(release).toMatchObject({ type: 'inventory.release', data: { order_id: id } });
+  expect(others).toEqual([]);
+});
+
+test('not enough stock: CANCELLED, and nothing is sent', async () => {
+  const { id } = await create();
+  await answer(id, 'inventory.rejected');
+  const expected = { status: ORDER_STATUS_CANCELLED, cancelReason: 'out_of_stock' };
+  expect(await get(id)).toMatchObject(expected);
+  expect(await sentAfterReserve()).toEqual([]);
+});
+
+test('the same message twice at the same time is handled once', async () => {
+  const { id } = await create();
+  const messageId = randomUUID();
+  await Promise.all([1, 2, 3].map(() => answer(id, 'inventory.reserved', messageId)));
+  expect(await sentAfterReserve()).toHaveLength(1);
+  // Even in the expected status, a message already handled does nothing.
+  await prisma.order.update({ where: { id }, data: { status: 'PENDING' } });
+  await answer(id, 'inventory.reserved', messageId);
+  expect(await sentAfterReserve()).toHaveLength(1);
+});
+
+test.each([
+  ['PENDING', 'payment.succeeded'],
+  ['PENDING', 'payment.failed'],
+  ['RESERVED', 'inventory.reserved'],
+  ['RESERVED', 'inventory.rejected'],
+  ['CONFIRMED', 'payment.failed'],
+  ['CANCELLED', 'inventory.reserved'],
+  ['CANCELLED', 'payment.succeeded'],
+])('an order %s ignores %s', async (current, type) => {
+  const { id } = await create();
+  await prisma.order.update({ where: { id }, data: { status: current } });
+  await answer(id, type);
+  expect((await prisma.order.findUnique({ where: { id } }))?.status).toBe(current);
+  expect(await sentAfterReserve()).toEqual([]);
+});
+
+test('an answer for an unknown order is ignored', async () => {
+  await answer(UNKNOWN, 'inventory.reserved');
+  expect(await prisma.outbox.count()).toBe(0);
+});
+
+test('a message that failed can be handled again', async () => {
+  const { id } = await create();
+  const messageId = randomUUID();
+  await prisma.$executeRaw`ALTER TABLE outbox ADD CONSTRAINT broken CHECK (false) NOT VALID`;
+  try {
+    await expect(answer(id, 'inventory.reserved', messageId)).rejects.toThrow();
+  } finally {
+    await prisma.$executeRaw`ALTER TABLE outbox DROP CONSTRAINT broken`;
+  }
+  expect((await get(id)).status).toBe(OrderStatus.ORDER_STATUS_PENDING);
+  await answer(id, 'inventory.reserved', messageId);
+  expect((await get(id)).status).toBe(ORDER_STATUS_RESERVED);
+});
+
+test.each([
+  ['an unknown type', 'payment.other', { order_id: UNKNOWN }],
+  ['no order_id', 'payment.failed', {}],
+])('a message with %s is unreadable', async (_name, type, data) => {
+  const handled = app.get(OrderConsumer).handle({ id: randomUUID(), type, data });
+  await expect(handled).rejects.toThrow(UnreadableError);
 });
 
 const line = (productId: string, quantity = 1) => ({ lines: [{ productId, quantity }] });
