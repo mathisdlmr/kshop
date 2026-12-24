@@ -1,6 +1,6 @@
 # Données
 
-Un cluster PostgreSQL, avec une base et un utilisateur par service ([ADR 0007](../adr/0007-une-base-par-service.md)). Ce SQL est la référence. Côté NestJS, `schema.prisma` produit le même schéma. Les contraintes `CHECK` et l'index partiel de l'outbox ne s'y expriment pas : on les ajoute à la main dans le SQL de la migration. Côté Go, les fichiers de `migrations/` sont du SQL appliqué par goose.
+Un cluster PostgreSQL, avec une base et un utilisateur par service ([ADR 0007](../adr/0007-une-base-par-service.md)). Ce SQL est la référence. Côté NestJS, `schema.prisma` produit le même schéma. Les contraintes `CHECK`, l'index partiel de l'outbox et sa colonne `GENERATED ALWAYS AS IDENTITY` ne s'y expriment pas : on les ajoute à la main dans le SQL de la migration. Vérifié avec Prisma 7.10 : `prisma migrate dev` ne cherche pas ensuite à les supprimer. Côté Go, les fichiers de `migrations/` sont du SQL appliqué par goose.
 
 Conventions : identifiants en `uuid`, montants en `bigint` et en centimes, dates en `timestamptz`, noms en anglais et `snake_case`.
 
