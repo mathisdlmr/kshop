@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -50,6 +49,8 @@ func (c charger) handleMessage(ctx context.Context, message kit.Message) error {
 		return fmt.Errorf("%w: order_id or amount_cents is invalid: %+v", kit.ErrUnreadable, request)
 	}
 
+	kit.SetTraceAttribute(ctx, "order.id", request.OrderID.String())
+
 	var refusal string // empty: accepted
 	switch request.PaymentMethod {
 	case "test_success":
@@ -81,7 +82,7 @@ func charge(ctx context.Context, tx pgx.Tx, messageID string, request chargeRequ
 		return err
 	}
 	// These logs come just before the commit. If it fails, the message is tried again and logs again.
-	log := slog.With("message_id", messageID, "order_id", request.OrderID, "payment_id", paymentID)
+	log := kit.Log(ctx).With("message_id", messageID, "order_id", request.OrderID, "payment_id", paymentID)
 	if refusal != "" {
 		log.Warn("payment refused", "reason", refusal)
 		return kit.Send(ctx, tx, "payment.failed", failedData{request.OrderID, paymentID, refusal})

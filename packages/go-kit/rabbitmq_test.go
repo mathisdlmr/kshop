@@ -171,6 +171,30 @@ func TestMessageMovedFromTheDLQStartsAgain(t *testing.T) {
 	}
 }
 
+func TestMessageContinuesTheTraceOfItsSender(t *testing.T) {
+	stopTracing, err := startTracing(t.Context(), "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stopTracing()
+	seen := make(chan *string, 1)
+	start(t, func(ctx context.Context, _ Message) error { seen <- traceparent(ctx); return nil })
+	const parent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+	err = channel(t).PublishWithContext(t.Context(), Exchange, t.Name(), true, false,
+		amqp.Publishing{Body: []byte(valid), Headers: amqp.Table{"traceparent": parent}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case got := <-seen:
+		if got == nil || *got == parent || !strings.Contains(*got, "0af7651916cd43dd8448eb211c80319c") {
+			t.Errorf("got %v, want another span of the same trace", got)
+		}
+	case <-time.After(15 * time.Second):
+		t.Fatal("no message received")
+	}
+}
+
 func TestUnreadableMessage(t *testing.T) {
 	t.Parallel()
 	var calls atomic.Int32

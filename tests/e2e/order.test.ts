@@ -38,6 +38,16 @@ test('an accepted payment confirms the order and sells the cards', async () => {
   const id = await buy(2, 'test_success');
   await waitForOrder(id, { status: 'CONFIRMED', payment: { status: 'SUCCEEDED' } });
   await waitForStock({ available: 3, reserved: 0 });
+
+  // Every message of the order belongs to the same trace.
+  const traces = DATABASES.flatMap((database) =>
+    sql(
+      database,
+      `SELECT split_part(traceparent, '-', 2) FROM outbox WHERE payload->'data'->>'order_id' = '${id}'`,
+    ).split('\n'),
+  );
+  expect(traces).toHaveLength(5);
+  expect(new Set(traces)).toEqual(new Set([expect.stringMatching(/^[0-9a-f]{32}$/)]));
 });
 
 test('a declined payment cancels the order and gives the cards back', async () => {

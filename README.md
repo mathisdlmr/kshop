@@ -25,10 +25,16 @@ Mêmes images et mêmes restrictions que sur le cluster (utilisateur non root, d
 docker compose --profile shop up -d --wait --build   # http://localhost:4000
 docker compose run --rm --build importer             # remplit la boutique
 ./scripts/smoke-test.sh                              # vérifie la page et le bucket
-docker compose --profile shop stop catalog order order-relay inventory inventory-relay payment payment-relay gateway web
+docker compose --profile shop stop catalog order order-relay inventory inventory-relay payment payment-relay gateway web lgtm
 ```
 
 L'interface de RabbitMQ est sur http://localhost:15672 (utilisateur et mot de passe `kshop`).
+
+Grafana est sur http://localhost:4003. Pour suivre une commande : menu « Explore », source « Tempo », onglet « TraceQL », puis cette recherche, avec l'identifiant de la commande :
+
+```
+{ span.order.id = "01a2a85f-df66-774b-a21b-383f5b604442" }
+```
 
 `docker compose --profile shop down -v` arrête tout et efface les données locales.
 

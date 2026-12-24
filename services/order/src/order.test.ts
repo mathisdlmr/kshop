@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { Metadata, status } from '@grpc/grpc-js';
 import {
   CATALOG_SERVICE_NAME,
@@ -33,12 +35,28 @@ const CARD = 'aaaaaaaa-0000-7000-8000-000000000001';
 const OTHER_CARD = 'aaaaaaaa-0000-7000-8000-000000000002';
 const AUCTIONED = 'aaaaaaaa-0000-7000-8000-000000000003';
 const UNKNOWN = 'aaaaaaaa-0000-7000-8000-000000000009';
+const TRACE_ID = '0af7651916cd43dd8448eb211c80319c';
+const TRACEPARENT = `00-${TRACE_ID}-b7ad6b7169203331-01`;
 let postgres: StartedPostgreSqlContainer;
 let app: INestMicroservice;
 let client: ClientGrpcProxy;
 let prisma: PrismaClient;
 
+// Receives the traces, like Tempo. Only a finished span is sent.
+let sentTraces = '';
+const collector = createServer(async (request, response) => {
+  for await (const chunk of request) sentTraces += chunk;
+  response.end('{}');
+});
+const startCollector = async () => {
+  await new Promise<void>((resolve) => collector.listen(0, '127.0.0.1', resolve));
+  const { port } = collector.address() as AddressInfo;
+  process.env.OTEL_EXPORTER_OTLP_ENDPOINT = `http://127.0.0.1:${port}`;
+};
+const SENT = { timeout: 8_000, interval: 100 }; // spans leave every 5 seconds
+
 beforeAll(async () => {
+  await startCollector();
   postgres = await new PostgreSqlContainer('postgres:18-alpine').start();
   process.env.ORDER_DATABASE_URL = postgres.getConnectionUri();
   process.env.CATALOG_GRPC_URL = '127.0.0.1:1'; // nobody answers there
@@ -58,6 +76,7 @@ afterAll(async () => {
   client?.close();
   await app?.close();
   await postgres?.stop();
+  collector.close();
 });
 
 const catalog = () => app.get<CatalogServiceClient>(CATALOG_SERVICE_NAME);
@@ -157,6 +176,20 @@ test('writes inventory.reserve like the example shared with inventory', async ()
     data: { ...example.data, order_id: order.id },
   });
 });
+
+test('the message continues the trace of the call', async () => {
+  const metadata = as('ash');
+  metadata.set('traceparent', TRACEPARENT);
+  const lines = [{ productId: CARD, quantity: 1 }];
+  const request = { idempotencyKey: 'key-1', lines, paymentMethod: 1 };
+  const { order } = await firstValueFrom(orders().createOrder(request, metadata));
+  const [{ traceparent }] = await prisma.outbox.findMany();
+  expect(traceparent).toContain(TRACE_ID);
+  expect(traceparent).not.toBe(TRACEPARENT); // the parent is now the span of order
+
+  await vi.waitFor(() => expect(sentTraces).toContain(TRACE_ID), SENT);
+  expect(sentTraces).toContain(`{"key":"order.id","value":{"stringValue":"${order!.id}"}}`);
+}, 10_000);
 
 test('the same key returns the same order, even with another content', async () => {
   const first = await create();

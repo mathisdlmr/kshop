@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -34,7 +33,7 @@ func HandleOnce(ctx context.Context, pool *pgxpool.Pool, message Message, handle
 		return fmt.Errorf("record message: %w", err)
 	}
 	if result.RowsAffected() == 0 {
-		slog.Info("message already handled", "message_id", message.ID, "type", message.Type)
+		Log(ctx).Info("message already handled", "message_id", message.ID, "type", message.Type)
 		return nil
 	}
 	if err := handle(tx); err != nil {
@@ -58,7 +57,8 @@ func Send(ctx context.Context, tx pgx.Tx, messageType string, data any) error {
 		return fmt.Errorf("write %s: %w", messageType, err)
 	}
 	message := Message{ID: id.String(), Type: messageType, Version: 1, OccurredAt: time.Now().UTC(), Data: dataJSON}
-	_, err = tx.Exec(ctx, `INSERT INTO outbox (id, routing_key, payload) VALUES ($1, $2, $3)`, id, messageType, message)
+	_, err = tx.Exec(ctx, `INSERT INTO outbox (id, routing_key, payload, traceparent) VALUES ($1, $2, $3, $4)`,
+		id, messageType, message, traceparent(ctx))
 	if err != nil {
 		return fmt.Errorf("send %s: %w", messageType, err)
 	}

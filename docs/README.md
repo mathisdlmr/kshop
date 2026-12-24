@@ -45,3 +45,4 @@ Une page par décision : le problème, le choix, ce qu'on a appris. La dernière
 | [0010](adr/0010-acces-prive.md) | Boutique derrière Cloudflare Access | accepté |
 | [0011](adr/0011-produit-masque.md) | `sale_mode = hidden` remplace `product.deleted` | accepté |
 | [0012](adr/0012-grpc-entre-services.md) | gRPC entre les services, avec un contrat écrit d'abord | accepté |
+| [0013](adr/0013-traces.md) | Traces OpenTelemetry, qui traversent RabbitMQ grâce à l'outbox | accepté |

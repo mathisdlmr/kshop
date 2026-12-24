@@ -177,6 +177,10 @@ func (c Consumer) declare(channel *amqp.Channel) error {
 // process gives the message to the handler, then tells RabbitMQ what to do with it. There are three
 // outcomes. Never use Nack: it does not count the attempts, so the message would loop (ADR 0005).
 func (c Consumer) process(ctx context.Context, delivery amqp.Delivery) error {
+	// Empty if the message was sent outside a trace: a new one starts.
+	parent, _ := delivery.Headers["traceparent"].(string)
+	ctx, span := continueTrace(ctx, "receive "+delivery.RoutingKey, parent)
+	defer span.End()
 	message, err := decode(delivery.Body)
 	// RabbitMQ counts the failed attempts. The first time, the header is absent, or it is an old count
 	// if a person moved the message from the DLQ.
@@ -184,7 +188,7 @@ func (c Consumer) process(ctx context.Context, delivery amqp.Delivery) error {
 	if delivery.Redelivered {
 		failures, _ = delivery.Headers["x-delivery-count"].(int64)
 	}
-	log := slog.With("message_id", message.ID, "type", message.Type, "queue", c.Service, "attempt", failures+1)
+	log := Log(ctx).With("message_id", message.ID, "type", message.Type, "queue", c.Service, "attempt", failures+1)
 	if err == nil {
 		// SIGTERM must not interrupt a message in progress.
 		handleCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), handleTimeout)
@@ -192,6 +196,9 @@ func (c Consumer) process(ctx context.Context, delivery amqp.Delivery) error {
 		cancel()
 	}
 
+	if err != nil {
+		markFailed(span, err)
+	}
 	var answerErr error
 	switch {
 	case err == nil:

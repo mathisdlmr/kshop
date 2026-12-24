@@ -30,6 +30,7 @@ Une requête mal formée donne `INVALID_ARGUMENT`. Le service n'envoie et ne re�
 | Variable | Rôle |
 |---|---|
 | `CATALOG_DATABASE_URL` | connexion PostgreSQL |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | où envoyer les traces ; facultative, rien n'est envoyé sans elle |
 
 ## Lancer
 

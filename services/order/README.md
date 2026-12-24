@@ -49,6 +49,7 @@ Les messages envoyés sont écrits dans la table `outbox`, dans la même transac
 | `CATALOG_GRPC_URL` | adresse gRPC de `catalog` |
 | `RABBITMQ_URL` | connexion à RabbitMQ |
 | `RETRY_MIN_MS`, `RETRY_MAX_MS` | attente avant de retenter un message : la première, et le maximum |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | où envoyer les traces ; facultative, rien n'est envoyé sans elle |
 
 ## Lancer
 

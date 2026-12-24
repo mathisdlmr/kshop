@@ -19,7 +19,7 @@ Les messages RabbitMQ et Kafka sont en JSON. Protobuf est réservé à gRPC.
 - `id` est l'identifiant de la ligne outbox. Il ne change pas si le message est republié.
 - Un nouveau champ facultatif garde la même `version`. Un champ retiré ou dont le sens change l'augmente.
 - Un consommateur ignore les champs qu'il ne connaît pas.
-- L'en-tête `traceparent` accompagne le message (en-tête AMQP ou Kafka), hors de l'enveloppe.
+- L'en-tête `traceparent` accompagne le message (en-tête AMQP ou Kafka), hors de l'enveloppe. Le consommateur continue ainsi la trace de l'émetteur ([ADR 0013](../adr/0013-traces.md)).
 - `contracts/events/<type>.json` contient un exemple de chaque message. Les tests des producteurs et des consommateurs lisent ce fichier.
 
 ## Messages RabbitMQ
@@ -88,7 +88,7 @@ Un service n'écrit jamais directement dans un broker. Il insère le message dan
 Boucle du relais, toutes les 500 ms :
 
 1. Lire jusqu'à 100 lignes où `sent_at IS NULL`, triées par `seq`.
-2. Publier chacune avec `mandatory` et attendre la confirmation du broker.
+2. Publier chacune avec `mandatory` et la colonne `traceparent` en en-tête, et attendre la confirmation du broker.
 3. Remplir `sent_at` seulement si le message est confirmé et n'a pas été retourné.
 4. Si le message n'est pas arrivé dans une file, journaliser et passer à la ligne suivante. Il sera relu au tour suivant, qui attend alors 5 secondes au lieu de 500 ms pour ne pas remplir les logs. Les autres messages prennent donc jusqu'à 5 secondes de retard.
 5. Si RabbitMQ ou la base ne répond plus, se reconnecter après 5 secondes.

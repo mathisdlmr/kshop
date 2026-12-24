@@ -2,7 +2,7 @@ import { CATALOG_SERVICE_NAME } from '@kshop/contracts/catalog';
 import { INVENTORY_SERVICE_NAME } from '@kshop/contracts/inventory';
 import { ORDER_SERVICE_NAME } from '@kshop/contracts/order';
 import { PAYMENT_SERVICE_NAME } from '@kshop/contracts/payment';
-import { grpcClient } from '@kshop/nest-kit';
+import { grpcClient, tracing } from '@kshop/nest-kit';
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { ErrorFilter } from './error.filter.js';
@@ -12,6 +12,7 @@ import { ProductsController } from './products.controller.js';
 import { StockController } from './stock.controller.js';
 
 @Module({
+  imports: [tracing('gateway')],
   controllers: [ProductsController, ImagesController, OrdersController, StockController],
   providers: [
     { provide: APP_FILTER, useClass: ErrorFilter },
