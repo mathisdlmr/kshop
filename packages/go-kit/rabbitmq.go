@@ -17,6 +17,7 @@ const (
 	connectTimeout = 5 * time.Second
 	reconnectDelay = 5 * time.Second
 	handleTimeout  = 30 * time.Second
+	maxRetries     = 5
 )
 
 // ErrUnreadable is returned by a handler for a message that no retry can fix.
@@ -38,7 +39,8 @@ type Consumer struct {
 	Types   []string // types of message to receive
 	// A message that fails waits RetryMin, then twice as long, three times... up to RetryMax.
 	RetryMin, RetryMax time.Duration
-	// Handle returns nil when the message is dealt with, even if the answer is a refusal.
+	// Handle returns nil when the message is dealt with, even if the answer is a refusal. It has
+	// 30 seconds: it must pass its context to every call.
 	Handle func(context.Context, Message) error
 }
 
@@ -50,7 +52,7 @@ func (c Consumer) Run(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		slog.Warn("RabbitMQ connection lost, trying again", "queue", c.Service, "error", err)
+		slog.Warn("not receiving messages, trying again", "queue", c.Service, "error", err)
 		select {
 		case <-ctx.Done():
 			return
@@ -60,6 +62,10 @@ func (c Consumer) Run(ctx context.Context) {
 }
 
 func (c Consumer) consume(ctx context.Context) error {
+	// The error of the library contains the URL, so the password.
+	if _, err := amqp.ParseURI(c.URL); err != nil {
+		return errors.New("invalid RabbitMQ URL: special characters in the password must be percent-encoded")
+	}
 	connection, err := amqp.DialConfig(c.URL, amqp.Config{
 		Heartbeat: 10 * time.Second,
 		Dial:      amqp.DefaultDial(connectTimeout),
@@ -78,13 +84,15 @@ func (c Consumer) consume(ctx context.Context) error {
 	if err := channel.Qos(1, 0, false); err != nil {
 		return fmt.Errorf("set prefetch: %w", err)
 	}
+	// The first false: we acknowledge each message ourselves, once it is dealt with.
 	deliveries, err := channel.Consume(c.Service, c.Service, false, false, false, false, nil)
 	if err != nil {
 		return fmt.Errorf("consume %s: %w", c.Service, err)
 	}
 	slog.Info("receiving messages", "queue", c.Service)
 
-	// Asks RabbitMQ to stop sending. It then closes deliveries, which ends the loop below.
+	// When ctx is cancelled, this asks RabbitMQ to stop sending, while the loop below goes on. Then
+	// deliveries is closed, which ends the loop.
 	stop := context.AfterFunc(ctx, func() { channel.Cancel(c.Service, false) })
 	defer stop()
 	for delivery := range deliveries {
@@ -95,7 +103,8 @@ func (c Consumer) consume(ctx context.Context) error {
 	return errors.New("no more deliveries")
 }
 
-// declare creates the queue, its DLQ and the bindings. Only the consumer does it.
+// declare creates the queue, its DLQ and the bindings. Only the consumer does it. The first true of
+// each call makes the object survive a restart of RabbitMQ.
 func (c Consumer) declare(channel *amqp.Channel) error {
 	if err := channel.ExchangeDeclare(exchange, "direct", true, false, false, false, nil); err != nil {
 		return fmt.Errorf("declare exchange: %w", err)
@@ -108,7 +117,7 @@ func (c Consumer) declare(channel *amqp.Channel) error {
 	// Each argument is explained in docs/specs/02-messages.md.
 	_, err = channel.QueueDeclare(c.Service, true, false, false, false, amqp.Table{
 		"x-queue-type":              "quorum",
-		"x-delivery-limit":          5,
+		"x-delivery-limit":          maxRetries,
 		"x-dead-letter-exchange":    "",
 		"x-dead-letter-routing-key": dlq,
 		"x-dead-letter-strategy":    "at-least-once",
@@ -132,7 +141,9 @@ func (c Consumer) declare(channel *amqp.Channel) error {
 // outcomes. Never use Nack: it does not count the attempts, so the message would loop (ADR 0005).
 func (c Consumer) process(ctx context.Context, delivery amqp.Delivery) error {
 	message, err := decode(delivery.Body)
-	log := slog.With("message_id", message.ID, "type", delivery.RoutingKey)
+	// RabbitMQ counts the failed attempts. The header is absent the first time.
+	failures, _ := delivery.Headers["x-delivery-count"].(int64)
+	log := slog.With("message_id", message.ID, "type", message.Type, "queue", c.Service, "attempt", failures+1)
 	if err == nil {
 		// SIGTERM must not interrupt a message in progress.
 		handleCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), handleTimeout)
@@ -140,16 +151,24 @@ func (c Consumer) process(ctx context.Context, delivery amqp.Delivery) error {
 		cancel()
 	}
 
+	var answerErr error
 	switch {
 	case err == nil:
-		return delivery.Ack(false)
+		answerErr = delivery.Ack(false)
 	case errors.Is(err, ErrUnreadable):
-		log.Error("message sent to the DLQ", "error", err)
-		return delivery.Reject(false)
+		log.Error("message sent to the DLQ: unreadable", "error", err)
+		answerErr = delivery.Reject(false)
+	case failures >= maxRetries:
+		log.Error("message sent to the DLQ: too many attempts", "error", err)
+		answerErr = delivery.Reject(true)
 	default:
-		log.Warn("message failed, RabbitMQ will retry or send it to the DLQ", "error", err)
-		return delivery.Reject(true)
+		log.Warn("message failed, it will be retried", "error", err)
+		answerErr = delivery.Reject(true)
 	}
+	if answerErr != nil {
+		log.Warn("RabbitMQ did not get our answer, it will deliver the message again", "error", answerErr)
+	}
+	return answerErr
 }
 
 func decode(body []byte) (Message, error) {

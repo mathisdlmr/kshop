@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -109,8 +110,12 @@ func TestMessageThatAlwaysFails(t *testing.T) {
 		calls.Add(1)
 		return errors.New("database is down")
 	})
+	begin := time.Now()
 	publish(t, valid)
 	eventually(t, "the message is in the DLQ", func() bool { return count(t, t.Name()+".dlq") == 1 })
+	if waited := time.Since(begin); waited < 750*time.Millisecond {
+		t.Errorf("in the DLQ after %s, want at least 50+100+150+200+250 ms", waited)
+	}
 	if calls.Load() != 6 {
 		t.Errorf("handled %d times, want 6", calls.Load())
 	}
@@ -127,6 +132,9 @@ func TestMessageThatFailsOnce(t *testing.T) {
 	})
 	publish(t, valid)
 	eventually(t, "the message is retried", func() bool { return calls.Load() == 2 })
+	// It only comes if the first message was acknowledged, since we take one at a time.
+	publish(t, valid)
+	eventually(t, "the next message arrives", func() bool { return calls.Load() == 3 })
 	stop()
 	if queue, dlq := count(t, t.Name()), count(t, t.Name()+".dlq"); queue != 0 || dlq != 0 {
 		t.Errorf("%d messages in the queue and %d in the DLQ, want none", queue, dlq)
@@ -183,6 +191,13 @@ func TestReconnects(t *testing.T) {
 	case <-received:
 	case <-time.After(15 * time.Second):
 		t.Fatal("no message received after the connection was lost")
+	}
+}
+
+func TestInvalidURLHidesThePassword(t *testing.T) {
+	err := Consumer{URL: "amqp://kshop:s3cr/et@localhost:5672"}.consume(t.Context())
+	if err == nil || strings.Contains(err.Error(), "s3cr") {
+		t.Errorf("got %v", err)
 	}
 }
 
