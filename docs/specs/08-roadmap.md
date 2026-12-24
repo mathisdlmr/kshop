@@ -48,7 +48,7 @@ En parallèle : 1.4 et 1.5 après 1.3.
 | [x] | 2.3 `inventory`, partie gRPC, et stock initial dans l'importeur | `grpcurl` lit et modifie un stock. Un second import ne change pas un stock modifié | 2.2 |
 | [x] | 2.4 `inventory`, partie messages : réserver, confirmer, libérer | Tests : tout ou rien, message en double, deux réservations simultanées de la dernière carte | 2.3 |
 | [x] | 2.5 `outbox-relay` | Test : un message vers une file absente n'est pas marqué envoyé, puis part quand la file apparaît | 2.2 |
-| [ ] | 2.6 `payment` : trois comportements, `GetPayment` | Un `payment.charge` publié à la main produit une réponse dans l'outbox | 2.2 |
+| [x] | 2.6 `payment` : trois comportements, `GetPayment` | Un `payment.charge` publié à la main produit une réponse dans l'outbox | 2.2 |
 | [ ] | 2.7 `order`, partie gRPC : prix, idempotence, outbox | `grpcurl` crée une commande `PENDING`. La même clé renvoie la même commande. `prisma migrate dev` ne supprime pas l'index partiel de l'outbox | 2.1 |
 | [ ] | 2.8 RabbitMQ dans `packages/nest-kit`, saga dans `order` | Avec tous les services lancés, la commande passe à `CONFIRMED` | 2.4, 2.5, 2.6, 2.7 |
 | [ ] | 2.9 `gateway` et `web` : `POST /api/checkout`, page des commandes avec statut, quantité et choix du paiement de test sur la fiche, stock affiché et modifiable | Achat complet dans le navigateur | 2.8 |

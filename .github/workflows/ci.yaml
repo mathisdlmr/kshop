@@ -69,14 +69,14 @@ jobs:
         run: |
           docker compose up -d --wait postgres garage
           ./deploy/local/garage-init.sh
-          docker compose up -d --wait web inventory inventory-relay
+          docker compose up -d --wait web inventory inventory-relay payment payment-relay
       - run: ./scripts/smoke-test.sh
       - name: Logs of the shop
         if: failure()
         run: docker compose logs
       - name: Scan with Trivy (fails on a serious vulnerability that has a fix)
         run: |
-          for image in catalog inventory outbox-relay gateway web importer; do
+          for image in catalog inventory payment outbox-relay gateway web importer; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache "$TRIVY" \
               image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln \
               "ghcr.io/mathisdlmr/kshop-$image:$TAG"
@@ -87,6 +87,6 @@ jobs:
         if: github.event_name == 'push'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          for image in catalog inventory outbox-relay gateway web importer; do
+          for image in catalog inventory payment outbox-relay gateway web importer; do
             docker push "ghcr.io/mathisdlmr/kshop-$image:$TAG"
           done

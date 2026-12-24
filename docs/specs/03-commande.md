@@ -81,7 +81,7 @@ Dans `payment.charge`, `payment_method` est le nom de l'énumération gRPC en mi
 | `test_declined` | `payment.failed`, motif `card_declined` |
 | `test_slow` | attend 10 s, puis `payment.succeeded` |
 
-L'attente a lieu avant la transaction, pour ne pas garder une connexion ouverte. Une seule ligne `payments` existe par commande (contrainte d'unicité sur `order_id`).
+L'attente a lieu avant la transaction, pour ne pas garder une connexion ouverte. Pendant ces 10 secondes, les autres paiements attendent dans la file. Une seule ligne `payments` existe par commande (contrainte d'unicité sur `order_id`).
 
 ## Pannes et réactions
 
