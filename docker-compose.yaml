@@ -147,6 +147,48 @@ services:
       inventory-migrate: { condition: service_completed_successfully }
       rabbitmq: { condition: service_healthy }
 
+  payment-migrate:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-payment:${TAG:-dev}
+    build: { target: payment }
+    command: [payment, migrate]
+    environment: &payment-env
+      PAYMENT_DATABASE_URL: postgresql://payment:payment@postgres:5432/payment
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  payment:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-payment:${TAG:-dev}
+    build: { target: payment }
+    environment:
+      <<: [*payment-env, *rabbitmq]
+    ports: ['127.0.0.1:50054:50054']
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -qO-, 'http://localhost:9054/healthz']
+    depends_on:
+      payment-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  payment-relay:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-outbox-relay:${TAG:-dev}
+    build: { target: outbox-relay }
+    environment:
+      DATABASE_URL: postgresql://payment:payment@postgres:5432/payment
+      RABBITMQ_URL: amqp://kshop:kshop@rabbitmq:5672
+      HEALTH_PORT: 9063
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -qO-, 'http://localhost:9063/healthz']
+    depends_on:
+      payment-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
   gateway:
     <<: *restricted
     profiles: [shop]
