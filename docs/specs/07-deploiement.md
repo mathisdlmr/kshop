@@ -86,6 +86,6 @@ L'objectif tient en une phrase : retrouver tout le parcours d'une commande à pa
 
 GitHub Actions, sur chaque PR : lint, vérification des types, tests, `buf lint`, contrôle que le code généré est à jour, `scripts/check-simplicity.sh`, rendu du chart et kubeconform.
 
-Les images sont construites à chaque fois, sur les PR comme sur `main` : une construction cassée se voit avant la fusion. La CI démarre ensuite toute la boutique avec ces images, lance `scripts/smoke-test.sh`, puis Trivy, qui échoue sur une faille grave ayant un correctif. Sur `main` seulement, les images sont publiées sur GHCR avec le SHA du commit comme tag. Elles ont donc toutes le même tag, mis à jour dans les values par une PR dans `k3s-project`.
+Les images sont construites à chaque fois, sur les PR comme sur `main` : une construction cassée se voit avant la fusion. La CI démarre ensuite toute la boutique avec ces images, lance `scripts/smoke-test.sh` et `pnpm test:e2e`, puis Trivy, qui échoue sur une faille grave ayant un correctif. Sur `main` seulement, les images sont publiées sur GHCR avec le SHA du commit comme tag. Elles ont donc toutes le même tag, mis à jour dans les values par une PR dans `k3s-project`.
 
 Le `Dockerfile` de la racine a une étape par image : `catalog`, `order`, `gateway`, `web` et `importer` en TypeScript, `inventory`, `payment` et `outbox-relay` en Go. Les images de `catalog` et d'`order` contiennent aussi la commande de migration de Prisma, ce qui les rend deux fois plus grosses que les autres.
