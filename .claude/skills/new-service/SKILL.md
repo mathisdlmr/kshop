@@ -15,7 +15,7 @@ Le modèle est le dernier service du même langage déjà fusionné : le lire en
 5. Branchements à ne pas oublier :
    - base et utilisateur dans le script d'initialisation de compose
    - variables dans `.env.example`, ports de `docs/specs/05-regles-de-code.md`
-   - `/healthz`, `/metrics`, arrêt propre sur `SIGTERM`, à vérifier dans le conteneur (`docker compose stop` en moins de 2 s, code 0)
+   - `/healthz`, `/metrics`, arrêt propre sur `SIGTERM`, le délai d'arrêt du chart dépasse 30 s pour un service qui consomme, à vérifier dans le conteneur (`docker compose stop` en moins de 2 s, code 0)
    - étape dans le `Dockerfile` de la racine (TypeScript), service dans `docker-compose.yaml`, image dans la CI
    - bloc dans `services` du chart (`deploy/chart/values.yaml`) : la base et la règle réseau en découlent ; l'ajouter aussi aux `clients` des services qu'il appelle
    - une instance d'`outbox-relay` si le service émet

@@ -11,7 +11,7 @@ Il faut Docker, Node.js 22.18 ou plus récent et pnpm. `grpcurl` sert à appeler
 ```sh
 cp .env.example .env
 pnpm install
-docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910
+docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, RabbitMQ sur 5672
 ./deploy/local/garage-init.sh     # une fois, après le premier démarrage
 ```
 
@@ -27,6 +27,8 @@ docker compose run --rm --build importer             # remplit la boutique
 ./scripts/smoke-test.sh                              # vérifie la page et le bucket
 docker compose --profile shop stop catalog gateway web
 ```
+
+L'interface de RabbitMQ est sur http://localhost:15672 (utilisateur et mot de passe `kshop`).
 
 `docker compose --profile shop down -v` arrête tout et efface les données locales.
 
@@ -46,5 +48,6 @@ Le chart Helm et ses réglages sont décrits dans [deploy/chart](deploy/chart/RE
 
 ```sh
 pnpm lint && pnpm typecheck && pnpm test
+go vet ./... && go test ./...    # démarre un vrai RabbitMQ dans Docker
 ./scripts/check-simplicity.sh     # taille des services, README, isolation du thème
 ```

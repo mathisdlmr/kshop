@@ -30,6 +30,7 @@ jobs:
       - run: pnpm typecheck
       - run: go vet ./...
       - run: pnpm test
+      - run: go test ./...
       - run: ./scripts/check-simplicity.sh
 
   chart:

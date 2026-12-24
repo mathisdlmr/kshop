@@ -63,7 +63,7 @@ Les reprises différées demandent RabbitMQ 4.3 ou plus récent. La même versio
 
 ### Traiter un message
 
-`prefetch` vaut 1. Il y a exactement trois issues :
+`prefetch` vaut 1, et un traitement dure 30 secondes au plus. Côté Go, tout cela est dans `packages/go-kit/rabbitmq.go`. Il y a exactement trois issues :
 
 | Situation | Action |
 |---|---|
@@ -72,6 +72,8 @@ Les reprises différées demandent RabbitMQ 4.3 ou plus récent. La même versio
 | Message illisible ou type inconnu | `reject` avec `requeue = false` : DLQ immédiate |
 
 Ne jamais utiliser `nack` avec `requeue = true`. Depuis RabbitMQ 4.3, il n'incrémente pas le compteur de relivraisons et le message tourne sans fin (mesuré : 60 livraisons en une demi-seconde, compteur toujours à 0).
+
+Si la connexion à RabbitMQ est perdue, le service continue de tourner et se reconnecte toutes les 5 secondes. Un message en cours est alors livré de nouveau.
 
 Un refus métier est une réponse normale, pas une erreur. Il ne va jamais en DLQ.
 
