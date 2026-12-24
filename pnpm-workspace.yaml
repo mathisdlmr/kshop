@@ -14,3 +14,9 @@ allowBuilds:
   prisma: false
   protobufjs: false
   ssh2: false
+
+# Fixed versions of vulnerable dependencies of the Prisma command line (found by Trivy in the
+# catalog image). Remove them once Prisma asks for these versions itself.
+overrides:
+  effect@3: ^3.22.1 # CVE-2026-121707
+  mysql2@3: ^3.25.0 # CVE-2026-139877

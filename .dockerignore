@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.next
+**/generated
+**/*.tsbuildinfo
+.git
+.github
+.claude
+docs
+deploy
+**/.env
+CLAUDE.local.md
+CLAUDE-FILE-FROM-HOMELAB-REPO.md

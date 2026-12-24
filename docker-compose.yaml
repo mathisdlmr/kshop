@@ -1,5 +1,24 @@
-# Local infrastructure only: the services run by hand. The cluster uses CloudNativePG and the NAS.
+# Local use. The cluster uses CloudNativePG and the NAS.
+#   docker compose up -d --wait                 infrastructure only, to run the services by hand
+#   docker compose --profile shop up -d --wait  the whole shop on http://localhost:4000
+#   docker compose run --rm importer            fills the shop
 # Ports avoid those of khoster, see docs/specs/05-regles-de-code.md.
+
+# What the cluster imposes on every pod (docs/specs/07-deploiement.md), to find problems early.
+x-restricted: &restricted
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  tmpfs: [/tmp]
+
+# The dev key of .env.example.
+x-s3: &s3
+  S3_ENDPOINT: http://garage:3900
+  S3_REGION: garage
+  S3_BUCKET: kshop-images
+  S3_ACCESS_KEY_ID: GK000000000000000000000000
+  S3_SECRET_ACCESS_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+
 services:
   postgres:
     image: postgres:18
@@ -28,6 +47,85 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  catalog-migrate:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-catalog:${TAG:-dev}
+    build: { target: catalog }
+    command: [node, node_modules/prisma/build/index.js, migrate, deploy]
+    environment: &catalog-env
+      CATALOG_DATABASE_URL: postgresql://catalog:catalog@postgres:5432/catalog
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  catalog:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-catalog:${TAG:-dev}
+    build: { target: catalog }
+    environment: *catalog-env
+    ports: ['127.0.0.1:50051:50051']
+    healthcheck: &healthcheck
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://localhost:9051/healthz').then((r) => process.exit(r.ok ? 0 : 1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      catalog-migrate: { condition: service_completed_successfully }
+
+  gateway:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-gateway:${TAG:-dev}
+    build: { target: gateway }
+    environment:
+      <<: *s3
+      CATALOG_GRPC_URL: catalog:50051
+    ports: ['127.0.0.1:4001:4001']
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://localhost:9040/healthz').then((r) => process.exit(r.ok ? 0 : 1))",
+        ]
+    depends_on:
+      catalog: { condition: service_healthy }
+      garage: { condition: service_healthy }
+
+  web:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-web:${TAG:-dev}
+    build: { target: web }
+    environment:
+      GATEWAY_URL: http://gateway:4001
+      THEME: pokemon
+    ports: ['127.0.0.1:4000:4000']
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [CMD, node, -e, "fetch('http://localhost:4000').then((r) => process.exit(r.ok ? 0 : 1))"]
+    depends_on:
+      gateway: { condition: service_healthy }
+
+  importer:
+    <<: *restricted
+    profiles: [importer]
+    image: ghcr.io/mathisdlmr/kshop-importer:${TAG:-dev}
+    build: { target: importer }
+    environment:
+      <<: *s3
+      CATALOG_GRPC_URL: catalog:50051
 
 volumes:
   postgres:
