@@ -3,3 +3,4 @@ tag: ci
 hostname: kshop.example.com
 secretsPath: /example
 s3Endpoint: http://garage.example.com:3900
+otlpEndpoint: http://otlp.example.com:4318

@@ -1,4 +1,4 @@
-# Prometheus alerts. Read by the local Grafana now, and by the cluster from task 2.14.
+# Prometheus alerts. Read by the local Grafana and by the cluster.
 groups:
   - name: kshop
     rules:

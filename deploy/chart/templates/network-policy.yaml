@@ -45,6 +45,9 @@ spec:
         {{- if $service.database }}
         - matchLabels: { app.kubernetes.io/name: {{ $name }} }
         {{- end }}
+        {{- if $service.relay }}
+        - matchLabels: { app.kubernetes.io/name: {{ $name }}-relay }
+        {{- end }}
         {{- end }}
       toPorts:
         - ports: [{ port: '5432', protocol: TCP }]
@@ -53,3 +56,50 @@ spec:
         - matchLabels: { k8s:io.kubernetes.pod.namespace: cnpg-system }
       toPorts:
         - ports: [{ port: '8000', protocol: TCP }, { port: '5432', protocol: TCP }]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: rabbitmq
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: rabbitmq }
+  ingress:
+    - fromEndpoints:
+        {{- range $name, $service := .Values.services }}
+        {{- if $service.rabbitmq }}
+        - matchLabels: { app.kubernetes.io/name: {{ $name }} }
+        {{- end }}
+        {{- if $service.relay }}
+        - matchLabels: { app.kubernetes.io/name: {{ $name }}-relay }
+        {{- end }}
+        {{- end }}
+      toPorts:
+        - ports: [{ port: '5672', protocol: TCP }]
+    # The operator uses the management API.
+    - fromEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: rabbitmq-system }
+      toPorts:
+        - ports: [{ port: '15672', protocol: TCP }]
+---
+# Prometheus reads the metrics: port health of the services, 15692 of RabbitMQ.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: metrics
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            {{- range $name, $service := .Values.services }}
+            {{- if ne $service.port $service.healthPort }}
+            - { port: {{ $service.healthPort | quote }}, protocol: TCP }
+            {{- end }}
+            {{- end }}
+            - { port: {{ .Values.relay.healthPort | quote }}, protocol: TCP }
+            - { port: '15692', protocol: TCP }

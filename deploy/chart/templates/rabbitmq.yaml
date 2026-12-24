@@ -1,0 +1,17 @@
+# One RabbitMQ, managed by the RabbitMQ Cluster Operator. The operator also writes the Secret
+# rabbitmq-default-user, with the address and the password.
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata:
+  name: rabbitmq
+spec:
+  replicas: 1 # a restart stops the messages for a moment, the outboxes keep them
+  image: {{ .Values.rabbitmq.image }}
+  persistence:
+    storageClassName: longhorn
+    storage: {{ .Values.rabbitmq.storage }}
+  resources: {{- toYaml .Values.rabbitmq.resources | nindent 4 }}
+  terminationGracePeriodSeconds: 60
+  rabbitmq:
+    # Adds "Move messages", to send a message from a DLQ back to its queue (docs/runbooks/dlq.md).
+    additionalPlugins: [rabbitmq_shovel, rabbitmq_shovel_management]

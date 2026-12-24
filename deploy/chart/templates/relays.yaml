@@ -1,0 +1,37 @@
+# One outbox-relay per service that sends messages. It reads the database of that service (ADR 0003).
+{{- range $name, $service := .Values.services }}
+{{- if $service.relay }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-relay
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # two relays at once would send every message twice
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app.kubernetes.io/name: {{ $name }}-relay }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: {{ $name }}-relay }
+    spec:
+      {{- include "kshop.pod" $ | nindent 6 }}
+      terminationGracePeriodSeconds: 60 # measured in docs/specs/07-deploiement.md
+      containers:
+        - name: relay
+          image: {{ $.Values.registry }}/kshop-outbox-relay:{{ $.Values.tag }}
+          env:
+            {{- include "kshop.databaseEnv" (list $name (dict "database" "DATABASE_URL")) | nindent 12 }}
+            {{- include "kshop.rabbitmqEnv" $ | nindent 12 }}
+            - { name: HEALTH_PORT, value: {{ $.Values.relay.healthPort | quote }} }
+          ports:
+            - { name: health, containerPort: {{ $.Values.relay.healthPort }} } # also /metrics
+          readinessProbe:
+            httpGet: { path: /healthz, port: health }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources: {{- toYaml $.Values.relay.resources | nindent 12 }}
+          {{- include "kshop.container" $ | nindent 10 }}
+{{- end }}
+{{- end }}

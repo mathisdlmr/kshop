@@ -1,8 +1,9 @@
-# The four empty values come from the homelab repository: this one is public.
+# The empty values come from the homelab repository: this one is public.
 tag: '' # commit published by the CI, the same for every image
 hostname: ''
 secretsPath: '' # folder of the secrets in Infisical
 s3Endpoint: ''
+otlpEndpoint: '' # where to send the traces; empty: nowhere
 
 registry: ghcr.io/mathisdlmr
 
@@ -11,6 +12,8 @@ registry: ghcr.io/mathisdlmr
 #   env          plain variables
 #   database     name of the variable that receives the address of its own database
 #   migrate      command that updates the tables before the service starts
+#   rabbitmq     true: receives RABBITMQ_URL, and has the time to finish its message when it stops
+#   relay        true: a second Deployment, <name>-relay, sends the messages of its outbox
 #   s3           true: receives the S3_* variables, with its own key
 #   clients      services allowed to call it; nobody else can
 #   publicPath   path opened to the browser through the Ingress
@@ -20,16 +23,60 @@ services:
     healthPort: 9051
     database: CATALOG_DATABASE_URL
     migrate: [node, node_modules/prisma/build/index.js, migrate, deploy]
-    clients: [gateway, importer]
+    clients: [gateway, order, importer]
     resources:
       requests: { cpu: 50m, memory: 256Mi }
       limits: { memory: 512Mi }
+
+  order:
+    port: 50052
+    healthPort: 9052
+    env:
+      CATALOG_GRPC_URL: catalog:50051
+    database: ORDER_DATABASE_URL
+    migrate: [node, node_modules/prisma/build/index.js, migrate, deploy]
+    rabbitmq: true
+    relay: true
+    clients: [gateway]
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { memory: 512Mi }
+
+  inventory:
+    port: 50053
+    healthPort: 9053
+    database: INVENTORY_DATABASE_URL
+    migrate: [inventory, migrate]
+    rabbitmq: true
+    relay: true
+    clients: [gateway, importer]
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 256Mi }
+
+  payment:
+    port: 50054
+    healthPort: 9054
+    database: PAYMENT_DATABASE_URL
+    migrate: [payment, migrate]
+    rabbitmq: true
+    relay: true
+    clients: [gateway]
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 256Mi }
 
   gateway:
     port: 4001
     healthPort: 9040
     env:
       CATALOG_GRPC_URL: catalog:50051
+      INVENTORY_GRPC_URL: inventory:50053
+      ORDER_GRPC_URL: order:50052
+      PAYMENT_GRPC_URL: payment:50054
+      # The only user until Keycloak (M3).
+      DEMO_USER_ID: demo
+      DEMO_USER_EMAIL: demo@example.com
     s3: true
     clients: [web]
     publicPath: /api
@@ -48,11 +95,26 @@ services:
       requests: { cpu: 50m, memory: 256Mi }
       limits: { memory: 512Mi }
 
-# Never runs by itself: kubectl create job import-1 --from=cronjob/importer
+# The same for every relay.
+relay:
+  healthPort: 9061
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 128Mi }
+
+rabbitmq:
+  image: rabbitmq:4.4.2-management
+  storage: 5Gi # RabbitMQ stops accepting messages when less than 2 GB are free
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+# Never runs by itself, see README.md
 importer:
   args: [] # set names, or --all
   env:
     CATALOG_GRPC_URL: catalog:50051
+    INVENTORY_GRPC_URL: inventory:50053
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 512Mi }

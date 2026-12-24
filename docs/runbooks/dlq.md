@@ -55,6 +55,19 @@ Les commandes sont pour la boutique locale, lancée avec `docker compose --profi
 
 Renvoyer un message est sans danger : s'il avait déjà été traité, le service l'ignore. Le renvoyer trop tôt aussi : il refait six essais en 150 secondes, puis revient en DLQ.
 
+## Sur le cluster
+
+Les étapes sont les mêmes, avec ces commandes :
+
+```sh
+kubectl -n kshop exec rabbitmq-server-0 -c rabbitmq -- rabbitmqctl -s list_queues name messages
+kubectl -n kshop logs deploy/inventory --since=1h | grep "sent to the DLQ"
+kubectl -n kshop get pods                                  # un service en panne n'est pas « 1/1 »
+kubectl -n kshop port-forward svc/rabbitmq 15672:15672     # puis http://localhost:15672
+```
+
+L'utilisateur et le mot de passe de l'interface sont dans le Secret `rabbitmq-default-user`.
+
 ## S'entraîner
 
 Choisir une carte en stock, et préparer deux fonctions pour acheter et suivre la commande :
