@@ -90,7 +90,7 @@ Boucle du relais, toutes les 500 ms :
 1. Lire jusqu'à 100 lignes où `sent_at IS NULL`, triées par `seq`.
 2. Publier chacune avec `mandatory` et attendre la confirmation du broker.
 3. Remplir `sent_at` seulement si le message est confirmé et n'a pas été retourné.
-4. Si le message n'est pas arrivé dans une file, journaliser et passer à la ligne suivante. Il sera relu au tour suivant, qui attend alors 5 secondes au lieu de 500 ms pour ne pas remplir les logs.
+4. Si le message n'est pas arrivé dans une file, journaliser et passer à la ligne suivante. Il sera relu au tour suivant, qui attend alors 5 secondes au lieu de 500 ms pour ne pas remplir les logs. Les autres messages prennent donc jusqu'à 5 secondes de retard.
 5. Si RabbitMQ ou la base ne répond plus, se reconnecter après 5 secondes.
 
 - `mandatory` est indispensable : sans lui, RabbitMQ confirme puis jette un message dont la file n'existe pas encore (mesuré). C'est le cas si `inventory` n'a jamais démarré.
