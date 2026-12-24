@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { type Metadata, status } from '@grpc/grpc-js';
 import { CatalogServiceControllerMethods, SaleMode } from '@kshop/contracts/catalog';
@@ -15,7 +16,7 @@ import { grpcOptions } from '@kshop/nest-kit';
 import { Controller, INestApplication, INestMicroservice, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { RpcException } from '@nestjs/microservices';
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { GatewayModule } from './gateway.module.js';
 
 const CATALOG_URL = '127.0.0.1:50940';
@@ -154,7 +155,21 @@ let others: INestMicroservice[];
 let app: INestApplication;
 let url: string;
 
+// Receives the traces, like Tempo. Only a finished span is sent.
+let sentTraces = '';
+const collector = createServer(async (request, response) => {
+  for await (const chunk of request) sentTraces += chunk;
+  response.end('{}');
+});
+const startCollector = async () => {
+  await new Promise<void>((resolve) => collector.listen(0, '127.0.0.1', resolve));
+  const { port } = collector.address() as AddressInfo;
+  process.env.OTEL_EXPORTER_OTLP_ENDPOINT = `http://127.0.0.1:${port}`;
+};
+const SENT = { timeout: 8_000, interval: 100 }; // spans leave every 5 seconds
+
 beforeAll(async () => {
+  await startCollector();
   await new Promise<void>((resolve) => bucket.listen(50941, '127.0.0.1', resolve));
   Object.assign(process.env, {
     CATALOG_GRPC_URL: CATALOG_URL,
@@ -196,6 +211,7 @@ afterAll(async () => {
   await app?.close();
   for (const server of others ?? []) await server.close();
   await catalog?.close();
+  collector.close();
   bucket.closeAllConnections();
   bucket.close();
 });
@@ -386,4 +402,7 @@ test('each request has its own trace, even at the same time', async () => {
   const found = ids.map((id) => traceIds[id]);
   expect(found.every((id) => /^[0-9a-f]{32}$/.test(id))).toBe(true);
   expect(new Set(found).size).toBe(3);
-});
+
+  await vi.waitFor(() => expect(sentTraces).toContain(found[2]), SENT);
+  expect(sentTraces).toContain('"name":"GET /api/orders/:id"');
+}, 10_000);

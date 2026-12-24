@@ -73,7 +73,7 @@ L'objectif tient en une phrase : retrouver tout le parcours d'une commande à pa
 
 - Traces OpenTelemetry en OTLP vers Alloy, puis Tempo. En local, l'image `grafana/otel-lgtm` remplace toute la pile.
 - Le contexte de trace traverse l'outbox grâce à la colonne `traceparent`. Sans elle, la trace s'arrêterait à l'écriture en base.
-- L'attribut `order.id` est posé sur les spans et `order_id` sur les logs. Chaque log écrit pendant un traitement porte aussi le `trace_id`. Le détail est dans l'[ADR 0013](../adr/0013-traces.md).
+- L'attribut `order.id` est posé sur les spans et `order_id` sur les logs. Chaque log écrit pendant un traitement porte aussi le `trace_id`. Le relais écrit le `traceparent`, qui le contient. Le détail est dans l'[ADR 0013](../adr/0013-traces.md).
 - La variable `OTEL_EXPORTER_OTLP_ENDPOINT` active l'envoi. Le chart la reçoit à la tâche 2.14.
 
 | Mesure | Source | Alerte |

@@ -54,8 +54,8 @@ export function continueTrace<T>(name: string, parent: string | undefined, run: 
   return tracer.startActiveSpan(name, { kind: SpanKind.SERVER }, parentContext, run);
 }
 
-export function markFailed(span: Span | undefined, error: unknown) {
-  span?.setStatus({ code: SpanStatusCode.ERROR, message: `${error}` });
+export function markFailed(span: Span, error: unknown) {
+  span.setStatus({ code: SpanStatusCode.ERROR, message: `${error}` });
 }
 
 // To import in the module of each service: a span for each HTTP request and each gRPC call.
@@ -71,7 +71,9 @@ export function tracing(service: string): DynamicModule {
 
 export function startTracing(service: string) {
   setGlobalErrorHandler((error) => {
-    logger.warn(`tracing failed: ${error instanceof Error ? error.message : error}`);
+    const reason = error instanceof Error ? error.message : error;
+    // Outside any span: otherwise the line has the trace_id of an order that has no problem.
+    context.with(ROOT_CONTEXT, () => logger.warn(`tracing failed: ${reason}`));
   });
   // Remembers the current span through every await.
   context.setGlobalContextManager(new AsyncLocalStorageContextManager());

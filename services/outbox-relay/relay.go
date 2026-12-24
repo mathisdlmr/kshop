@@ -88,7 +88,7 @@ func (r relay) publishUnsent(ctx context.Context, channel *amqp.Channel, returns
 		}
 		err := r.publish(ctx, channel, returns, message)
 		if err != nil {
-			err = fmt.Errorf("message %s (%s): %w", message.ID, message.RoutingKey, err)
+			err = fmt.Errorf("message %s (%s, traceparent %s): %w", message.ID, message.RoutingKey, message.Traceparent, err)
 		}
 		if errors.Is(err, errNotDelivered) {
 			blocked++
@@ -98,7 +98,7 @@ func (r relay) publishUnsent(ctx context.Context, channel *amqp.Channel, returns
 		if err != nil {
 			return false, err
 		}
-		slog.Info("message sent", "message_id", message.ID, "type", message.RoutingKey)
+		slog.Info("message sent", "message_id", message.ID, "type", message.RoutingKey, "traceparent", message.Traceparent)
 	}
 	if blocked > 0 {
 		// One line for all of them: they can be many, and come back at every round.

@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Logger } from '@nestjs/common';
 import { RabbitMQContainer, type StartedRabbitMQContainer } from '@testcontainers/rabbitmq';
@@ -95,7 +97,15 @@ test('a message moved from the DLQ starts again at attempt 1', async () => {
 });
 
 test('a message continues the trace of its sender', async () => {
-  startTracing('test');
+  let sentTraces = ''; // only a finished span is sent
+  const collector = createServer(async (request, response) => {
+    for await (const chunk of request) sentTraces += chunk;
+    response.end('{}');
+  });
+  await new Promise<void>((resolve) => collector.listen(0, '127.0.0.1', resolve));
+  const { port } = collector.address() as AddressInfo;
+  vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', `http://127.0.0.1:${port}`);
+  const provider = startTracing('test');
   let seen: string | undefined;
   await start('traced', async () => {
     await sleep(10);
@@ -105,6 +115,11 @@ test('a message continues the trace of its sender', async () => {
   channel.publish('kshop', queue, Buffer.from(VALID), { headers: { traceparent: trace } });
   await vi.waitFor(() => expect(seen).toContain('0af7651916cd43dd8448eb211c80319c'), WAIT);
   expect(seen).not.toBe(trace); // a new span
+  await consumer!.stop();
+  await provider.shutdown();
+  expect(sentTraces).toContain('"name":"receive traced"');
+  collector.close();
+  vi.unstubAllEnvs();
 });
 
 test('an unreadable message goes straight to the DLQ', async () => {

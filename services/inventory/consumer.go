@@ -43,8 +43,8 @@ func handleMessage(ctx context.Context, pool *pgxpool.Pool, message kit.Message)
 	if request.OrderID == uuid.Nil {
 		return fmt.Errorf("%w: order_id is missing", kit.ErrUnreadable)
 	}
-	// These logs come just before the commit. If it fails, the message is tried again and logs again.
 	kit.SetTraceAttribute(ctx, "order.id", request.OrderID.String())
+	// These logs come just before the commit. If it fails, the message is tried again and logs again.
 	log := kit.Log(ctx).With("message_id", message.ID, "order_id", request.OrderID)
 
 	err := kit.HandleOnce(ctx, pool, message, func(tx pgx.Tx) error {
