@@ -4,7 +4,7 @@ import {
   type CatalogServiceClient,
   SaleMode,
 } from '@kshop/contracts/catalog';
-import { grpcOptions } from '@kshop/nest-kit';
+import { env, grpcOptions } from '@kshop/nest-kit';
 import { ClientGrpcProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { Images } from './images.js';
@@ -14,9 +14,7 @@ import { getAllSetIds, getCard, getCardIds, getGenerations, toProduct } from './
 const DEFAULT_SETS = ['me01', 'me02', 'sv01'];
 const PARALLEL_CARDS = 8;
 
-const catalogUrl = process.env.CATALOG_GRPC_URL;
-if (!catalogUrl) throw new Error('CATALOG_GRPC_URL is not set');
-const client = new ClientGrpcProxy(grpcOptions('catalog', catalogUrl).options);
+const client = new ClientGrpcProxy(grpcOptions('catalog', env('CATALOG_GRPC_URL')).options);
 const catalog = client.getService<CatalogServiceClient>(CATALOG_SERVICE_NAME);
 const images = new Images();
 

@@ -110,6 +110,8 @@ Une erreur a toujours la même forme : `{ "error": { "code": "NOT_FOUND", "messa
 | `UNAVAILABLE`, `DEADLINE_EXCEEDED` | 503 |
 | tout le reste | 500 |
 
+Pour les images, une clé absente du bucket donne 404, et toute autre erreur du bucket 500.
+
 Le détail d'une erreur 500 ou 503 reste dans les logs de la gateway : il peut contenir une adresse interne.
 
 ## Dépôt
