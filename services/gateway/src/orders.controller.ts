@@ -27,6 +27,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
+import { isInt32 } from './int32.js';
 
 // The bodies and answers are described in docs/specs/01-architecture.md.
 @Controller('api')
@@ -91,7 +92,7 @@ interface CheckoutBody {
 function readCheckout({ lines, paymentMethod }: CheckoutBody = {}) {
   if (!Array.isArray(lines)) throw new BadRequestException('lines is not a list');
   for (const line of lines) {
-    if (typeof line?.productId !== 'string' || !Number.isInteger(line.quantity)) {
+    if (typeof line?.productId !== 'string' || !isInt32(line.quantity)) {
       throw new BadRequestException('a line needs a productId and a whole quantity');
     }
   }

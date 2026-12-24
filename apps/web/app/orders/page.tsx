@@ -22,16 +22,17 @@ export default async function OrdersPage({ searchParams }: Props) {
       {orders.map((order) => (
         <OrderBlock key={order.id} order={order} />
       ))}
-      {orders.length === 0 && (
+      {orders.length > 0 ? (
+        <Pagination
+          page={page}
+          pageCount={Math.ceil(total / PAGE_SIZE)}
+          url={(n) => `/orders?page=${n}`}
+        />
+      ) : (
         <p className="nothing">
           Aucune commande ici. <Link href="/">Voir les cartes</Link>
         </p>
       )}
-      <Pagination
-        page={page}
-        pageCount={Math.ceil(total / PAGE_SIZE)}
-        url={(n) => `/orders?page=${n}`}
-      />
     </div>
   );
 }

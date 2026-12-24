@@ -23,7 +23,9 @@ export class ErrorFilter implements ExceptionFilter {
     const response = host.switchToHttp().getResponse();
 
     const { http, code, message } = describe(error);
-    const line = `${request.method} ${request.url} ${http} ${code}: ${error}`;
+    const key = request.headers['idempotency-key'];
+    const target = `${request.method} ${request.url}${key ? ` (key ${key})` : ''}`;
+    const line = `${target} ${http} ${code}: ${error}`;
     if (http < 500) this.logger.warn(line);
     else this.logger.error(line, error instanceof Error ? error.stack : undefined);
 

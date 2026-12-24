@@ -52,7 +52,7 @@ button {
   color: inherit;
   cursor: pointer;
 }
-button:disabled {
+button[aria-disabled='true'] {
   cursor: default;
 }
 .icon {
@@ -97,10 +97,10 @@ small {
   font-weight: 700;
   text-decoration: none;
 }
-.btn:disabled {
+.btn[aria-disabled='true'] {
   opacity: 0.6;
 }
-.btn:hover:not(:disabled) {
+.btn:hover:not([aria-disabled='true']) {
   background: color-mix(in srgb, var(--accent), white 30%);
 }
 
@@ -392,7 +392,7 @@ dd {
   line-height: 1;
 }
 
-.buy form {
+.buy form:not([hidden]) {
   display: grid;
   gap: 14px;
 }
@@ -436,10 +436,10 @@ dd {
   border: 0;
   background: none;
 }
-.qty button:hover:not(:disabled) {
+.qty button:hover:not([aria-disabled='true']) {
   background: color-mix(in srgb, var(--primary), black 20%);
 }
-.qty button:disabled {
+.qty button[aria-disabled='true'] {
   opacity: 0.45;
 }
 .qty :focus-visible {

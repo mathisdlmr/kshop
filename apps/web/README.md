@@ -10,7 +10,7 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 | `/products/:id` | fiche d'une carte, son stock et l'achat |
 | `/orders?page=` | les commandes, la plus récente d'abord |
 
-Trois composants seulement s'exécutent dans le navigateur (`'use client'`) : l'achat (`buy-form.tsx`), l'actualisation pendant qu'une commande est en cours (`auto-refresh.tsx`) et la liste repliable. L'achat envoie une clé créée à l'ouverture de la page : un double clic ou un nouvel essai après une erreur ne commande pas deux fois.
+Trois composants seulement s'exécutent dans le navigateur (`'use client'`) : l'achat (`buy-form.tsx`), l'actualisation pendant qu'une commande est en cours (`auto-refresh.tsx`) et la liste repliable. L'achat envoie une clé créée à l'ouverture de la page : un double clic ou un nouvel essai après une erreur ne commande pas deux fois. Recharger la page crée une autre clé. Cette clé demande HTTPS ou `localhost` : la fiche ne marche pas en HTTP depuis un autre appareil.
 
 L'apparence suit la [spec 09](../../docs/specs/09-interface.md). Le nom, l'accroche, les couleurs, les badges et les caractéristiques viennent de [themes/](../../themes). Les mots « carte » et « extension » sont encore dans le code : ils iront dans le thème avec le second catalogue (M6).
 

@@ -12,6 +12,11 @@ const PAYMENT_METHODS = [
   { value: 'test_slow', label: 'Paiement lent (10 s)' },
 ];
 
+interface Purchase {
+  quantity: number;
+  paymentMethod: string;
+}
+
 interface Props {
   productId: string;
   priceCents: number;
@@ -25,18 +30,25 @@ export function BuyForm({ productId, priceCents, available }: Props) {
   const [wanted, setWanted] = useState(1);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  // Sent without an answer: the order may exist, so the new try must ask for the same thing.
+  const [unanswered, setUnanswered] = useState<Purchase>();
   const max = Math.min(available, MAX_QUANTITY);
-  const quantity = Math.min(wanted, max); // the stock may have gone down since
+  const quantity = unanswered?.quantity ?? Math.min(wanted, max); // the stock may have gone down
 
   async function buy(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const paymentMethod = new FormData(event.currentTarget).get('payment');
+    if (sending) return;
+    const paymentMethod = String(new FormData(event.currentTarget).get('payment'));
+    const purchase = unanswered ?? { quantity, paymentMethod };
     setSending(true);
     setError('');
     const response = await fetch('/api/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
-      body: JSON.stringify({ lines: [{ productId, quantity }], paymentMethod }),
+      body: JSON.stringify({
+        lines: [{ productId, quantity: purchase.quantity }],
+        paymentMethod: purchase.paymentMethod,
+      }),
       signal: AbortSignal.timeout(10_000),
     }).catch(() => undefined);
     if (response?.ok) {
@@ -45,21 +57,25 @@ export function BuyForm({ productId, priceCents, available }: Props) {
       return;
     }
     setSending(false);
-    setError(
-      response && response.status < 500
-        ? 'Cette carte n’est plus en vente.'
-        : 'La boutique ne répond pas. Réessayez : vous ne paierez pas deux fois.',
-    );
+    if (response && response.status < 500) {
+      setUnanswered(undefined);
+      setError('Cette carte n’est plus en vente.');
+    } else {
+      setUnanswered(purchase);
+      setError('Pas de réponse. Réessayez sans recharger la page : vous ne paierez pas deux fois.');
+    }
   }
 
+  // Hidden and not removed when nothing is left: the key and the choices must survive.
+  // aria-disabled and not disabled: a disabled button loses the keyboard focus.
   return (
-    <form onSubmit={buy}>
+    <form onSubmit={buy} hidden={max < 1 && !unanswered}>
       <div className="qty" role="group" aria-label="Quantité">
         <button
           type="button"
           aria-label="Retirer un exemplaire"
-          disabled={quantity <= 1}
-          onClick={() => setWanted(quantity - 1)}
+          aria-disabled={quantity <= 1 || !!unanswered}
+          onClick={() => setWanted(Math.max(quantity - 1, 1))}
         >
           <Icon name="minus" />
         </button>
@@ -67,13 +83,13 @@ export function BuyForm({ productId, priceCents, available }: Props) {
         <button
           type="button"
           aria-label="Ajouter un exemplaire"
-          disabled={quantity >= max}
-          onClick={() => setWanted(quantity + 1)}
+          aria-disabled={quantity >= max || !!unanswered}
+          onClick={() => setWanted(Math.min(quantity + 1, max))}
         >
           <Icon name="plus" />
         </button>
       </div>
-      <fieldset className="pay">
+      <fieldset className="pay" disabled={!!unanswered}>
         <legend>Moyen de paiement de test</legend>
         {PAYMENT_METHODS.map(({ value, label }, index) => (
           <label key={value}>
@@ -82,7 +98,7 @@ export function BuyForm({ productId, priceCents, available }: Props) {
           </label>
         ))}
       </fieldset>
-      <button className="btn" disabled={sending}>
+      <button className="btn" aria-disabled={sending}>
         {sending ? 'Envoi…' : `Commander : ${euros(quantity * priceCents)}`}
       </button>
       <p role="alert">{error}</p>

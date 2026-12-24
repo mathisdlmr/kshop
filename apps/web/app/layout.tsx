@@ -20,13 +20,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { default: name, template: `%s | ${name}` }, description: tagline };
 }
 
-// How many of the last orders are in progress. The shop stays open if order does not answer.
+// How many of the last orders are in progress. Undefined if order
+// does not answer: the shop stays open, and AutoRefresh asks again.
 async function countOpenOrders() {
   try {
     return (await getOrders(1)).orders.filter(isOpen).length;
   } catch (error) {
     console.warn('page shown without the number of orders:', error);
-    return 0;
+    return undefined;
   }
 }
 
@@ -46,13 +47,13 @@ export default async function Layout({ children }: { children: ReactNode }) {
             <Link className="nav" href="/orders">
               <Icon name="orders" />
               Commandes
-              {openOrders > 0 && (
+              {!!openOrders && (
                 <b>
                   {openOrders} <span className="sr">en cours</span>
                 </b>
               )}
             </Link>
-            {openOrders > 0 && <AutoRefresh />}
+            {openOrders !== 0 && <AutoRefresh />}
           </div>
         </header>
         <main>{children}</main>

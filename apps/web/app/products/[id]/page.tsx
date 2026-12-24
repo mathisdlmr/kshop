@@ -56,11 +56,14 @@ export default async function ProductPage({ params }: Props) {
 }
 
 function Purchase({ product: { id, priceCents, available } }: { product: Product }) {
-  if (available === null) return <p>Cette carte ne peut pas être achetée pour le moment.</p>;
   return (
     <>
-      <Stock available={available} />
-      {available > 0 && <BuyForm productId={id} priceCents={priceCents} available={available} />}
+      {available === null ? (
+        <p>Cette carte ne peut pas être achetée pour le moment.</p>
+      ) : (
+        <Stock available={available} />
+      )}
+      <BuyForm productId={id} priceCents={priceCents} available={available ?? 0} />
     </>
   );
 }

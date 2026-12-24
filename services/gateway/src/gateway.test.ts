@@ -243,7 +243,7 @@ test('sets the stock', async () => {
     status: 200,
     body: { productId: 'known', available: 7, reserved: 1 },
   });
-  for (const body of [{}, { available: '7' }, { available: 1.5 }]) {
+  for (const body of [{}, { available: '7' }, { available: 1.5 }, { available: 2 ** 32 + 5 }]) {
     expect((await send('PUT', '/api/admin/stock/known', body)).status).toBe(400);
   }
 });
@@ -267,6 +267,10 @@ test.each([
   ['no lines', { paymentMethod: 'test_success' }],
   ['an empty line', { lines: [null], paymentMethod: 'test_success' }],
   ['half a card', { lines: [{ productId: 'a', quantity: 0.5 }], paymentMethod: 'test_success' }],
+  [
+    'a huge quantity',
+    { lines: [{ productId: 'a', quantity: 2 ** 32 + 1 }], paymentMethod: 'test_success' },
+  ],
   ['no payment method', { lines: LINES }],
   ['an unknown payment method', { lines: LINES, paymentMethod: 'gold' }],
 ])('a checkout with %s is a 400', async (_name, body) => {
