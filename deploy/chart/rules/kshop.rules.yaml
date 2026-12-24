@@ -1,0 +1,22 @@
+# Prometheus alerts. Read by the local Grafana now, and by the cluster from task 2.14.
+groups:
+  - name: kshop
+    rules:
+      - alert: KshopMessageInDeadLetterQueue
+        expr: rabbitmq_detailed_queue_messages{queue=~".+[.]dlq"} > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $value }} message(s) blocked in {{ $labels.queue }}'
+          description: Nothing moves until someone repairs it. Orders stay pending, or their stock stays reserved.
+          runbook_url: https://github.com/mathisdlmr/kshop/blob/main/docs/runbooks/dlq.md
+
+      # A message is tried for 6 minutes at most: after 10, the order does not move by itself.
+      - alert: KshopOrderStuck
+        expr: max(kshop_orders_oldest_pending_seconds) > 600
+        labels:
+          severity: warning
+        annotations:
+          summary: An order has been waiting for {{ $value | humanizeDuration }}
+          description: Look for a stopped service, a stopped relay or a message in a dead letter queue.
+          runbook_url: https://github.com/mathisdlmr/kshop/blob/main/docs/runbooks/dlq.md

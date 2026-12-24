@@ -67,7 +67,8 @@ services:
       RABBITMQ_DEFAULT_PASS: kshop
     ports: ['127.0.0.1:5672:5672', '127.0.0.1:15672:15672']
     volumes:
-      # The shovel plugins add "Move messages", to send a message from a DLQ back to its queue.
+      # rabbitmq_prometheus gives the size of the queues to Prometheus. The shovel plugins add "Move
+      # messages", to send a message from a DLQ back to its queue.
       - ./deploy/local/rabbitmq-plugins:/etc/rabbitmq/enabled_plugins:ro
       - rabbitmq:/var/lib/rabbitmq
     healthcheck:
@@ -76,11 +77,17 @@ services:
       timeout: 10s
       retries: 20
 
-  # Grafana and Tempo, for the traces: http://localhost:4003. The data is lost with the container.
+  # Grafana, for the traces, the dashboard and the alerts: http://localhost:4003. The data is lost
+  # with the container.
   lgtm:
     profiles: [shop]
     image: grafana/otel-lgtm:0.44.0
     ports: ['127.0.0.1:4003:3000', '127.0.0.1:4318:4318']
+    volumes:
+      - ./deploy/local/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      - ./deploy/local/grafana-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/kshop.yaml:ro
+      - ./deploy/chart/rules:/etc/kshop/rules:ro
+      - ./deploy/chart/dashboards:/etc/kshop/dashboards:ro
     healthcheck:
       test: ['CMD', '/otel-lgtm/docker/healthcheck.sh']
       interval: 2s
