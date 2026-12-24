@@ -15,7 +15,7 @@ docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, R
 ./deploy/local/garage-init.sh     # une fois, après le premier démarrage
 ```
 
-Chaque service se lance d'après son README, par exemple [catalog](services/catalog/README.md). Pour voir la boutique sur http://localhost:4000, lancer dans quatre terminaux `catalog`, [inventory](services/inventory/README.md), la [gateway](services/gateway/README.md) et [web](apps/web/README.md), puis la remplir avec l'[importeur](importers/pokemon-tcg/README.md).
+Chaque service se lance d'après son README, par exemple [catalog](services/catalog/README.md). Pour voir la boutique sur http://localhost:4000, lancer dans quatre terminaux `catalog`, [inventory](services/inventory/README.md), la [gateway](services/gateway/README.md) et [web](apps/web/README.md), puis la remplir avec l'[importeur](importers/pokemon-tcg/README.md). Pour acheter une carte, il faut aussi `order`, `payment` et les relais : lancer plutôt toute la boutique en conteneurs.
 
 ## Lancer toute la boutique en conteneurs
 
