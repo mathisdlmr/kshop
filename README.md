@@ -51,3 +51,12 @@ pnpm lint && pnpm typecheck && pnpm test
 go vet ./... && go test ./...    # démarre de vrais RabbitMQ et PostgreSQL dans Docker
 ./scripts/check-simplicity.sh     # taille des services, README, isolation du thème
 ```
+
+Le scénario complet passe des commandes dans la boutique en conteneurs, qui doit donc être lancée :
+
+```sh
+docker compose --profile shop up -d --wait --build
+pnpm test:e2e                     # achat réussi, paiement refusé, messages en double
+```
+
+Le test ajoute une carte fictive, puis efface à la fin sa carte et ses commandes. Ne pas acheter de carte pendant qu'il tourne : il compare aussi le contenu des files RabbitMQ avant et après.
