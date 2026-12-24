@@ -1,0 +1,33 @@
+# Tells the Prometheus of the cluster what to read.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: kshop
+spec:
+  selector: {} # every pod that has one of these ports
+  podMetricsEndpoints:
+    - port: health
+      interval: 30s
+    # /metrics adds up all the queues. This page gives each one, so that a DLQ can be seen.
+    - port: prometheus
+      path: /metrics/detailed
+      params:
+        family: [queue_coarse_metrics]
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kshop
+spec: {{- .Files.Get "rules/kshop.rules.yaml" | nindent 2 }}
+---
+# Grafana loads every ConfigMap that has this label.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kshop-dashboard
+  labels: { grafana_dashboard: '1' }
+  annotations: { k8s-sidecar-target-directory: kshop }
+data:
+  kshop.json: |
+    {{- .Files.Get "dashboards/kshop.json" | nindent 4 }}

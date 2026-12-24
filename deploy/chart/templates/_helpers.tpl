@@ -28,6 +28,16 @@ volumeMounts:
 {{- end }}
 {{- end }}
 
+{{/* Where the messages go, and how long to wait before a new try (docs/specs/02-messages.md). The
+operator of RabbitMQ writes the Secret. */}}
+{{- define "kshop.rabbitmqEnv" -}}
+- name: RABBITMQ_URL
+  valueFrom:
+    secretKeyRef: { name: rabbitmq-default-user, key: connection_string }
+- { name: RETRY_MIN_MS, value: '10000' }
+- { name: RETRY_MAX_MS, value: '60000' }
+{{- end }}
+
 {{/* The address of the bucket. The key comes from the Secret s3-<name> (templates/secrets.yaml). */}}
 {{- define "kshop.s3Env" -}}
 - { name: S3_ENDPOINT, value: {{ required "s3Endpoint is required" .Values.s3Endpoint | quote }} }

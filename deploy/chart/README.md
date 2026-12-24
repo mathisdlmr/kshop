@@ -1,6 +1,6 @@
 # Chart de kshop
 
-Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leurs secrets et leurs règles réseau. Argo CD l'installe depuis `k3s-project`, qui fournit les quatre valeurs laissées vides ici.
+Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leurs secrets et leurs règles réseau. Argo CD l'installe depuis `k3s-project`, qui fournit les valeurs laissées vides ici.
 
 ## Valeurs à fournir
 
@@ -10,12 +10,16 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 | `hostname` | adresse de la boutique, déjà protégée par Cloudflare Access |
 | `secretsPath` | dossier des secrets dans Infisical |
 | `s3Endpoint` | adresse de Garage |
+| `otlpEndpoint` | où envoyer les traces ; facultative |
 
 ## Fichiers
 
 | Fichier de `templates/` | Contenu |
 |---|---|
 | `services.yaml` | un Deployment et un Service par entrée de `services` |
+| `relays.yaml` | un `outbox-relay` par service qui envoie des messages |
+| `rabbitmq.yaml` | RabbitMQ, géré par son opérateur |
+| `monitoring.yaml` | ce que Prometheus doit lire, les alertes et le tableau de bord |
 | `database.yaml` | PostgreSQL, une base et un utilisateur par service, les sauvegardes |
 | `importer.yaml` | l'importeur, qui ne démarre jamais seul |
 | `secrets.yaml` | les secrets lus dans Infisical |
@@ -23,11 +27,13 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 | `network-policy.yaml` | qui a le droit d'appeler qui |
 | `_helpers.tpl` | ce que tous les pods ont en commun |
 
-`rules/` contient les alertes de Prometheus et `dashboards/` le tableau de bord de Grafana. Seule la boutique locale les lit pour l'instant, le chart les installera à la tâche 2.14.
+`rules/` contient les alertes de Prometheus et `dashboards/` le tableau de bord de Grafana. La boutique locale lit les mêmes fichiers.
 
 Ajouter un service revient à ajouter un bloc dans `values.yaml`, où chaque champ est expliqué.
 
 Retirer un service laisse sa base dans PostgreSQL : rien n'est perdu, et on la supprime à la main si elle ne sert plus.
+
+Le cluster doit déjà avoir CloudNativePG, External Secrets, Cilium, la pile Prometheus et le [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview). S'il manque un opérateur, Argo CD refuse toute la mise à jour et laisse tourner l'ancienne version.
 
 ## Secrets attendus dans Infisical
 
