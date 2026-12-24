@@ -59,4 +59,4 @@ docker compose --profile shop up -d --wait --build
 pnpm test:e2e                     # achat réussi, paiement refusé, messages en double
 ```
 
-Le test ajoute une carte fictive, puis efface à la fin sa carte et ses commandes. Ne pas acheter de carte pendant qu'il tourne : il compare aussi le contenu des files RabbitMQ avant et après.
+Le test ajoute une carte fictive, puis efface à la fin sa carte et ses commandes. S'il est interrompu ou s'il échoue, il peut en rester. Ne pas acheter de carte pendant qu'il tourne : il compare aussi le contenu des files RabbitMQ avant et après.

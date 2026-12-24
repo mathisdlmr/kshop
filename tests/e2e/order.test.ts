@@ -19,7 +19,7 @@ beforeAll(() => {
 
 beforeEach(() => call('PUT', `/admin/stock/${productId}`, { available: 5 }));
 
-// Leaves the local databases as they were.
+// Deletes the card and its orders. Only the ids in processed_messages stay.
 afterAll(() => {
   const orders = sql('order', `SELECT order_id FROM order_lines WHERE product_id = '${productId}'`);
   const ids = orders.split('\n').map((id) => `'${id}'`);
@@ -54,6 +54,8 @@ test('messages received twice change nothing', async () => {
   await waitForOrder(cancelled, { status: 'CANCELLED' });
   await waitForStock({ available: 4, reserved: 0 });
   const before = await state();
+  // Three messages from order, one from inventory and one from payment, for each of the two orders.
+  expect(before.messages).toEqual(['6', '2', '2']);
 
   // As if each relay had stopped after sending the messages, but before marking them as sent.
   for (const database of DATABASES) {
