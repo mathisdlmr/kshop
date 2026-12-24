@@ -20,4 +20,6 @@ Autre option : ouvrir le port du point d'accès web dans les règles réseau du 
 
 ## Ce qu'on a appris
 
-À compléter en fin de M1.
+- Sur le cluster, l'exception réseau vers Garage et une clé en lecture seule ont suffi. Aucun réglage de Traefik n'a été nécessaire.
+- L'en-tête de cache ne doit être posé qu'en cas de succès. Sinon, le navigateur garde une erreur pendant 30 jours.
+- La gateway ne démarre pas s'il manque une variable. Une clé vide dans Infisical s'est donc vue au premier déploiement, avec le nom de la variable dans les logs.
