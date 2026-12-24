@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ClosingDetails } from '../components/closing-details';
+import { Pagination } from '../components/pagination';
 import { ProductTile } from '../components/product-tile';
 import { getProducts, PAGE_SIZE, type ProductPage } from '../lib/api';
 import { cards, shopUrl } from '../lib/format';
@@ -53,7 +54,7 @@ export default async function ShopPage(props: Props) {
             </p>
           )}
           {result.products.length > 0 && (
-            <Pagination category={category} page={page} pageCount={pageCount} />
+            <Pagination page={page} pageCount={pageCount} url={(n) => shopUrl(category, n)} />
           )}
         </div>
       </div>
@@ -104,27 +105,5 @@ function Filters({ categories, selected }: Pick<ProductPage, 'categories'> & { s
         </ul>
       </nav>
     </ClosingDetails>
-  );
-}
-
-function Pagination(props: { category: string; page: number; pageCount: number }) {
-  const { category, page, pageCount } = props;
-  if (pageCount < 2) return null;
-  return (
-    <nav className="pages" aria-label="Pages">
-      {page > 1 && (
-        <Link className="btn" href={shopUrl(category, page - 1)}>
-          Précédente
-        </Link>
-      )}
-      <span>
-        Page {page} sur {pageCount}
-      </span>
-      {page < pageCount && (
-        <Link className="btn" href={shopUrl(category, page + 1)}>
-          Suivante
-        </Link>
-      )}
-    </nav>
   );
 }

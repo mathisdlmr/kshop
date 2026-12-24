@@ -8,6 +8,16 @@ export function cards(count: number) {
   return `${count.toLocaleString('fr-FR')} carte${count > 1 ? 's' : ''}`;
 }
 
+const DATE = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'long',
+  timeStyle: 'short',
+  timeZone: 'Europe/Paris',
+});
+
+export function date(iso: string) {
+  return DATE.format(new Date(iso));
+}
+
 // The address of the shop for a category and a page, without the default values.
 export function shopUrl(category: string, page = 1) {
   const query = new URLSearchParams();

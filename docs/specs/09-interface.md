@@ -44,6 +44,7 @@ Les raretés de TCGdex sont plus nombreuses. `themes/pokemon/theme.json` répart
 ## Quantité
 
 - À zéro, le bouton affiche « Ajouter ». Dès le premier exemplaire, il devient « − X + ». Revenir à zéro retire la carte du panier.
+- Avant le panier (M2), la fiche commande directement : la quantité commence à 1 et « − » s'y arrête.
 - « + » se désactive quand la quantité atteint le stock disponible, ou 99, le maximum accepté par `CreateOrder`.
 - Une carte épuisée affiche « Épuisée » à la place du bouton.
 - Le contrôle est le même sur la grille, la fiche et le panier. Seul le panier a une corbeille.
@@ -52,7 +53,7 @@ Le stock affiché peut avoir changé au moment de commander. `inventory` a le de
 
 ## Suivi d'une commande
 
-La page interroge `GET /api/orders` toutes les deux secondes tant qu'une commande est `PENDING` ou `RESERVED`.
+Tant qu'une des 24 dernières commandes est `PENDING` ou `RESERVED`, la page ouverte se met à jour toutes les deux secondes. C'est vrai sur toutes les pages, pour que le compteur de l'en-tête reste juste. Le serveur de `web` rappelle alors la gateway et renvoie la page.
 
 | Statut | Badge | Commande reçue | Cartes réservées | Paiement |
 |---|---|---|---|---|

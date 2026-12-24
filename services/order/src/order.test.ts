@@ -11,9 +11,7 @@ import {
 } from '@kshop/contracts/catalog';
 import {
   CreateOrderRequest,
-  CreateOrderResponse,
-  GetOrderResponse,
-  ListOrdersResponse,
+  OrderServiceClient,
   OrderStatus,
   PaymentMethod,
 } from '@kshop/contracts/order';
@@ -22,7 +20,7 @@ import { INestMicroservice } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ClientGrpcProxy } from '@nestjs/microservices';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import { first, firstValueFrom, map, type Observable, of, Subject } from 'rxjs';
+import { first, firstValueFrom, map, of, Subject } from 'rxjs';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { PrismaClient } from './generated/prisma/client.js';
 import { OrderConsumer } from './order.consumer.js';
@@ -92,14 +90,7 @@ beforeEach(async () => {
   );
 });
 
-// The generated client has no parameter for the metadata.
-type Call<Response> = (request: object, metadata?: Metadata) => Observable<Response>;
-interface Orders {
-  createOrder: Call<CreateOrderResponse>;
-  getOrder: Call<GetOrderResponse>;
-  listOrders: Call<ListOrdersResponse>;
-}
-const orders = () => client.getService<Orders>('OrderService');
+const orders = () => client.getService<OrderServiceClient>('OrderService');
 
 function as(user: string) {
   const metadata = new Metadata();

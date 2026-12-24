@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cache } from 'react';
+import { BuyForm } from '../../../components/buy-form';
 import { Badge } from '../../../components/badge';
-import { getProduct } from '../../../lib/api';
+import { Stock } from '../../../components/stock';
+import { getProduct, type Product } from '../../../lib/api';
 import { euros, shopUrl } from '../../../lib/format';
 import { getDetails, getTheme } from '../../../lib/theme';
 
@@ -46,8 +48,22 @@ export default async function ProductPage({ params }: Props) {
         <div className="buy">
           <span className="price">{euros(product.priceCents)}</span>
           {product.saleMode === 'hidden' && <p>Cette carte n’est plus en vente.</p>}
+          {product.saleMode === 'direct' && <Purchase product={product} />}
         </div>
       </div>
     </div>
+  );
+}
+
+function Purchase({ product: { id, priceCents, available } }: { product: Product }) {
+  return (
+    <>
+      {available === null ? (
+        <p>Cette carte ne peut pas être achetée pour le moment.</p>
+      ) : (
+        <Stock available={available} />
+      )}
+      <BuyForm productId={id} priceCents={priceCents} available={available ?? 0} />
+    </>
   );
 }

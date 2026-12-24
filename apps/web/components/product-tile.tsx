@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Product } from '../lib/api';
 import { euros } from '../lib/format';
 import { Badge } from './badge';
+import { Stock } from './stock';
 
 export function ProductTile({ product }: { product: Product }) {
   // By default Next.js loads every linked page in advance: 24 useless requests per page.
@@ -19,6 +20,9 @@ export function ProductTile({ product }: { product: Product }) {
         <Link {...link}>{product.name}</Link>
       </h3>
       <small>{product.category}</small>
+      {product.available !== null && product.available < 2 && (
+        <Stock available={product.available} />
+      )}
       <span className="price">{euros(product.priceCents)}</span>
     </article>
   );

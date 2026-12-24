@@ -1,13 +1,21 @@
 import 'reflect-metadata';
 import { createServer } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { status } from '@grpc/grpc-js';
+import { type Metadata, status } from '@grpc/grpc-js';
 import { CatalogServiceControllerMethods, SaleMode } from '@kshop/contracts/catalog';
+import { InventoryServiceControllerMethods } from '@kshop/contracts/inventory';
+import {
+  type CreateOrderRequest,
+  OrderServiceControllerMethods,
+  OrderStatus,
+  PaymentMethod,
+} from '@kshop/contracts/order';
+import { PaymentServiceControllerMethods, PaymentStatus } from '@kshop/contracts/payment';
 import { grpcOptions } from '@kshop/nest-kit';
 import { Controller, INestApplication, INestMicroservice, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { RpcException } from '@nestjs/microservices';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { GatewayModule } from './gateway.module.js';
 
 const CATALOG_URL = '127.0.0.1:50940';
@@ -51,6 +59,82 @@ class FakeCatalog {
 @Module({ controllers: [FakeCatalog] })
 class FakeCatalogModule {}
 
+let stockIsDown = false;
+
+@Controller()
+@InventoryServiceControllerMethods()
+class FakeInventory {
+  getStock({ productIds }: { productIds: string[] }) {
+    if (stockIsDown) throw new RpcException({ code: status.UNAVAILABLE, message: '' });
+    const known = productIds.filter((id) => id === 'known');
+    return { stocks: known.map((productId) => ({ productId, available: 3, reserved: 1 })) };
+  }
+  setStock(request: { productId: string; available: number }) {
+    return { stock: { ...request, reserved: 1 } };
+  }
+}
+
+const CREATED_AT = { seconds: 1_766_570_400, nanos: 250_000_000 };
+const ORDER = {
+  id: 'paid',
+  status: OrderStatus.ORDER_STATUS_CANCELLED,
+  cancelReason: 'payment_declined',
+  paymentMethod: PaymentMethod.PAYMENT_METHOD_TEST_DECLINED,
+  totalCents: 500,
+  createdAt: CREATED_AT,
+  lines: [
+    { productId: 'known', name: 'Card', imageUrl: '/a.webp', unitPriceCents: 250, quantity: 2 },
+  ],
+};
+const ORDER_JSON = {
+  ...ORDER,
+  status: 'CANCELLED',
+  paymentMethod: 'test_declined',
+  createdAt: '2025-12-24T10:00:00.250Z',
+};
+// What the last call to order contained.
+let received: { request: object; user: unknown[] };
+
+@Controller()
+@OrderServiceControllerMethods()
+class FakeOrder {
+  createOrder(request: CreateOrderRequest, metadata?: Metadata) {
+    keep(request, metadata);
+    return { order: ORDER };
+  }
+  getOrder({ id }: { id: string }, metadata?: Metadata) {
+    keep({ id }, metadata);
+    if (id === 'other') throw new RpcException({ code: status.NOT_FOUND, message: 'no order' });
+    return { order: { ...ORDER, id } };
+  }
+  listOrders(request: object, metadata?: Metadata) {
+    keep(request, metadata);
+    return { orders: [ORDER], total: 1 };
+  }
+}
+
+function keep(request: object, metadata?: Metadata) {
+  received = { request, user: ['x-user-id', 'x-user-email'].flatMap((k) => metadata!.get(k)) };
+}
+
+@Controller()
+@PaymentServiceControllerMethods()
+class FakePayment {
+  getPayment({ orderId }: { orderId: string }) {
+    if (orderId === 'unpaid') throw new RpcException({ code: status.NOT_FOUND, message: '' });
+    if (orderId === 'broken') throw new Error('database is down');
+    const failed = { status: PaymentStatus.PAYMENT_STATUS_FAILED, reason: 'card_declined' };
+    return { payment: { id: 'p', orderId, amountCents: 500, createdAt: CREATED_AT, ...failed } };
+  }
+}
+
+@Module({ controllers: [FakeInventory] })
+class FakeInventoryModule {}
+@Module({ controllers: [FakeOrder] })
+class FakeOrderModule {}
+@Module({ controllers: [FakePayment] })
+class FakePaymentModule {}
+
 // Just enough S3 to read one image. The other keys are missing, broken or too slow.
 const bucket = createServer((request, response) => {
   // Also answers to the keys that the gateway must refuse by itself.
@@ -64,6 +148,7 @@ const bucket = createServer((request, response) => {
 });
 
 let catalog: INestMicroservice;
+let others: INestMicroservice[];
 let app: INestApplication;
 let url: string;
 
@@ -71,36 +156,63 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => bucket.listen(50941, '127.0.0.1', resolve));
   Object.assign(process.env, {
     CATALOG_GRPC_URL: CATALOG_URL,
+    INVENTORY_GRPC_URL: '127.0.0.1:50942',
+    ORDER_GRPC_URL: '127.0.0.1:50943',
+    PAYMENT_GRPC_URL: '127.0.0.1:50944',
+    DEMO_USER_ID: 'demo',
+    DEMO_USER_EMAIL: 'demo@example.com',
     S3_ENDPOINT: 'http://127.0.0.1:50941',
     S3_REGION: 'garage',
     S3_BUCKET: 'images',
     S3_ACCESS_KEY_ID: 'id',
     S3_SECRET_ACCESS_KEY: 'secret',
   });
-  const options = { ...grpcOptions('catalog', CATALOG_URL), logger: false as const };
-  catalog = await NestFactory.createMicroservice(FakeCatalogModule, options);
-  await catalog.listen();
+  catalog = await serve(FakeCatalogModule, 'catalog');
+  others = [
+    await serve(FakeInventoryModule, 'inventory'),
+    await serve(FakeOrderModule, 'order'),
+    await serve(FakePaymentModule, 'payment'),
+  ];
   app = await NestFactory.create(GatewayModule, { logger: false });
   await app.listen(0, '127.0.0.1');
   url = await app.getUrl();
 });
 
+async function serve(module: object, service: string) {
+  const address = process.env[`${service.toUpperCase()}_GRPC_URL`]!;
+  const options = { ...grpcOptions(service, address), logger: false as const };
+  const server = await NestFactory.createMicroservice(module, options);
+  await server.listen();
+  return server;
+}
+
+beforeEach(() => {
+  stockIsDown = false;
+});
+
 afterAll(async () => {
   await app?.close();
+  for (const server of others ?? []) await server.close();
   await catalog?.close();
   bucket.closeAllConnections();
   bucket.close();
 });
 
-async function get(path: string) {
-  const response = await fetch(url + path);
+async function call(path: string, init?: RequestInit) {
+  const response = await fetch(url + path, init);
   return { status: response.status, body: await response.json() };
+}
+const get = (path: string) => call(path);
+
+function send(method: string, path: string, body: unknown, headers = {}) {
+  const init = { 'content-type': 'application/json', ...headers };
+  return call(path, { method, headers: init, body: JSON.stringify(body) });
 }
 
 test('returns a product', async () => {
   expect(await get('/api/products/known')).toEqual({
     status: 200,
-    body: { ...PRODUCT, saleMode: 'auction', attributes: { hp: 60 } },
+    body: { ...PRODUCT, saleMode: 'auction', attributes: { hp: 60 }, available: 3 },
   });
 });
 
@@ -111,11 +223,84 @@ test.each([
   expect(await get(`/api/products${query}`)).toEqual({
     status: 200,
     body: {
-      products: [{ ...PRODUCT, saleMode: 'direct', attributes: request }],
+      products: [{ ...PRODUCT, saleMode: 'direct', attributes: request, available: 3 }],
       total: 1,
       categories: [{ name: 'first', productCount: 1 }],
     },
   });
+});
+
+test('without inventory, products are shown without their stock', async () => {
+  stockIsDown = true;
+  expect(await get('/api/products/known')).toMatchObject({
+    status: 200,
+    body: { available: null },
+  });
+});
+
+test('sets the stock', async () => {
+  expect(await send('PUT', '/api/admin/stock/known', { available: 7 })).toEqual({
+    status: 200,
+    body: { productId: 'known', available: 7, reserved: 1 },
+  });
+  for (const body of [{}, { available: '7' }, { available: 1.5 }, { available: 2 ** 32 + 5 }]) {
+    expect((await send('PUT', '/api/admin/stock/known', body)).status).toBe(400);
+  }
+});
+
+const USER = ['demo', 'demo@example.com'];
+const LINES = [{ productId: 'known', quantity: 2 }];
+
+test('creates an order for the demo user', async () => {
+  const body = { lines: LINES, paymentMethod: 'test_declined' };
+  const answer = await send('POST', '/api/checkout', body, { 'Idempotency-Key': 'key-1' });
+  expect(answer).toEqual({ status: 201, body: ORDER_JSON });
+  const paymentMethod = PaymentMethod.PAYMENT_METHOD_TEST_DECLINED;
+  expect(received).toEqual({
+    request: { idempotencyKey: 'key-1', lines: LINES, paymentMethod },
+    user: USER,
+  });
+});
+
+test.each([
+  ['no body', undefined],
+  ['no lines', { paymentMethod: 'test_success' }],
+  ['an empty line', { lines: [null], paymentMethod: 'test_success' }],
+  ['half a card', { lines: [{ productId: 'a', quantity: 0.5 }], paymentMethod: 'test_success' }],
+  [
+    'a huge quantity',
+    { lines: [{ productId: 'a', quantity: 2 ** 32 + 1 }], paymentMethod: 'test_success' },
+  ],
+  ['no payment method', { lines: LINES }],
+  ['an unknown payment method', { lines: LINES, paymentMethod: 'gold' }],
+])('a checkout with %s is a 400', async (_name, body) => {
+  expect(await send('POST', '/api/checkout', body)).toMatchObject({
+    status: 400,
+    body: { error: { code: 'INVALID_ARGUMENT' } },
+  });
+});
+
+test('lists the orders of the demo user', async () => {
+  expect(await get('/api/orders?page=2')).toEqual({
+    status: 200,
+    body: { orders: [ORDER_JSON], total: 1 },
+  });
+  expect(received).toEqual({ request: { page: 2, pageSize: 24 }, user: USER });
+});
+
+test('returns an order with its payment', async () => {
+  const payment = {
+    id: 'p',
+    status: 'FAILED',
+    amountCents: 500,
+    reason: 'card_declined',
+    createdAt: ORDER_JSON.createdAt,
+  };
+  expect(await get('/api/orders/paid')).toEqual({ status: 200, body: { ...ORDER_JSON, payment } });
+  expect(received.user).toEqual(USER);
+  expect(await get('/api/orders/unpaid')).toMatchObject({ status: 200, body: { payment: null } });
+  expect((await get('/api/orders/other')).status).toBe(404);
+  expect((await get('/api/orders/broken')).status).toBe(500);
 });
 
 test.each([

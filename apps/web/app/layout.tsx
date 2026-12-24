@@ -2,6 +2,10 @@ import type { Metadata } from 'next';
 import { Rethink_Sans } from 'next/font/google';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
+import { AutoRefresh } from '../components/auto-refresh';
+import { Icon } from '../components/icon';
+import { getOrders } from '../lib/api';
+import { isOpen } from '../lib/order';
 import { getTheme } from '../lib/theme';
 import './globals.css';
 
@@ -16,8 +20,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { default: name, template: `%s | ${name}` }, description: tagline };
 }
 
+// How many of the last orders are in progress. Undefined if order
+// does not answer: the shop stays open, and AutoRefresh asks again.
+async function countOpenOrders() {
+  try {
+    return (await getOrders(1)).orders.filter(isOpen).length;
+  } catch (error) {
+    console.warn('page shown without the number of orders:', error);
+    return undefined;
+  }
+}
+
 export default async function Layout({ children }: { children: ReactNode }) {
   const { name, colors } = await getTheme();
+  const openOrders = await countOpenOrders();
   // "primary" becomes the CSS variable --primary.
   const variables = Object.fromEntries(Object.entries(colors).map(([k, v]) => [`--${k}`, v]));
   return (
@@ -28,6 +44,16 @@ export default async function Layout({ children }: { children: ReactNode }) {
             <Link className="logo" href="/">
               {name}
             </Link>
+            <Link className="nav" href="/orders">
+              <Icon name="orders" />
+              Commandes
+              {!!openOrders && (
+                <b>
+                  {openOrders} <span className="sr">en cours</span>
+                </b>
+              )}
+            </Link>
+            {openOrders !== 0 && <AutoRefresh />}
           </div>
         </header>
         <main>{children}</main>
