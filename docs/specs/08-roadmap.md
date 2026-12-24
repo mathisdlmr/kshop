@@ -30,7 +30,7 @@ Six jalons. Chacun introduit une grande notion et laisse une boutique qui foncti
 | [x] | 1.5 Importeur : TCGdex vers `UpsertProduct`, images vers Garage | 576 produits en base. Une seconde exécution n'en ajoute aucun | 1.3 |
 | [x] | 1.6 Images servies par la gateway | Une carte s'affiche à `localhost:4001/api/images/me01-001.webp` | 1.4, 1.5 |
 | [x] | 1.7 `web` : liste paginée, filtre par extension, page produit, badge de rareté, thème `pokemon`, d'après [09-interface](09-interface.md) | On parcourt les cartes sur `localhost:4000` | 1.4, 1.6 |
-| [ ] | 1.8 Dockerfiles et CI des images : construction, Trivy, GHCR | Quatre images publiées depuis `main` (trois services et l'importeur) | 1.7 |
+| [x] | 1.8 Dockerfiles et CI des images : construction, Trivy, GHCR | Quatre images publiées depuis `main` (trois services et l'importeur) | 1.7 |
 | [x] | 1.9 Chart Helm : services, base CloudNativePG et ses sauvegardes, CronJob d'import, NetworkPolicies, Ingress | `helm template` passe kubeconform | 1.8 |
 | [ ] | 1.10 PR dans `k3s-project`, fusionnée à la main, après avoir vérifié que Cloudflare Access protège l'adresse | Critère de fin du jalon | 1.9 |
 | [ ] | 1.11 Bilan M1 et ADR sur gRPC | `docs/bilan.md` existe | 1.10 |
