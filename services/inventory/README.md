@@ -11,7 +11,19 @@ Contrat : [inventory.proto](../../contracts/proto/kshop/inventory/v1/inventory.p
 | `GetStock` | le stock de 100 produits au plus. Un produit sans stock enregistré est absent de la réponse |
 | `SetStock` | remplace `available`, crée la ligne si besoin et ne touche pas `reserved` |
 
-Une requête mal formée donne `INVALID_ARGUMENT`. Le service ne vérifie pas que le produit existe dans `catalog`. Les messages RabbitMQ arrivent avec la tâche 2.4.
+Une requête mal formée donne `INVALID_ARGUMENT`. Le service ne vérifie pas que le produit existe dans `catalog`.
+
+## Messages RabbitMQ
+
+Tous viennent de `order` et y retournent. Le déroulé est dans la [spec 03](../../docs/specs/03-commande.md#réserver-le-stock).
+
+| Message reçu | Effet | Réponse |
+|---|---|---|
+| `inventory.reserve` | met de côté toutes les lignes, ou aucune | `inventory.reserved` ou `inventory.rejected` |
+| `inventory.confirm` | les cartes réservées sont vendues | |
+| `inventory.release` | les cartes réservées reviennent en vente | |
+
+Une réponse est écrite dans la table `outbox`. C'est `outbox-relay` (tâche 2.5) qui la publie.
 
 ## Fichiers
 
@@ -19,20 +31,23 @@ Une requête mal formée donne `INVALID_ARGUMENT`. Le service ne vérifie pas qu
 |---|---|
 | `main.go` | démarrage, migrations, `/healthz` |
 | `grpc.go` | vérifie et traduit les messages gRPC |
+| `consumer.go` | traite les messages RabbitMQ |
 | `store.go` | tout le SQL |
-| `migrations/` | table `stock` |
+| `migrations/` | tables `stock`, `reservations`, `outbox` et `processed_messages` |
 
-Ce qui est commun aux services Go est dans `packages/go-kit/service.go` : logs, délai de 2 secondes par appel, arrêt propre.
+Ce qui est commun aux services Go est dans `packages/go-kit` : `service.go` (logs, délai de 2 secondes par appel, arrêt propre), `rabbitmq.go` (réception, reprises et DLQ) et `messages.go` (traiter un message une seule fois, écrire dans l'outbox).
 
 ## Variables
 
 | Variable | Rôle |
 |---|---|
 | `INVENTORY_DATABASE_URL` | connexion PostgreSQL |
+| `RABBITMQ_URL` | connexion RabbitMQ |
+| `RETRY_MIN_MS`, `RETRY_MAX_MS` | attente avant de retenter un message : la première, et la plus longue |
 
 ## Lancer
 
-PostgreSQL doit tourner (voir le [README](../../README.md) de la racine). Depuis la racine :
+PostgreSQL et RabbitMQ doivent tourner (voir le [README](../../README.md) de la racine). Depuis la racine :
 
 ```sh
 set -a; source .env; set +a              # charge les variables dans ce terminal
@@ -46,6 +61,8 @@ Si l'erreur `password authentication failed for user "inventory"` apparaît, la 
 ```sh
 docker compose exec -T postgres bash -s inventory < deploy/local/postgres-init.sh
 ```
+
+Changer `RETRY_MIN_MS` ou `RETRY_MAX_MS` demande de supprimer d'abord la file `inventory` dans RabbitMQ, sinon le service ne reçoit rien et journalise `PRECONDITION_FAILED`.
 
 Fixer puis lire un stock :
 
