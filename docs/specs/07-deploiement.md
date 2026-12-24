@@ -6,7 +6,7 @@ Le cluster est un k3s 1.37.4 de deux nœuds, piloté par Argo CD depuis le dép�
 
 Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager, External Secrets (Infisical), Longhorn, CloudNativePG avec le plugin Barman Cloud, kube-prometheus-stack, Loki, Tempo, Alloy, et Garage sur le NAS. kshop réutilise tout cela et n'installe pas de seconde pile d'observabilité.
 
-À installer, chacun au jalon qui en a besoin : RabbitMQ Cluster Operator (M2), Keycloak (M3), Strimzi (M4), KEDA (M6).
+À installer, chacun au jalon qui en a besoin : RabbitMQ Cluster Operator (M2, manifeste officiel, car il n'a pas de chart Helm), Keycloak (M3), Strimzi (M4), KEDA (M6).
 
 ## Forme du déploiement
 
@@ -15,10 +15,12 @@ Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager,
 - L'Application Argo CD et les values du homelab sont dans `k3s-project`, comme pour khoster. La CI n'écrit pas dans ce dépôt.
 - Les migrations s'exécutent dans un initContainer du service concerné.
 - L'importeur est un CronJob suspendu, lancé avec `kubectl create job import-1 --from=cronjob/importer`.
-- Une base et un utilisateur par service, créés par CloudNativePG, qui génère aussi le mot de passe. Aucun n'est à ranger dans Infisical.
+- Une base et un utilisateur par service, créés par CloudNativePG, qui génère aussi le mot de passe. Aucun n'est à ranger dans Infisical. C'est pareil pour RabbitMQ : son opérateur écrit l'adresse et le mot de passe dans un Secret.
+- RabbitMQ a un seul nœud. Un redémarrage coupe les messages 71 secondes, surtout à cause d'une attente de 60 secondes prévue pour les clusters à plusieurs nœuds. Une commande passée pendant ce temps a abouti (mesuré le 2026-12-24 dans un cluster d'essai).
+- Son disque fait 5 Gio, parce que RabbitMQ refuse les messages quand il reste moins de 2 Go.
 - Un pod qui s'arrête répond encore 5 secondes, le temps que le trafic parte ailleurs. Mesuré le 2026-12-24 dans un cluster d'essai : 4 872 requêtes pendant un redéploiement, aucune perdue.
 - Un service qui consomme RabbitMQ (M2) peut mettre 45 secondes à s'arrêter : 30 pour le message en cours, 13,5 mesurées avec un RabbitMQ figé (29 en tout pour `order`, en NestJS). S'y ajoutent 5 secondes de `preStop` et jusqu'à 15 pour fermer les connexions à une base figée. Si le collecteur de traces ne répond pas, l'envoi des dernières traces prend environ 2 secondes de plus. Son `terminationGracePeriodSeconds` sera donc de 75. Un relais s'arrête en 16 secondes quand RabbitMQ manque de mémoire (mesuré), donc 60 lui suffisent.
-- Argo CD suit le chart de `main`, mais le tag des images est figé dans `k3s-project`. Un nouveau service entre donc dans le chart avec la PR qui change ce tag, sinon le cluster demande une image qui n'existe pas. Pour M2, c'est la tâche 2.14 : `order`, `inventory`, `payment`, leurs relais, `INVENTORY_GRPC_URL` pour l'importeur, et pour la gateway `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL`, `DEMO_USER_ID` et `DEMO_USER_EMAIL`. Les deux refusent de démarrer sans leurs variables : ne pas changer le tag avant.
+- Argo CD suit le chart de `main`, mais le tag des images est figé dans `k3s-project`. Un nouveau service entre donc dans le chart avec la PR qui change ce tag, sinon le cluster demande une image qui n'existe pas. Ordre pour M2 : installer l'opérateur RabbitMQ, fusionner le chart, puis changer le tag. Entre les deux dernières étapes, les nouveaux pods attendent leur image et l'ancienne version continue de répondre. Il reste ensuite à relancer l'import, qui donne un stock aux cartes déjà présentes.
 - Pas de `livenessProbe` : redémarrer un service ne répare pas une base en panne, et Kubernetes relance déjà un processus qui s'arrête.
 
 Chaque pod respecte le profil `restricted` : utilisateur non root, système de fichiers en lecture seule, aucune capability, `automountServiceAccountToken: false`. Il a des `requests` CPU et mémoire et une limite mémoire, sans limite CPU.
@@ -51,13 +53,13 @@ Tout Ingress du homelab est public par le tunnel Cloudflare. La boutique passe d
 
 ## Mémoire
 
-Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus. Premier relevé, le 2026-12-24, quelques minutes après le déploiement : 73 Mio pour `catalog`, 60 pour `gateway`, 51 pour `web` et 88 pour PostgreSQL.
+Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus. Premier relevé, le 2026-12-24, quelques minutes après le déploiement : 73 Mio pour `catalog`, 60 pour `gateway`, 51 pour `web` et 88 pour PostgreSQL. Dans un cluster d'essai, le même jour : 123 Mio pour RabbitMQ, 34 pour son opérateur, 86 pour `order`, 12 pour `inventory` et `payment`, 12 à 28 par relais.
 
 | Composant | `requests` mémoire | Jalon |
 |---|---|---|
 | PostgreSQL (1 instance) | 1 Gio | M1 |
 | web, gateway, catalog | 3 × 256 Mio | M1 |
-| RabbitMQ (1 nœud) et son opérateur | 768 Mio | M2 |
+| RabbitMQ (1 nœud) et son opérateur | 256 + 64 Mio | M2 |
 | order, inventory, payment, 3 relais | 256 + 5 × 64 Mio | M2 |
 | Keycloak | 1 Gio | M3 |
 | Redis, Mailpit, cart, notification | 640 Mio | M3 |
@@ -75,7 +77,7 @@ L'objectif tient en une phrase : retrouver tout le parcours d'une commande à pa
 - Traces OpenTelemetry en OTLP vers Alloy, puis Tempo. En local, l'image `grafana/otel-lgtm` remplace toute la pile.
 - Le contexte de trace traverse l'outbox grâce à la colonne `traceparent`. Sans elle, la trace s'arrêterait à l'écriture en base.
 - L'attribut `order.id` est posé sur les spans et `order_id` sur les logs. Chaque log écrit pendant un traitement porte aussi le `trace_id`. Le relais écrit le `traceparent`, qui le contient. Le détail est dans l'[ADR 0013](../adr/0013-traces.md).
-- La variable `OTEL_EXPORTER_OTLP_ENDPOINT` active l'envoi. Le chart la reçoit à la tâche 2.14.
+- La variable `OTEL_EXPORTER_OTLP_ENDPOINT` active l'envoi. Sur le cluster, elle vient de la valeur `otlpEndpoint` du chart.
 
 | Mesure | Source | Alerte |
 |---|---|---|
@@ -88,7 +90,7 @@ Prometheus lit la page `/metrics` de chaque service. Les services n'ont donc pas
 
 Pour RabbitMQ, la page à lire est `/metrics/detailed?family=queue_coarse_metrics`, sur le port 15692. La page `/metrics` additionne toutes les files et ne montre pas une DLQ.
 
-Les alertes sont dans `deploy/chart/rules/` et le tableau de bord dans `deploy/chart/dashboards/`. La boutique locale lit ces fichiers, et le chart les reprendra à la tâche 2.14. La tâche 2.14 devra aussi laisser Prometheus joindre les ports de santé et le port 15692 de RabbitMQ.
+Les alertes sont dans `deploy/chart/rules/` et le tableau de bord dans `deploy/chart/dashboards/`. La boutique locale et le chart lisent les mêmes fichiers. Sur le cluster, un `PodMonitor` dit à Prometheus quoi lire, et une règle réseau lui ouvre les ports de santé et le port 15692 de RabbitMQ.
 
 Deux cas où les alertes de kshop se taisent :
 
