@@ -501,6 +501,7 @@ dd {
 }
 /* The colours of a status are the same in every theme. */
 .status {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 7px;
