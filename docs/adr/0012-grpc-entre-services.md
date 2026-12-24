@@ -1,6 +1,6 @@
 # 0012 : gRPC entre les services, avec un contrat écrit d'abord
 
-Statut : proposé (2026-12-24)
+Statut : accepté (2026-12-24)
 
 ## Problème
 

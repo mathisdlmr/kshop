@@ -38,4 +38,4 @@ Une page par décision : le problème, le choix, ce qu'on a appris. La dernière
 | [0009](adr/0009-images-servies-par-la-gateway.md) | Les images passent par la gateway | accepté |
 | [0010](adr/0010-acces-prive.md) | Boutique derrière Cloudflare Access | accepté |
 | [0011](adr/0011-produit-masque.md) | `sale_mode = hidden` remplace `product.deleted` | accepté |
-| [0012](adr/0012-grpc-entre-services.md) | gRPC entre les services, avec un contrat écrit d'abord | proposé |
+| [0012](adr/0012-grpc-entre-services.md) | gRPC entre les services, avec un contrat écrit d'abord | accepté |
