@@ -48,7 +48,7 @@ Tout Ingress du homelab est public par le tunnel Cloudflare. La boutique passe d
 
 ## Mémoire
 
-Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus.
+Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus. Premier relevé, le 2026-12-24, quelques minutes après le déploiement : 73 Mio pour `catalog`, 60 pour `gateway`, 51 pour `web` et 88 pour PostgreSQL.
 
 | Composant | `requests` mémoire | Jalon |
 |---|---|---|

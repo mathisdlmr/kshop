@@ -14,4 +14,5 @@ Autre option : aucun Ingress, et un accès par `kubectl port-forward`. C'est plu
 
 ## Ce qu'on a appris
 
-À compléter en fin de M1.
+- La vérification avant l'Ingress a servi : l'adresse n'était pas encore protégée, alors qu'on la croyait réglée. Sans elle, la boutique aurait été publique dès son déploiement.
+- Le contrôle tient en une commande : `curl -I https://kshop.mdlmr.fr` doit renvoyer vers la page de connexion de Cloudflare.
