@@ -10,7 +10,8 @@ plugins:
   - local: protoc-gen-ts_proto
     out: contracts/gen/ts
     # The services load the .proto files at startup: only types and NestJS decorators are needed.
-    opt: [nestJs=true, importSuffix=.js]
+    # addGrpcMetadata: a call can carry the user, see docs/specs/01-architecture.md.
+    opt: [nestJs=true, importSuffix=.js, addGrpcMetadata=true]
     # Also generates the type of google.protobuf.Timestamp.
     include_imports: true
     include_wkt: true

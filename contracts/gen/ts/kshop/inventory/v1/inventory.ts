@@ -5,6 +5,7 @@
 // source: kshop/inventory/v1/inventory.proto
 
 /* eslint-disable */
+import type { Metadata, ServerUnaryCall } from "@grpc/grpc-js";
 import { GrpcMethod, GrpcStreamMethod } from "@nestjs/microservices";
 import { Observable } from "rxjs";
 
@@ -46,11 +47,11 @@ export const KSHOP_INVENTORY_V1_PACKAGE_NAME = "kshop.inventory.v1";
 export interface InventoryServiceClient {
   /** A product whose stock was never set is absent from the response: that is not a stock of 0. */
 
-  getStock(request: GetStockRequest): Observable<GetStockResponse>;
+  getStock(request: GetStockRequest, metadata?: Metadata): Observable<GetStockResponse>;
 
   /** Sets the quantity for sale, whatever it was. Does not touch what is reserved. */
 
-  setStock(request: SetStockRequest): Observable<SetStockResponse>;
+  setStock(request: SetStockRequest, metadata?: Metadata): Observable<SetStockResponse>;
 }
 
 /** Owns the stock. Reserving goes through RabbitMQ, not here (docs/specs/02-messages.md). */
@@ -58,11 +59,19 @@ export interface InventoryServiceClient {
 export interface InventoryServiceController {
   /** A product whose stock was never set is absent from the response: that is not a stock of 0. */
 
-  getStock(request: GetStockRequest): Promise<GetStockResponse> | Observable<GetStockResponse> | GetStockResponse;
+  getStock(
+    request: GetStockRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<GetStockRequest, GetStockResponse>,
+  ): Promise<GetStockResponse> | Observable<GetStockResponse> | GetStockResponse;
 
   /** Sets the quantity for sale, whatever it was. Does not touch what is reserved. */
 
-  setStock(request: SetStockRequest): Promise<SetStockResponse> | Observable<SetStockResponse> | SetStockResponse;
+  setStock(
+    request: SetStockRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<SetStockRequest, SetStockResponse>,
+  ): Promise<SetStockResponse> | Observable<SetStockResponse> | SetStockResponse;
 }
 
 export function InventoryServiceControllerMethods() {

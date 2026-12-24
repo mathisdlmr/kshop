@@ -5,6 +5,7 @@
 // source: kshop/catalog/v1/catalog.proto
 
 /* eslint-disable */
+import type { Metadata, ServerUnaryCall } from "@grpc/grpc-js";
 import { GrpcMethod, GrpcStreamMethod } from "@nestjs/microservices";
 import { Observable } from "rxjs";
 
@@ -107,22 +108,22 @@ export const KSHOP_CATALOG_V1_PACKAGE_NAME = "kshop.catalog.v1";
 export interface CatalogServiceClient {
   /** Fails with NOT_FOUND if the product does not exist. Hidden products are returned. */
 
-  getProduct(request: GetProductRequest): Observable<GetProductResponse>;
+  getProduct(request: GetProductRequest, metadata?: Metadata): Observable<GetProductResponse>;
 
   /**
    * Returns the products that exist, hidden ones included, in no particular order.
    * Unknown ids are not an error.
    */
 
-  getProducts(request: GetProductsRequest): Observable<GetProductsResponse>;
+  getProducts(request: GetProductsRequest, metadata?: Metadata): Observable<GetProductsResponse>;
 
   /** Lists visible products, sorted by category then sku. */
 
-  listProducts(request: ListProductsRequest): Observable<ListProductsResponse>;
+  listProducts(request: ListProductsRequest, metadata?: Metadata): Observable<ListProductsResponse>;
 
   /** Creates the product, or updates the one with the same sku. */
 
-  upsertProduct(request: UpsertProductRequest): Observable<UpsertProductResponse>;
+  upsertProduct(request: UpsertProductRequest, metadata?: Metadata): Observable<UpsertProductResponse>;
 }
 
 /** Owns the products: names, prices, images and categories. Stock belongs to inventory. */
@@ -132,6 +133,8 @@ export interface CatalogServiceController {
 
   getProduct(
     request: GetProductRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<GetProductRequest, GetProductResponse>,
   ): Promise<GetProductResponse> | Observable<GetProductResponse> | GetProductResponse;
 
   /**
@@ -141,18 +144,24 @@ export interface CatalogServiceController {
 
   getProducts(
     request: GetProductsRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<GetProductsRequest, GetProductsResponse>,
   ): Promise<GetProductsResponse> | Observable<GetProductsResponse> | GetProductsResponse;
 
   /** Lists visible products, sorted by category then sku. */
 
   listProducts(
     request: ListProductsRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<ListProductsRequest, ListProductsResponse>,
   ): Promise<ListProductsResponse> | Observable<ListProductsResponse> | ListProductsResponse;
 
   /** Creates the product, or updates the one with the same sku. */
 
   upsertProduct(
     request: UpsertProductRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<UpsertProductRequest, UpsertProductResponse>,
   ): Promise<UpsertProductResponse> | Observable<UpsertProductResponse> | UpsertProductResponse;
 }
 

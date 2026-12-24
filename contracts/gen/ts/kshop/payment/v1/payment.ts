@@ -5,6 +5,7 @@
 // source: kshop/payment/v1/payment.proto
 
 /* eslint-disable */
+import type { Metadata, ServerUnaryCall } from "@grpc/grpc-js";
 import { GrpcMethod, GrpcStreamMethod } from "@nestjs/microservices";
 import { Observable } from "rxjs";
 import { Timestamp } from "../../../google/protobuf/timestamp.js";
@@ -49,7 +50,7 @@ export interface PaymentServiceClient {
    * a payment.
    */
 
-  getPayment(request: GetPaymentRequest): Observable<GetPaymentResponse>;
+  getPayment(request: GetPaymentRequest, metadata?: Metadata): Observable<GetPaymentResponse>;
 }
 
 /** Owns the simulated payments. Charging goes through RabbitMQ, not here (docs/specs/02-messages.md). */
@@ -62,6 +63,8 @@ export interface PaymentServiceController {
 
   getPayment(
     request: GetPaymentRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<GetPaymentRequest, GetPaymentResponse>,
   ): Promise<GetPaymentResponse> | Observable<GetPaymentResponse> | GetPaymentResponse;
 }
 

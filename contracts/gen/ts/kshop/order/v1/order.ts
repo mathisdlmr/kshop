@@ -5,6 +5,7 @@
 // source: kshop/order/v1/order.proto
 
 /* eslint-disable */
+import type { Metadata, ServerUnaryCall } from "@grpc/grpc-js";
 import { GrpcMethod, GrpcStreamMethod } from "@nestjs/microservices";
 import { Observable } from "rxjs";
 import { Timestamp } from "../../../google/protobuf/timestamp.js";
@@ -116,15 +117,15 @@ export interface OrderServiceClient {
    * for direct sale.
    */
 
-  createOrder(request: CreateOrderRequest): Observable<CreateOrderResponse>;
+  createOrder(request: CreateOrderRequest, metadata?: Metadata): Observable<CreateOrderResponse>;
 
   /** Fails with NOT_FOUND if the order does not exist or belongs to someone else. */
 
-  getOrder(request: GetOrderRequest): Observable<GetOrderResponse>;
+  getOrder(request: GetOrderRequest, metadata?: Metadata): Observable<GetOrderResponse>;
 
   /** Lists the orders of the user, most recent first. */
 
-  listOrders(request: ListOrdersRequest): Observable<ListOrdersResponse>;
+  listOrders(request: ListOrdersRequest, metadata?: Metadata): Observable<ListOrdersResponse>;
 }
 
 /**
@@ -143,16 +144,24 @@ export interface OrderServiceController {
 
   createOrder(
     request: CreateOrderRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<CreateOrderRequest, CreateOrderResponse>,
   ): Promise<CreateOrderResponse> | Observable<CreateOrderResponse> | CreateOrderResponse;
 
   /** Fails with NOT_FOUND if the order does not exist or belongs to someone else. */
 
-  getOrder(request: GetOrderRequest): Promise<GetOrderResponse> | Observable<GetOrderResponse> | GetOrderResponse;
+  getOrder(
+    request: GetOrderRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<GetOrderRequest, GetOrderResponse>,
+  ): Promise<GetOrderResponse> | Observable<GetOrderResponse> | GetOrderResponse;
 
   /** Lists the orders of the user, most recent first. */
 
   listOrders(
     request: ListOrdersRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<ListOrdersRequest, ListOrdersResponse>,
   ): Promise<ListOrdersResponse> | Observable<ListOrdersResponse> | ListOrdersResponse;
 }
 
