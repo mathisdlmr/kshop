@@ -62,10 +62,10 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | | `UpsertProduct` | un produit sans `id`, identifié par `sku`. `sale_mode` est facultatif : `direct` à la création, inchangé à la mise à jour | le produit avec son `id` |
 | `order` | `CreateOrder` | `idempotency_key`, lignes (`product_id`, `quantity`), `payment_method` | la commande `PENDING` |
 | | `GetOrder` | `id` | la commande et ses lignes. `NOT_FOUND` si elle est à quelqu'un d'autre |
-| | `ListOrders` | `page`, `page_size` | les commandes de l'utilisateur |
+| | `ListOrders` | `page`, `page_size` (100 au plus) | les commandes de l'utilisateur, la plus récente d'abord, et `total` |
 | `inventory` | `GetStock` | liste de `product_id` | `available` et `reserved` par produit. Un produit sans stock enregistré est absent de la réponse, ce qui le distingue d'un stock à 0 |
-| | `SetStock` | `product_id`, `available` | le stock. La valeur est absolue et ne touche pas `reserved` |
-| `payment` | `GetPayment` | `order_id` | statut, montant, motif de refus |
+| | `SetStock` | `product_id`, `available` (0 ou plus) | le stock. La valeur est absolue et ne touche pas `reserved` |
+| `payment` | `GetPayment` | `order_id` | statut, montant, motif de refus. `NOT_FOUND` tant que la commande n'est pas arrivée au paiement |
 | `cart` | `GetCart`, `SetItem`, `ClearCart` | détaillées en M3 | |
 | `search` | `SearchProducts` | détaillée en M4 | |
 | `collection` | `GetCollection` | détaillée en M4 | |

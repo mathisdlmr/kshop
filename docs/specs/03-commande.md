@@ -29,7 +29,7 @@ sequenceDiagram
 
 `CreateOrder` fait, dans l'ordre :
 
-1. Vérifier l'entrée : entre 1 et 100 lignes (la limite de `GetProducts`), quantités entre 1 et 99, pas de produit en double.
+1. Vérifier l'entrée : entre 1 et 100 lignes (la limite de `GetProducts`), quantités entre 1 et 99, pas de produit en double, moyen de paiement connu.
 2. Chercher une commande avec le même couple (`user_id`, `idempotency_key`). Si elle existe, la renvoyer telle quelle.
 3. Demander les produits à `catalog`. Un produit absent donne `NOT_FOUND`. Un produit dont `sale_mode` n'est pas `direct` donne `FAILED_PRECONDITION`.
 4. Dans une transaction, enregistrer la commande `PENDING`, ses lignes et `inventory.reserve` dans l'outbox.
@@ -72,6 +72,8 @@ Si une ligne échoue, un retour au savepoint annule les précédentes. La transa
 | `inventory.release` | `reserved` diminue, `available` augmente, la réservation passe à `RELEASED` |
 
 ## Simuler le paiement
+
+Dans `payment.charge`, `payment_method` est le nom de l'énumération gRPC en minuscules et sans préfixe : `PAYMENT_METHOD_TEST_SUCCESS` devient `test_success`.
 
 | `payment_method` | Résultat |
 |---|---|
