@@ -195,8 +195,8 @@ function checkInput({ idempotencyKey, lines }: OrderInput) {
 }
 
 // Returns false if the order is not in the expected status: the message came too late, or the order
-// does not exist. The log comes just before the commit: if it fails, the message is tried and
-// logged again.
+// does not exist. The log comes before the commit: if that fails, the message is tried and logged
+// again.
 async function changeStatus(
   tx: Prisma.TransactionClient,
   id: string,

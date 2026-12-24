@@ -78,10 +78,10 @@ grpcurl -plaintext -import-path contracts/proto -proto kshop/order/v1/order.prot
 
 Relancer la même commande renvoie la même commande. Changer `idempotency_key` en crée une autre.
 
-Seul, `order` laisse la commande `PENDING`. Pour la voir passer à `CONFIRMED`, arrêter le `pnpm start` puis lancer tous les services dans Docker :
+Seul, `order` laisse la commande `PENDING`. Pour la voir passer à `CONFIRMED`, arrêter les services lancés à la main, `catalog` compris, puis tout lancer dans Docker :
 
 ```sh
 docker compose --profile shop up -d --build order order-relay inventory inventory-relay payment payment-relay
 ```
 
-Relancer le même `grpcurl` quelques secondes plus tard montre le nouveau statut. `PAYMENT_METHOD_TEST_DECLINED` simule un paiement refusé, `PAYMENT_METHOD_TEST_SLOW` un paiement de 10 secondes.
+Relancer le même `grpcurl` quelques secondes plus tard montre le nouveau statut. Sans stock enregistré pour ce produit, la commande finit `CANCELLED` ([inventory](../inventory/README.md) explique `SetStock`). `PAYMENT_METHOD_TEST_DECLINED` simule un paiement refusé, `PAYMENT_METHOD_TEST_SLOW` un paiement de 10 secondes.

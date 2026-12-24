@@ -77,8 +77,12 @@ export class Consumer {
       let current = Promise.resolve();
       const ended = new Promise<void>((resolve) => {
         channel.on('close', resolve);
-        channel.on('cancel', resolve); // the queue was deleted
+        channel.on('cancel', () => {
+          reason = 'the queue was deleted';
+          resolve();
+        });
         signal.addEventListener('abort', () => resolve(), { once: true });
+        if (signal.aborted) resolve(); // stopped while connecting: the event is already past
       });
       const { consumerTag } = await channel.consume(this.service, (delivery) => {
         if (delivery) current = this.process(channel, delivery);
@@ -130,6 +134,7 @@ export class Consumer {
     try {
       const message = decode(delivery.content);
       fields.message_id = message.id;
+      fields.type = message.type; // the routing key is another one if a person moved the message
       await this.handle(message);
     } catch (error) {
       const retry = !(error instanceof UnreadableError);

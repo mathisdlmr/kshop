@@ -108,6 +108,14 @@ test('messages are handled one at a time, and stopping finishes the current one'
   expect(await waiting('stop')).toBe(1); // the other message waits for the next start
 });
 
+test.each([0, 10, 50])('stops even %i ms after its start, while connecting', async (delay) => {
+  consumer = new Consumer('early-stop', ['early-stop'], async () => {});
+  consumer.start();
+  await sleep(delay);
+  const stopped = consumer.stop().then(() => 'stopped');
+  expect(await Promise.race([stopped, sleep(3_000, 'stuck')])).toBe('stopped');
+});
+
 test('receives messages again after a lost connection', async () => {
   const handle = vi.fn().mockResolvedValue(undefined);
   await start('reconnects', handle);
