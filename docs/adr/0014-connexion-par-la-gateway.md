@@ -1,6 +1,6 @@
 # 0014 : la gateway gère la connexion et garde le jeton dans un cookie
 
-Statut : proposé (2026-12-26)
+Statut : accepté (2026-12-26)
 
 ## Problème
 
