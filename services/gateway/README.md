@@ -9,6 +9,7 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 | `GET /api/products?category=&page=1&pageSize=24` | `ListProducts` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/products/:id` | `GetProduct` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/auth/login`, `GET /api/auth/callback`, `POST /api/auth/logout` | Keycloak, voir plus bas |
+| `GET /api/auth/me` | aucun service : l'`email` de la personne connectée |
 | `POST /api/checkout` | `CreateOrder` d'`order` |
 | `GET /api/orders?page=1&pageSize=24` | `ListOrders` d'`order` |
 | `GET /api/orders/:id` | `GetOrder` d'`order`, puis `GetPayment` de `payment` |
@@ -21,7 +22,7 @@ L'achat et les commandes demandent d'être connecté (401 sinon). La route `admi
 
 ## Connexion
 
-1. `/api/auth/login` envoie le navigateur vers la page de Keycloak, avec un nombre au hasard, `state`.
+1. `/api/auth/login?to=/orders` retient la page où revenir, puis envoie le navigateur vers la page de Keycloak, avec un nombre au hasard, `state`.
 2. La personne tape son mot de passe chez Keycloak. La gateway ne le voit jamais.
 3. Keycloak renvoie le navigateur vers `/api/auth/callback`, avec un code et le même `state`. S'il est différent, quelqu'un d'autre a commencé cette connexion : elle est refusée.
 4. La gateway échange le code contre deux jetons, directement avec Keycloak, et les range dans deux cookies.
@@ -29,11 +30,11 @@ L'achat et les commandes demandent d'être connecté (401 sinon). La route `admi
 | Cookie | Rôle | Durée |
 |---|---|---|
 | `access_token` | dit qui est la personne et son rôle, signé par Keycloak | 5 minutes |
-| `refresh_token` | sert à demander de nouveaux jetons | 30 minutes, renouvelées quand le navigateur appelle `/api` |
+| `refresh_token` | sert à demander de nouveaux jetons | 30 minutes, renouvelées avec `access_token` |
 
 À chaque requête protégée, `UserGuard` vérifie `access_token` avec les clés publiques de Keycloak, sans l'appeler. Si ce jeton a expiré, il en demande un nouveau avec `refresh_token`.
 
-Quand `web` prépare une page, la gateway peut aussi demander de nouveaux jetons, mais ils n'arrivent pas jusqu'au navigateur, qui garde les anciens. Ne pas activer « Revoke Refresh Token » dans Keycloak : l'ancien `refresh_token` serait alors refusé.
+Ces nouveaux jetons repartent dans les cookies de la réponse. Quand le navigateur demande une page à `web`, c'est `apps/web/proxy.ts` qui les lui transmet. Deux demandes au même moment peuvent alors utiliser le même `refresh_token`. Ne pas activer « Revoke Refresh Token » dans Keycloak : la seconde serait refusée.
 
 Le choix des cookies est expliqué dans l'[ADR 0014](../../docs/adr/0014-connexion-par-la-gateway.md).
 

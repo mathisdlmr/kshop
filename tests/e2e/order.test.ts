@@ -44,6 +44,11 @@ test('an accepted payment confirms the order and sells the cards', async () => {
   await waitForOrder(id, { status: 'CONFIRMED', payment: { status: 'SUCCEEDED' } });
   await waitForStock({ available: 3, reserved: 0 });
 
+  // Another account does not see it.
+  await expect(call('GET', `/orders/${id}`, undefined, admin)).rejects.toThrow('404');
+  const { orders } = await call('GET', '/orders', undefined, admin);
+  expect(orders).not.toContainEqual(expect.objectContaining({ id }));
+
   // Every message of the order belongs to the same trace.
   const traces = DATABASES.flatMap((database) =>
     sql(

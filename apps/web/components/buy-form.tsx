@@ -21,9 +21,10 @@ interface Props {
   productId: string;
   priceCents: number;
   available: number;
+  loginUrl: string;
 }
 
-export function BuyForm({ productId, priceCents, available }: Props) {
+export function BuyForm({ productId, priceCents, available, loginUrl }: Props) {
   const router = useRouter();
   // One key per visit of the page: a double click, or a new try after an error, cannot buy twice.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
@@ -54,6 +55,10 @@ export function BuyForm({ productId, priceCents, available }: Props) {
     if (response?.ok) {
       router.push('/orders');
       router.refresh(); // the counter of the header
+      return;
+    }
+    if (response?.status === 401) {
+      window.location.assign(loginUrl); // the session ended while the page was open
       return;
     }
     setSending(false);

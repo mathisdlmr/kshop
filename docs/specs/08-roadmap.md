@@ -80,7 +80,7 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 |---|---|---|---|
 | [x] | 3.1 Keycloak dans compose : realm importé au démarrage, rôle `admin`, deux comptes d'essai | Les deux comptes se connectent sur `localhost:8081` | [ADR 0014](../adr/0014-connexion-par-la-gateway.md) accepté |
 | [x] | 3.2 `gateway` : connexion, déconnexion, vérification du jeton, rôle `admin`, fin de l'utilisateur de démonstration. Tests d'achat et CI adaptés | Sans connexion, un achat répond 401. Un compte sans le rôle `admin` reçoit 403 sur `/api/admin/stock` | 3.1 |
-| [ ] | 3.3 `web` : boutons de connexion et de déconnexion, pages réservées, session qui dure tant qu'on navigue | Deux comptes ne voient pas les commandes l'un de l'autre | 3.2 |
+| [x] | 3.3 `web` : boutons de connexion et de déconnexion, pages réservées, session qui dure tant qu'on navigue | Deux comptes ne voient pas les commandes l'un de l'autre | 3.2 |
 
 ### Lot B : panier et email
 

@@ -27,6 +27,13 @@ Un élément dont le service n'existe pas encore est absent de la page. On n'aff
 
 La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille. Les trois encarts d'extension de la maquette montrent la progression de la collection, donc ils arrivent en M4. La bannière montre les quatre premières cartes et n'apparaît que sur la première page, sans filtre.
 
+## Connexion
+
+- Sans connexion, l'en-tête affiche « Se connecter » à la place de « Commandes », et la fiche « Se connecter pour acheter » à la place de l'achat. Depuis la fiche, on revient sur la fiche. Depuis l'en-tête, on revient à l'accueil.
+- Une fois connecté, l'en-tête affiche « Commandes », l'adresse email (sauf sur téléphone) et « Se déconnecter ».
+- La page des commandes demande une connexion si on l'ouvre sans être connecté.
+- La session dure tant qu'on navigue, et s'arrête après 30 minutes sans activité.
+
 ## Badges
 
 Un badge associe toujours une forme, une couleur et un mot : la couleur seule ne suffit pas à une personne daltonienne.

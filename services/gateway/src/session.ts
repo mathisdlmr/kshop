@@ -32,7 +32,7 @@ export function dropTokens(response: Response) {
   response.clearCookie('refresh_token', COOKIE);
 }
 
-type UserRequest = Request & { user: User };
+export type UserRequest = Request & { user: User };
 
 // @UseGuards(UserGuard): the route answers 401 to a visitor who is not logged in.
 @Injectable()

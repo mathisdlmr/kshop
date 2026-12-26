@@ -1,25 +1,15 @@
 import 'reflect-metadata';
 import { createHash } from 'node:crypto';
-import { Controller, Get, type INestApplication, Module, Req, UseGuards } from '@nestjs/common';
+import { type INestApplication, Module } from '@nestjs/common';
 import { APP_FILTER, NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { AuthController } from './auth.controller.js';
 import { ErrorFilter } from './error.filter.js';
 import { Keycloak } from './keycloak.js';
-import { UserGuard } from './session.js';
 import { CUSTOMER, startKeycloak } from './test/fake-keycloak.js';
 
-@Controller('user')
-class UserController {
-  @Get()
-  @UseGuards(UserGuard)
-  get(@Req() request: { user: object }) {
-    return request.user;
-  }
-}
-
 @Module({
-  controllers: [AuthController, UserController],
+  controllers: [AuthController],
   providers: [Keycloak, { provide: APP_FILTER, useClass: ErrorFilter }],
 })
 class TestModule {}
@@ -66,12 +56,24 @@ const KEPT = [
   expect.stringMatching(/^refresh_token=refresh-2; Max-Age=1800;.*HttpOnly; Secure; SameSite=Lax/),
 ];
 
-async function startLogin() {
-  const { status, location, set } = await call('/api/auth/login');
+async function startLogin(query = '') {
+  const { status, location, set } = await call(`/api/auth/login${query}`);
   expect(status).toBe(302);
   const cookies = Object.fromEntries(set.map((line) => line.split(';')[0].split('=')));
   return { query: new URL(location!).searchParams, cookies, location };
 }
+
+test.each([
+  ['/orders?page=2', 'http://shop.example/orders?page=2'],
+  ['//evil.example', 'http://shop.example'],
+  ['/\\evil.example', 'http://shop.example'],
+  ['https://evil.example/', 'http://shop.example'],
+  ['http://', 'http://shop.example'],
+])('after a login from "%s", the browser goes to %s', async (to, expected) => {
+  const { query, cookies } = await startLogin(`?to=${encodeURIComponent(to)}`);
+  const back = await call(`/api/auth/callback?code=abc&state=${query.get('state')}`, cookies);
+  expect(back.location).toBe(expected);
+});
 
 test('a login ends with the tokens in cookies', async () => {
   const { query, cookies, location } = await startLogin();
@@ -79,7 +81,7 @@ test('a login ends with the tokens in cookies', async () => {
   expect(query.get('redirect_uri')).toBe('http://shop.example/api/auth/callback');
 
   const back = await call(`/api/auth/callback?code=abc&state=${query.get('state')}`, cookies);
-  expect(back).toMatchObject({ status: 302, location: 'http://shop.example' });
+  expect(back).toMatchObject({ status: 302, location: 'http://shop.example/' });
   expect(back.set).toEqual(expect.arrayContaining(KEPT));
 
   const [{ endpoint, params }] = keycloak.calls;
@@ -96,18 +98,14 @@ test.each([
 ])('%s logs nobody in', async (_name, query, withCookies) => {
   const { cookies } = await startLogin();
   const back = await call(`/api/auth/callback?${query}`, withCookies ? cookies : {});
-  expect(back).toMatchObject({ status: 302, location: 'http://shop.example' });
+  expect(back).toMatchObject({ status: 302, location: 'http://shop.example/' });
   expect(back.set.join()).not.toContain('access_token');
   expect(keycloak.calls).toEqual([]);
 });
 
 test('a valid token gives the user, without calling Keycloak', async () => {
-  const { response, set } = await call('/user', { access_token: await keycloak.token() });
-  expect(await response.json()).toEqual({
-    id: CUSTOMER.sub,
-    email: CUSTOMER.email,
-    isAdmin: false,
-  });
+  const { response, set } = await call('/api/auth/me', { access_token: await keycloak.token() });
+  expect(await response.json()).toEqual({ email: CUSTOMER.email });
   expect(set).toEqual([]);
   expect(keycloak.calls).toEqual([]);
 });
@@ -120,14 +118,14 @@ test.each([
   ['a token for another application', { aud: 'account' }],
 ])('%s is a 401', async (_name, options) => {
   const cookies = options && { access_token: await keycloak.token(CUSTOMER, options) };
-  expect((await call('/user', cookies)).status).toBe(401);
+  expect((await call('/api/auth/me', cookies)).status).toBe(401);
 });
 
 test('an expired token is renewed', async () => {
   const access_token = await keycloak.token(CUSTOMER, { expiresIn: '-1s' });
   for (const cookies of [{ access_token, refresh_token: 'refresh-1' }, { refresh_token: 'r' }]) {
-    const { response, set } = await call('/user', cookies as Record<string, string>);
-    expect(await response.json()).toMatchObject({ id: CUSTOMER.sub });
+    const { response, set } = await call('/api/auth/me', cookies as Record<string, string>);
+    expect(await response.json()).toMatchObject({ email: CUSTOMER.email });
     expect(set).toEqual(KEPT);
   }
   expect(keycloak.calls[0].params).toMatchObject({
@@ -139,14 +137,14 @@ test('an expired token is renewed', async () => {
 test('when the session is over, the cookies are dropped', async () => {
   keycloak.answer = (_params, response) =>
     response.writeHead(400).end('{"error":"invalid_grant","error_description":"not active"}');
-  const { status, set } = await call('/user', { refresh_token: 'old' });
+  const { status, set } = await call('/api/auth/me', { refresh_token: 'old' });
   expect(status).toBe(401);
   expect(set).toEqual(DROPPED);
 });
 
 test('when Keycloak is broken, the answer is a 503 and the cookies stay', async () => {
   keycloak.answer = (_params, response) => response.writeHead(502).end('secret detail');
-  const { response, status, set } = await call('/user', { refresh_token: 'refresh-1' });
+  const { response, status, set } = await call('/api/auth/me', { refresh_token: 'refresh-1' });
   expect(status).toBe(503);
   expect(set).toEqual([]);
   expect(await response.text()).not.toContain('secret detail');
