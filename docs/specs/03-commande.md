@@ -98,7 +98,7 @@ Il n'y a pas d'expiration automatique des commandes bloquées. Une annulation su
 
 ## Panier (M3)
 
-La gateway lit `cart`, appelle `CreateOrder`, puis `ClearCart`. Si `ClearCart` échoue, elle journalise et répond normalement : le panier garde ses articles, la commande est bien passée. Le panier ne contient que des `product_id` et des quantités. Les prix affichés viennent de `catalog`.
+Le navigateur envoie les lignes que la page affiche, comme en M2. La gateway appelle `CreateOrder`, puis `ClearCart`. Elle ne relit pas `cart` : si la réponse d'un achat se perd, le panier est déjà vide au nouvel essai, et il faut pourtant retrouver la même commande. La personne achète aussi exactement ce qu'elle a vu. Si `ClearCart` échoue, elle journalise et répond normalement : le panier garde ses articles, la commande est bien passée. Le panier ne contient que des `product_id` et des quantités. Les prix affichés viennent de `catalog`.
 
 ## Enchères (M5)
 

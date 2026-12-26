@@ -12,8 +12,11 @@ test.each(files)('%s has the common envelope', (file) => {
     type: file.replace('.json', ''),
     version: 1,
     occurred_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/),
-    data: expect.objectContaining({ order_id: expect.stringMatching(UUID) }),
+    data: expect.any(Object),
   });
+  // A notification keeps it with what the email shows.
+  const { order_id } = message.data.params ?? message.data;
+  expect(order_id).toMatch(UUID);
 });
 
 test('every message has its own id', () => {
