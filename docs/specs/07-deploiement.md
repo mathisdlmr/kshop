@@ -6,7 +6,9 @@ Le cluster est un k3s 1.37.4 de deux nœuds, piloté par Argo CD depuis le dép�
 
 Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager, External Secrets (Infisical), Longhorn, CloudNativePG avec le plugin Barman Cloud, kube-prometheus-stack, Loki, Tempo, Alloy, et Garage sur le NAS. kshop réutilise tout cela et n'installe pas de seconde pile d'observabilité.
 
-À installer, chacun au jalon qui en a besoin : RabbitMQ Cluster Operator (M2, manifeste officiel, car il n'a pas de chart Helm), Keycloak (M3), Strimzi (M4), KEDA (M6).
+Le RabbitMQ Cluster Operator a été ajouté en M2, avec son manifeste officiel, car il n'a pas de chart Helm.
+
+À installer, chacun au jalon qui en a besoin : Keycloak (M3), Strimzi (M4), KEDA (M6).
 
 ## Forme du déploiement
 
@@ -53,7 +55,7 @@ Tout Ingress du homelab est public par le tunnel Cloudflare. La boutique passe d
 
 ## Mémoire
 
-Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus. Premier relevé, le 2026-12-24, quelques minutes après le déploiement : 73 Mio pour `catalog`, 60 pour `gateway`, 51 pour `web` et 88 pour PostgreSQL. Dans un cluster d'essai, le même jour : 123 Mio pour RabbitMQ, 34 pour son opérateur, 86 pour `order`, 12 pour `inventory` et `payment`, 12 à 28 par relais.
+Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus. Premier relevé, le 2026-12-24, quelques minutes après le déploiement : 73 Mio pour `catalog`, 60 pour `gateway`, 51 pour `web` et 88 pour PostgreSQL. Dans un cluster d'essai, le même jour : 123 Mio pour RabbitMQ, 34 pour son opérateur, 86 pour `order`, 12 pour `inventory` et `payment`, 12 à 28 par relais. Sur le vrai cluster, le lendemain, les valeurs sont proches (142 pour RabbitMQ).
 
 | Composant | `requests` mémoire | Jalon |
 |---|---|---|

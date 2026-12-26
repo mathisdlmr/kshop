@@ -14,4 +14,5 @@ Adapter le transport avec un sérialiseur sur mesure était possible, mais plus 
 
 ## Ce qu'on a appris
 
-À compléter en fin de M2.
+- La réception des messages tient en environ 200 lignes par langage, reconnexion et arrêt propre compris. Les deux versions ont la même forme, donc en comprendre une suffit.
+- Lire un message est la partie facile. L'essentiel du code traite les coupures : se reconnecter, finir le message en cours avant de s'arrêter, ne pas attendre sans fin un RabbitMQ figé.

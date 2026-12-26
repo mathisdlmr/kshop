@@ -17,4 +17,6 @@ Options écartées : une saga où chaque service réagit aux événements des au
 
 ## Ce qu'on a appris
 
-À compléter en fin de M2.
+- Tout le parcours d'une commande se lit dans une fonction, `handleAnswer`. La condition sur le statut courant suffit à ignorer une réponse en retard.
+- Un achat dure environ 2 secondes sur le cluster, alors que chaque étape prend quelques dizaines de millisecondes au plus. Le reste est l'attente des relais, qui lisent leur outbox toutes les 500 ms.
+- Une commande terminée peut encore attendre un message. Si `inventory.confirm` est bloqué, la commande est `CONFIRMED` mais son stock reste réservé. Regarder seulement les commandes en attente ne montre pas ce cas.

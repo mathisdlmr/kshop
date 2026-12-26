@@ -27,3 +27,6 @@ Mesuré le 2026-12-23 avec `rabbitmq:4.4-management` (4.4.2) et amqplib 2.4 :
 | `reject`, limite 5, reprises différées de 1 à 5 s | 6 | 15 s | oui |
 
 L'attente vaut `min` multiplié par le numéro de la tentative, plafonnée à `max`. La [documentation](https://www.rabbitmq.com/docs/quorum-queues) confirme que `nack` ne compte plus depuis la 4.3.
+
+- Un message renvoyé depuis la DLQ garde le compteur de ses anciens essais. Nos bibliothèques le lisent seulement si RabbitMQ signale une relivraison, sinon le premier nouvel essai serait numéroté à la suite des anciens.
+- Un service arrêté ne consomme aucun essai : ses messages attendent dans la file. Les essais ne s'épuisent que si le service tourne et que sa base ne répond pas.

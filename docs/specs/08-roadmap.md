@@ -69,16 +69,37 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 |---|---|---|---|
 | [x] | 2.12 Traces dans les deux bibliothèques et à travers l'outbox, `grafana/otel-lgtm` dans compose | Une recherche sur `order.id` dans Grafana affiche les quatre services dans une seule trace | 2.10 |
 | [x] | 2.13 Mesures, tableau de bord et alertes | Un message en DLQ rend l'alerte active | 2.12 |
-| [ ] | 2.14 Déploiement : images, `RabbitmqCluster`, relais, NetworkPolicies, PR dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 2.13 |
+| [x] | 2.14 Déploiement : images, `RabbitmqCluster`, relais, NetworkPolicies, PR dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 2.13 |
 | [ ] | 2.15 Bilan M2, « Ce qu'on a appris » des ADR 0003 à 0007 | `docs/bilan.md` à jour | 2.14 |
 
 ## M3 : boutique complète
 
-- Keycloak en local avec import de realm, puis sur le cluster. ADR : où vit le jeton côté navigateur.
-- Vérification du jeton dans la gateway, rôle `admin`, fin de l'utilisateur de démonstration.
-- `cart` sur Redis, page panier, « Ajouter » puis « − X + » sur la grille, appel à `ClearCart`.
-- `notification` et `notification.send`. SMTP réglé par variables : Mailpit par défaut, Resend possible sans changer le code.
-- Rejoue du scénario complet avec un vrai compte.
+### Lot A : on se connecte
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 3.1 Keycloak dans compose : realm importé au démarrage, rôle `admin`, deux comptes d'essai | Les deux comptes se connectent sur `localhost:8081` | [ADR 0014](../adr/0014-connexion-par-la-gateway.md) accepté |
+| [ ] | 3.2 `gateway` : connexion, déconnexion, vérification du jeton, rôle `admin`, fin de l'utilisateur de démonstration. Tests d'achat et CI adaptés | Sans connexion, un achat répond 401. Un compte sans le rôle `admin` reçoit 403 sur `/api/admin/stock` | 3.1 |
+| [ ] | 3.3 `web` : boutons de connexion et de déconnexion, pages réservées | Deux comptes ne voient pas les commandes l'un de l'autre | 3.2 |
+
+### Lot B : panier et email
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 3.4 Contrats : `cart.proto`, exemple JSON de `notification.send` | `buf lint` passe, le test des exemples aussi | 3.3 |
+| [ ] | 3.5 `cart` sur Redis : `GetCart`, `SetItem`, `ClearCart` | `grpcurl` remplit un panier et le relit. Une clé expire après 7 jours sans modification | 3.4 |
+| [ ] | 3.6 `gateway` et `web` : page panier, « Ajouter » puis « − X + » sur la grille, l'achat lit le panier et le vide | Achat de deux cartes différentes dans le navigateur | 3.5 |
+| [ ] | 3.7 `notification` : reçoit `notification.send`, envoie en SMTP. `order` l'envoie quand la commande est confirmée. Mailpit par défaut, Resend possible par variables | L'email d'une commande s'affiche sur `localhost:8026` | 3.4 |
+
+En parallèle : 3.5 et 3.7 après 3.4, chacun dans son dossier.
+
+### Lot C : tout ensemble, sur le cluster
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 3.8 Scénario complet dans `tests/e2e` : inscription, panier, achat, email | `pnpm test:e2e` passe | 3.6, 3.7 |
+| [ ] | 3.9 Déploiement : Keycloak, Redis, Mailpit, `cart`, `notification`, Cloudflare Access pour l'adresse de Keycloak, PR dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 3.8 |
+| [ ] | 3.10 Bilan M3, « Ce qu'on a appris » de l'ADR 0014 | `docs/bilan.md` à jour | 3.9 |
 
 ## M4 : lecteurs Kafka
 

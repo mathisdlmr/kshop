@@ -65,7 +65,7 @@ kubectl -n kshop create job import-2 --from=cronjob/importer
 kubectl -n kshop logs -f job/import-2
 ```
 
-Changer le numéro à chaque import : un Job terminé garde son nom.
+Attendre que `catalog` et `inventory` soient prêts (`kubectl -n kshop get pods`), sinon l'import s'arrête aussitôt. Changer le numéro à chaque import : un Job terminé garde son nom.
 
 Sans réglage, trois extensions sont importées. Pour tout importer, mettre `importer.args: [--all]` dans les values.
 
