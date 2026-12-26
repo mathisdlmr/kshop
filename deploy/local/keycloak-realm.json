@@ -1,0 +1,60 @@
+{
+  "realm": "kshop",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [{ "name": "admin", "description": "Can change the stock" }]
+  },
+  "clients": [
+    {
+      "clientId": "gateway",
+      "secret": "gateway",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["http://localhost:4000/api/auth/callback"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4000/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "gateway", "access.token.claim": "true" }
+        }
+      ]
+    }
+  ],
+  "scopeMappings": [{ "client": "gateway", "roles": ["admin"] }],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "customer@example.com",
+      "email": "customer@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Camille",
+      "lastName": "Client",
+      "credentials": [{ "type": "password", "value": "customer" }],
+      "realmRoles": ["default-roles-kshop"]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "admin@example.com",
+      "email": "admin@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Alex",
+      "lastName": "Admin",
+      "credentials": [{ "type": "password", "value": "admin" }],
+      "realmRoles": ["default-roles-kshop", "admin"]
+    }
+  ]
+}
