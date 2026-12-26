@@ -46,3 +46,4 @@ Une page par décision : le problème, le choix, ce qu'on a appris. La dernière
 | [0011](adr/0011-produit-masque.md) | `sale_mode = hidden` remplace `product.deleted` | accepté |
 | [0012](adr/0012-grpc-entre-services.md) | gRPC entre les services, avec un contrat écrit d'abord | accepté |
 | [0013](adr/0013-traces.md) | Traces OpenTelemetry, qui traversent RabbitMQ grâce à l'outbox | accepté |
+| [0014](adr/0014-connexion-par-la-gateway.md) | La gateway gère la connexion et garde le jeton dans un cookie | proposé |
