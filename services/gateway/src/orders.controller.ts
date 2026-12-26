@@ -1,4 +1,4 @@
-import { Metadata, status } from '@grpc/grpc-js';
+import { type Metadata, status } from '@grpc/grpc-js';
 import {
   type Order,
   ORDER_SERVICE_NAME,
@@ -12,7 +12,6 @@ import {
   type PaymentServiceClient,
   PaymentStatus,
 } from '@kshop/contracts/payment';
-import { env } from '@kshop/nest-kit';
 import {
   BadRequestException,
   Body,
@@ -25,41 +24,47 @@ import {
   ParseIntPipe,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 import { isInt32 } from './int32.js';
+import { UserGuard, UserMetadata } from './session.js';
 
 // The bodies and answers are described in docs/specs/01-architecture.md.
 @Controller('api')
+@UseGuards(UserGuard)
 export class OrdersController {
-  private readonly user = demoUser();
-
   constructor(
     @Inject(ORDER_SERVICE_NAME) private readonly orders: OrderServiceClient,
     @Inject(PAYMENT_SERVICE_NAME) private readonly payments: PaymentServiceClient,
   ) {}
 
   @Post('checkout')
-  async checkout(@Headers('idempotency-key') idempotencyKey = '', @Body() body?: CheckoutBody) {
+  async checkout(
+    @UserMetadata() user: Metadata,
+    @Headers('idempotency-key') idempotencyKey = '',
+    @Body() body?: CheckoutBody,
+  ) {
     const request = { idempotencyKey, ...readCheckout(body) };
-    const { order } = await firstValueFrom(this.orders.createOrder(request, this.user));
+    const { order } = await firstValueFrom(this.orders.createOrder(request, user));
     return toJson(order!);
   }
 
   @Get('orders')
   async list(
+    @UserMetadata() user: Metadata,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('pageSize', new DefaultValuePipe(24), ParseIntPipe) pageSize: number,
   ) {
     const request = { page, pageSize };
-    const { orders, total } = await firstValueFrom(this.orders.listOrders(request, this.user));
+    const { orders, total } = await firstValueFrom(this.orders.listOrders(request, user));
     return { orders: orders.map(toJson), total };
   }
 
   @Get('orders/:id')
-  async get(@Param('id') id: string) {
+  async get(@UserMetadata() user: Metadata, @Param('id') id: string) {
     // First, because it checks that the order belongs to the user.
-    const { order } = await firstValueFrom(this.orders.getOrder({ id }, this.user));
+    const { order } = await firstValueFrom(this.orders.getOrder({ id }, user));
     return { ...toJson(order!), payment: await this.getPayment(id) };
   }
 
@@ -73,14 +78,6 @@ export class OrdersController {
       throw error;
     }
   }
-}
-
-// The same user for everyone until Keycloak (M3).
-function demoUser() {
-  const user = new Metadata();
-  user.set('x-user-id', env('DEMO_USER_ID'));
-  user.set('x-user-email', env('DEMO_USER_EMAIL'));
-  return user;
 }
 
 interface CheckoutBody {

@@ -78,8 +78,9 @@ Chaque appel gRPC a un délai maximum de 2 secondes. Il n'y a pas de nouvelle te
 ## Identité
 
 - La gateway transmet `x-user-id` et `x-user-email` dans les métadonnées gRPC. Les services lui font confiance. C'est sûr parce qu'une NetworkPolicy empêche tout autre accès.
-- Jusqu'à M3, la gateway utilise un utilisateur de démonstration fixe, donné par `DEMO_USER_ID` et `DEMO_USER_EMAIL`.
-- À partir de M3, elle vérifie la signature, l'émetteur, l'audience et l'expiration du jeton Keycloak. Les routes `/api/admin/*` exigent le rôle `admin`.
+- La gateway lit le jeton Keycloak dans un cookie et vérifie sa signature, son émetteur, son audience et son expiration ([ADR 0014](../adr/0014-connexion-par-la-gateway.md)).
+- L'achat et les commandes demandent d'être connecté, sinon 401. Les routes `/api/admin/*` exigent le rôle `admin`, sinon 403. Les produits et les images sont ouverts à tous.
+- Si Keycloak ne répond pas, un jeton encore valable suffit, sauf si la gateway vient de démarrer et n'a pas encore ses clés publiques. S'il a expiré, la réponse est un 503 et la session est conservée.
 
 ## Routes REST de la gateway
 
@@ -89,6 +90,7 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 |---|---|---|
 | `GET /api/products`, `GET /api/products/:id` | `catalog`, puis `inventory` à partir de M2 | M1 |
 | `GET /api/images/:key` | le bucket Garage ([ADR 0009](../adr/0009-images-servies-par-la-gateway.md)) | M1 |
+| `GET /api/auth/login`, `GET /api/auth/callback`, `POST /api/auth/logout` | Keycloak | M3 |
 | `POST /api/checkout` (en-tête `Idempotency-Key` obligatoire) | `order` ; `cart` à partir de M3 | M2 |
 | `GET /api/orders` | `order` | M2 |
 | `GET /api/orders/:id` | `order`, qui vérifie à qui est la commande, puis `payment` | M2 |

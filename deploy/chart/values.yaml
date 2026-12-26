@@ -74,7 +74,7 @@ services:
       INVENTORY_GRPC_URL: inventory:50053
       ORDER_GRPC_URL: order:50052
       PAYMENT_GRPC_URL: payment:50054
-      # The only user until Keycloak (M3).
+      # Still read by the image deployed now. Replaced by the KEYCLOAK_ variables with the new tag (3.9).
       DEMO_USER_ID: demo
       DEMO_USER_EMAIL: demo@example.com
     s3: true

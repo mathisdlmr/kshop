@@ -5,6 +5,7 @@ set -euo pipefail
 cd "${1:-$(dirname "$0")/..}"
 
 max_lines=500
+max_lines_gateway=700 # it has the routes of every service, and the login
 status=0
 fail() { echo "FAIL $1"; status=1; }
 
@@ -19,7 +20,9 @@ for service in services/*/; do
   [ -d "$service" ] || continue
   lines=$(sources "$service" | xargs -0 -r cat | grep -c '[^[:space:]]' || true)
   echo "$service $lines lines"
-  [ "$lines" -le "$max_lines" ] || fail "$service has $lines lines, the limit is $max_lines"
+  limit=$max_lines
+  [ "$service" != services/gateway/ ] || limit=$max_lines_gateway
+  [ "$lines" -le "$limit" ] || fail "$service has $lines lines, the limit is $limit"
   [ -f "$service/README.md" ] || fail "$service has no README.md"
 done
 

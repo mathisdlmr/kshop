@@ -2,14 +2,19 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import { login } from './login.js';
 
 // Buys a made-up card in the shop started by `docker compose --profile shop up -d --wait`.
 const SHOP = 'http://localhost:4000/api';
 const DATABASES = ['order', 'inventory', 'payment']; // those with an outbox
 const WAIT = { timeout: 30_000, interval: 200 };
 const productId = randomUUID();
+let customer: string; // the cookies of each account
+let admin: string;
 
-beforeAll(() => {
+beforeAll(async () => {
+  customer = await login(SHOP, 'customer@example.com', 'customer');
+  admin = await login(SHOP, 'admin@example.com', 'admin');
   sql(
     'catalog',
     `INSERT INTO products (id, sku, name, price_cents, image_url, category, sale_mode)
@@ -17,7 +22,7 @@ beforeAll(() => {
   );
 });
 
-beforeEach(() => call('PUT', `/admin/stock/${productId}`, { available: 5 }));
+beforeEach(() => call('PUT', `/admin/stock/${productId}`, { available: 5 }, admin));
 
 // Deletes the card and its orders. Only the ids in processed_messages stay.
 afterAll(() => {
@@ -103,10 +108,10 @@ async function buy(quantity: number, paymentMethod: string): Promise<string> {
   return id;
 }
 
-async function call(method: string, path: string, body?: object) {
+async function call(method: string, path: string, body?: object, cookie = customer) {
   const response = await fetch(SHOP + path, {
     method,
-    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() },
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID(), cookie },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(10_000),
   });

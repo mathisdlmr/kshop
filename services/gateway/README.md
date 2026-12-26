@@ -8,6 +8,7 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 |---|---|
 | `GET /api/products?category=&page=1&pageSize=24` | `ListProducts` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/products/:id` | `GetProduct` de `catalog`, puis `GetStock` d'`inventory` |
+| `GET /api/auth/login`, `GET /api/auth/callback`, `POST /api/auth/logout` | Keycloak, voir plus bas |
 | `POST /api/checkout` | `CreateOrder` d'`order` |
 | `GET /api/orders?page=1&pageSize=24` | `ListOrders` d'`order` |
 | `GET /api/orders/:id` | `GetOrder` d'`order`, puis `GetPayment` de `payment` |
@@ -16,7 +17,29 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 
 Les corps et les réponses sont décrits dans la [spec 01](../../docs/specs/01-architecture.md#routes-rest-de-la-gateway).
 
-Jusqu'à Keycloak (M3), tout le monde est le même utilisateur de démonstration, et la route `admin` est ouverte à tous.
+L'achat et les commandes demandent d'être connecté (401 sinon). La route `admin` demande le rôle `admin` (403 sinon). Les produits et les images sont ouverts à tous.
+
+## Connexion
+
+1. `/api/auth/login` envoie le navigateur vers la page de Keycloak, avec un nombre au hasard, `state`.
+2. La personne tape son mot de passe chez Keycloak. La gateway ne le voit jamais.
+3. Keycloak renvoie le navigateur vers `/api/auth/callback`, avec un code et le même `state`. S'il est différent, quelqu'un d'autre a commencé cette connexion : elle est refusée.
+4. La gateway échange le code contre deux jetons, directement avec Keycloak, et les range dans deux cookies.
+
+| Cookie | Rôle | Durée |
+|---|---|---|
+| `access_token` | dit qui est la personne et son rôle, signé par Keycloak | 5 minutes |
+| `refresh_token` | sert à demander de nouveaux jetons | 30 minutes, renouvelées quand le navigateur appelle `/api` |
+
+À chaque requête protégée, `UserGuard` vérifie `access_token` avec les clés publiques de Keycloak, sans l'appeler. Si ce jeton a expiré, il en demande un nouveau avec `refresh_token`.
+
+Quand `web` prépare une page, la gateway peut aussi demander de nouveaux jetons, mais ils n'arrivent pas jusqu'au navigateur, qui garde les anciens. Ne pas activer « Revoke Refresh Token » dans Keycloak : l'ancien `refresh_token` serait alors refusé.
+
+Le choix des cookies est expliqué dans l'[ADR 0014](../../docs/adr/0014-connexion-par-la-gateway.md).
+
+`login_verifier` protège le code de l'étape 3 (PKCE) : Keycloak reçoit d'abord son empreinte, puis exige sa valeur à l'étape 4. Un code volé ne sert donc à rien sans ce cookie.
+
+## Erreurs
 
 Si `inventory` ne répond pas, les produits s'affichent sans leur stock. Pour les autres services, une panne donne une erreur.
 
@@ -30,6 +53,9 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 |---|---|
 | `src/main.ts` | démarrage, `/healthz` |
 | `src/gateway.module.ts` | connexion aux services |
+| `src/auth.controller.ts` | connexion et déconnexion |
+| `src/keycloak.ts` | appels à Keycloak, vérification du jeton |
+| `src/session.ts` | cookies, routes réservées aux personnes connectées ou aux admins |
 | `src/products.controller.ts` | routes des produits |
 | `src/orders.controller.ts` | achat et commandes |
 | `src/stock.controller.ts` | modification du stock |
@@ -41,21 +67,30 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 | Variable | Rôle |
 |---|---|
 | `CATALOG_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL` | adresses gRPC des services |
-| `DEMO_USER_ID`, `DEMO_USER_EMAIL` | l'utilisateur de démonstration |
+| `KEYCLOAK_URL` | adresse du realm pour le navigateur, écrite aussi dans les jetons |
+| `KEYCLOAK_INTERNAL_URL` | adresse du même realm pour la gateway |
+| `KEYCLOAK_CLIENT_SECRET` | mot de passe de la gateway auprès de Keycloak |
+| `SHOP_URL` | adresse de la boutique, où revenir après la connexion |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | bucket des images |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | clé S3, la lecture suffit |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | où envoyer les traces ; facultative, rien n'est envoyé sans elle |
 
 ## Lancer
 
-`catalog` doit tourner (voir son [README](../catalog/README.md)). Les autres services ne servent qu'à leurs routes. Si le `.env` date d'avant les commandes, y recopier les nouvelles lignes de `.env.example`.
+`catalog` doit tourner (voir son [README](../catalog/README.md)). Les autres services ne servent qu'à leurs routes. Si le `.env` date d'avant Keycloak, y recopier les nouvelles lignes de `.env.example`.
 
 ```sh
 pnpm --filter @kshop/gateway start   # HTTP sur 4001, /healthz sur 9040
 pnpm --filter @kshop/gateway test    # sans Docker
 curl localhost:4001/api/products
+```
 
-# Mettre 5 exemplaires en vente
-curl -X PUT localhost:4001/api/admin/stock/<id du produit> \
-  -H 'content-type: application/json' -d '{"available":5}'
+Les autres routes demandent une connexion, sur http://localhost:4000/api/auth/login. Pour mettre 5 exemplaires en vente avec le compte `admin@example.com`, coller ceci dans la console du navigateur :
+
+```js
+await fetch('/api/admin/stock/<id du produit>', {
+  method: 'PUT',
+  headers: { 'content-type': 'application/json' },
+  body: '{"available":5}',
+});
 ```

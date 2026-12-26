@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Rethink_Sans } from 'next/font/google';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { AutoRefresh } from '../components/auto-refresh';
@@ -23,9 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
 // How many of the last orders are in progress. Undefined if order
 // does not answer: the shop stays open, and AutoRefresh asks again.
 async function countOpenOrders() {
+  if (!(await cookies()).has('refresh_token')) return 0; // not logged in
   try {
     return (await getOrders(1)).orders.filter(isOpen).length;
   } catch (error) {
+    // The session is over: api.ts wanted to go to the login, but the shop is open to everyone.
+    if (String((error as { digest?: string }).digest).startsWith('NEXT_REDIRECT')) return 0;
     console.warn('page shown without the number of orders:', error);
     return undefined;
   }

@@ -24,7 +24,9 @@ export class ErrorFilter implements ExceptionFilter {
 
     const { http, code, message } = describe(error);
     const key = request.headers['idempotency-key'];
-    const target = `${request.method} ${request.url}${key ? ` (key ${key})` : ''}`;
+    // The address of the login callback contains a code: not in the logs.
+    const url = request.path.startsWith('/api/auth/') ? request.path : request.url;
+    const target = `${request.method} ${url}${key ? ` (key ${key})` : ''}`;
     const line = `${target} ${http} ${code}: ${error}`;
     if (http < 500) this.logger.warn(line);
     else this.logger.error(line, error instanceof Error ? error.stack : undefined);

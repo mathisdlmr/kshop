@@ -73,7 +73,7 @@ Commander une carte, en remplaçant l'identifiant par celui d'un produit de `cat
 
 ```sh
 grpcurl -plaintext -import-path contracts/proto -proto kshop/order/v1/order.proto \
-  -H 'x-user-id: demo' -H 'x-user-email: demo@example.com' \
+  -H 'x-user-id: someone' -H 'x-user-email: someone@example.com' \
   -d '{"idempotency_key":"essai-1","payment_method":"PAYMENT_METHOD_TEST_SUCCESS","lines":[{"product_id":"11111111-1111-4111-8111-111111111111","quantity":1}]}' \
   localhost:50052 kshop.order.v1.OrderService/CreateOrder
 ```
