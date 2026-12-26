@@ -1,9 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { env } from '@kshop/nest-kit';
-import { Controller, Get, Inject, Logger, Post, Query, Req, Res } from '@nestjs/common';
+import { Controller, Get, Inject, Logger, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { CookieOptions, Request, Response } from 'express';
 import { Keycloak } from './keycloak.js';
-import { COOKIE, dropTokens, keepTokens, readCookies } from './session.js';
+import {
+  COOKIE,
+  dropTokens,
+  keepTokens,
+  readCookies,
+  UserGuard,
+  type UserRequest,
+} from './session.js';
 
 // Kept while the user is on the page of Keycloak, long enough to create an account.
 const LOGIN_COOKIE: CookieOptions = { ...COOKIE, path: '/api/auth', maxAge: 30 * 60 * 1000 };
@@ -17,7 +24,7 @@ export class AuthController {
   constructor(@Inject(Keycloak) private readonly keycloak: Keycloak) {}
 
   @Get('login')
-  login(@Res() response: Response) {
+  login(@Res() response: Response, @Query('to') to = '/') {
     // Comes back in the callback: proves that this browser started the login.
     const state = randomBytes(32).toString('base64url');
     // PKCE: Keycloak only sees the hash now, and asks for the value with the code.
@@ -25,6 +32,7 @@ export class AuthController {
     const challenge = createHash('sha256').update(verifier).digest('base64url');
     response.cookie('login_state', state, LOGIN_COOKIE);
     response.cookie('login_verifier', verifier, LOGIN_COOKIE);
+    response.cookie('login_to', to, LOGIN_COOKIE);
     response.redirect(this.keycloak.loginUrl(state, challenge));
   }
 
@@ -35,16 +43,24 @@ export class AuthController {
     @Res() response: Response,
     @Query() query: CallbackQuery,
   ) {
-    const { login_state, login_verifier } = readCookies(request);
+    const { login_state, login_verifier, login_to = '/' } = readCookies(request);
     response.clearCookie('login_state', LOGIN_COOKIE);
     response.clearCookie('login_verifier', LOGIN_COOKIE);
+    response.clearCookie('login_to', LOGIN_COOKIE);
     if (query.code && login_state && login_verifier && query.state === login_state) {
       keepTokens(response, await this.keycloak.exchangeCode(query.code, login_verifier));
     } else {
       // Cancelled, too slow, or started by someone else: the user can click on "log in" again.
       this.logger.warn(`login refused: ${query.error ?? 'wrong state or no code'}`);
     }
-    response.redirect(this.shopUrl);
+    response.redirect(this.inShop(login_to));
+  }
+
+  // Who is logged in. Like every guarded route, it also renews the tokens.
+  @Get('me')
+  @UseGuards(UserGuard)
+  me(@Req() { user }: UserRequest) {
+    return { email: user.email };
   }
 
   // A POST: a link on another site must not log the user out.
@@ -60,6 +76,12 @@ export class AuthController {
       });
     }
     response.redirect(303, this.shopUrl); // 303: the browser follows with a GET
+  }
+
+  // The address of a page of the shop. A link to our login must not lead to another site.
+  private inShop(path: string) {
+    const url = URL.parse(path, this.shopUrl);
+    return url?.origin === new URL(this.shopUrl).origin ? url.href : this.shopUrl;
   }
 }
 

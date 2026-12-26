@@ -1,8 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { getProduct } from './api';
+import { getProduct, getUser } from './api';
 
 // Next.js only gives the cookies while it renders a page.
-vi.mock('next/headers', () => ({ cookies: async () => 'refresh_token=mine' }));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ has: () => true, toString: () => 'refresh_token=mine' }),
+}));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -24,6 +26,19 @@ test('a 401 sends the visitor to the login', async () => {
   await expect(getProduct('1')).rejects.toMatchObject({
     digest: expect.stringContaining('/api/auth/login'),
   });
+});
+
+test('the visitor is unknown when the session is over or cannot be checked', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ email: 'a@example.com' }));
+  expect(await getUser()).toEqual({ email: 'a@example.com' });
+  for (const status of [401, 503]) {
+    vi.stubGlobal('fetch', async () => new Response('', { status }));
+    expect(await getUser()).toBeUndefined();
+  }
+  vi.stubGlobal('fetch', async () => {
+    throw new TypeError('fetch failed');
+  });
+  expect(await getUser()).toBeUndefined();
 });
 
 test.each([400, 404])('a %i shows the "not found" page', async (status) => {

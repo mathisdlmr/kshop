@@ -4,7 +4,7 @@ import { cache } from 'react';
 import { BuyForm } from '../../../components/buy-form';
 import { Badge } from '../../../components/badge';
 import { Stock } from '../../../components/stock';
-import { getProduct, type Product } from '../../../lib/api';
+import { getProduct, getUser, loginUrl, type Product } from '../../../lib/api';
 import { euros, shopUrl } from '../../../lib/format';
 import { getDetails, getTheme } from '../../../lib/theme';
 
@@ -55,7 +55,9 @@ export default async function ProductPage({ params }: Props) {
   );
 }
 
-function Purchase({ product: { id, priceCents, available } }: { product: Product }) {
+async function Purchase({ product: { id, priceCents, available } }: { product: Product }) {
+  const user = await getUser();
+  const login = loginUrl(`/products/${id}`);
   return (
     <>
       {available === null ? (
@@ -63,7 +65,20 @@ function Purchase({ product: { id, priceCents, available } }: { product: Product
       ) : (
         <Stock available={available} />
       )}
-      <BuyForm productId={id} priceCents={priceCents} available={available ?? 0} />
+      {user ? (
+        <BuyForm
+          productId={id}
+          priceCents={priceCents}
+          available={available ?? 0}
+          loginUrl={login}
+        />
+      ) : (
+        !!available && (
+          <a className="btn" href={login}>
+            Se connecter pour acheter
+          </a>
+        )
+      )}
     </>
   );
 }

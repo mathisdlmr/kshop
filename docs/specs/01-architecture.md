@@ -90,7 +90,7 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 |---|---|---|
 | `GET /api/products`, `GET /api/products/:id` | `catalog`, puis `inventory` à partir de M2 | M1 |
 | `GET /api/images/:key` | le bucket Garage ([ADR 0009](../adr/0009-images-servies-par-la-gateway.md)) | M1 |
-| `GET /api/auth/login`, `GET /api/auth/callback`, `POST /api/auth/logout` | Keycloak | M3 |
+| `GET /api/auth/login`, `GET /api/auth/callback`, `GET /api/auth/me`, `POST /api/auth/logout` | Keycloak | M3 |
 | `POST /api/checkout` (en-tête `Idempotency-Key` obligatoire) | `order` ; `cart` à partir de M3 | M2 |
 | `GET /api/orders` | `order` | M2 |
 | `GET /api/orders/:id` | `order`, qui vérifie à qui est la commande, puis `payment` | M2 |
