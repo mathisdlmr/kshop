@@ -11,7 +11,7 @@ Il faut Docker, Node.js 22.18 ou plus récent et pnpm. `grpcurl` sert à appeler
 ```sh
 cp .env.example .env
 pnpm install
-docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, RabbitMQ sur 5672
+docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, RabbitMQ sur 5672, Keycloak sur 8081
 ./deploy/local/garage-init.sh     # une fois, après le premier démarrage
 ```
 
@@ -29,6 +29,15 @@ docker compose --profile shop stop catalog order order-relay inventory inventory
 ```
 
 L'interface de RabbitMQ est sur http://localhost:15672 (utilisateur et mot de passe `kshop`).
+
+Keycloak gère les comptes. Deux comptes d'essai existent dès le démarrage :
+
+| Compte | Mot de passe | Rôle |
+|---|---|---|
+| `customer@example.com` | `customer` | aucun |
+| `admin@example.com` | `admin` | `admin` : peut modifier le stock |
+
+Pour vérifier un compte, se connecter sur http://localhost:8081/realms/kshop/account. L'administration est sur http://localhost:8081 (utilisateur et mot de passe `kshop`). Les réglages viennent de `deploy/local/keycloak-realm.json`, lu à la création du conteneur : après une modification, lancer `docker compose up -d --wait --force-recreate keycloak`. Les comptes créés à la main sont effacés avec le conteneur, donc aussi par `docker compose down`.
 
 Grafana est sur http://localhost:4003. Pour suivre une commande : menu « Explore », source « Tempo », onglet « TraceQL », puis cette recherche, avec l'identifiant de la commande :
 
