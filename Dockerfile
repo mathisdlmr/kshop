@@ -14,6 +14,7 @@ RUN pnpm --filter "./services/*" --filter "./importers/*" --filter "./apps/*" bu
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
   pnpm --filter @kshop/catalog deploy --prod --legacy /out/catalog && \
   pnpm --filter @kshop/order deploy --prod --legacy /out/order && \
+  pnpm --filter @kshop/cart deploy --prod --legacy /out/cart && \
   pnpm --filter @kshop/gateway deploy --prod --legacy /out/gateway && \
   pnpm --filter @kshop/importer-pokemon-tcg deploy --prod --legacy /out/importer
 # Prisma downloads its migration engine on first use, but the final image is read-only: do it now.
@@ -40,6 +41,11 @@ WORKDIR /app
 COPY --from=build /out/order .
 ENV PRISMA_SCHEMA_ENGINE_BINARY=/app/schema-engine
 # Migrations: the same command as catalog
+CMD ["node", "dist/main.js"]
+
+FROM runtime AS cart
+WORKDIR /app
+COPY --from=build /out/cart .
 CMD ["node", "dist/main.js"]
 
 FROM runtime AS gateway

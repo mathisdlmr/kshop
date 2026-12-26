@@ -77,6 +77,18 @@ services:
       timeout: 10s
       retries: 20
 
+  # The carts. Written to disk every minute if something changed.
+  redis:
+    image: redis:8.12-alpine
+    command: [redis-server, --save, '60 1']
+    ports: ['127.0.0.1:6380:6379']
+    volumes: ['redis:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   # Accounts and login: http://localhost:8081. The realm file creates two accounts, listed in the
   # README. Everything is lost with the container, but these two keep the same id.
   keycloak:
@@ -212,6 +224,27 @@ services:
     depends_on:
       inventory-migrate: { condition: service_completed_successfully }
       rabbitmq: { condition: service_healthy }
+
+  cart:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-cart:${TAG:-dev}
+    build: { target: cart }
+    environment:
+      <<: *tracing
+      REDIS_URL: redis://redis:6379
+    ports: ['127.0.0.1:50055:50055']
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://localhost:9055/healthz').then((r) => process.exit(r.ok ? 0 : 1))",
+        ]
+    depends_on:
+      redis: { condition: service_healthy }
 
   # One relay per database that has an outbox.
   order-relay:
@@ -350,4 +383,5 @@ services:
 volumes:
   postgres:
   rabbitmq:
+  redis:
   garage:
