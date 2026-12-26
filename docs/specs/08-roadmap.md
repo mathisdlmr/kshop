@@ -79,8 +79,8 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
 | [x] | 3.1 Keycloak dans compose : realm importé au démarrage, rôle `admin`, deux comptes d'essai | Les deux comptes se connectent sur `localhost:8081` | [ADR 0014](../adr/0014-connexion-par-la-gateway.md) accepté |
-| [ ] | 3.2 `gateway` : connexion, déconnexion, vérification du jeton, rôle `admin`, fin de l'utilisateur de démonstration. Tests d'achat et CI adaptés | Sans connexion, un achat répond 401. Un compte sans le rôle `admin` reçoit 403 sur `/api/admin/stock` | 3.1 |
-| [ ] | 3.3 `web` : boutons de connexion et de déconnexion, pages réservées | Deux comptes ne voient pas les commandes l'un de l'autre | 3.2 |
+| [x] | 3.2 `gateway` : connexion, déconnexion, vérification du jeton, rôle `admin`, fin de l'utilisateur de démonstration. Tests d'achat et CI adaptés | Sans connexion, un achat répond 401. Un compte sans le rôle `admin` reçoit 403 sur `/api/admin/stock` | 3.1 |
+| [ ] | 3.3 `web` : boutons de connexion et de déconnexion, pages réservées, session qui dure tant qu'on navigue | Deux comptes ne voient pas les commandes l'un de l'autre | 3.2 |
 
 ### Lot B : panier et email
 
@@ -98,7 +98,7 @@ En parallèle : 3.5 et 3.7 après 3.4, chacun dans son dossier.
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
 | [ ] | 3.8 Scénario complet dans `tests/e2e` : inscription, panier, achat, email | `pnpm test:e2e` passe | 3.6, 3.7 |
-| [ ] | 3.9 Déploiement : Keycloak, Redis, Mailpit, `cart`, `notification`, Cloudflare Access pour l'adresse de Keycloak, PR dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 3.8 |
+| [ ] | 3.9 Déploiement : Keycloak, Redis, Mailpit, `cart`, `notification`, Cloudflare Access pour l'adresse de Keycloak, PR dans `k3s-project`. Remplacer `DEMO_USER_*` dans le chart par les variables de Keycloak, avec le nouveau tag | Critère de fin du jalon, vérifié sur le cluster | 3.8 |
 | [ ] | 3.10 Bilan M3, « Ce qu'on a appris » de l'ADR 0014 | `docs/bilan.md` à jour | 3.9 |
 
 ## M4 : lecteurs Kafka

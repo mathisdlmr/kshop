@@ -5,7 +5,7 @@
 Une personne qui fait de l'infra doit pouvoir ouvrir n'importe quel service, le lire en entier et expliquer ce qu'il fait. Ces règles sont des critères d'acceptation pour chaque tâche.
 
 1. Une seule arborescence. Tous les services rangent les mêmes choses au même endroit.
-2. Petite taille. Viser moins de 500 lignes par service, hors tests et code généré. Au-delà, on retire une fonctionnalité avant d'ajouter une couche.
+2. Petite taille. Viser moins de 500 lignes par service, hors tests et code généré. Au-delà, on retire une fonctionnalité avant d'ajouter une couche. La gateway a droit à 700 lignes, car elle porte les routes de tous les services et la connexion : un code lisible passe avant le compte de lignes.
 3. Pas d'architecture savante. Ni CQRS, ni architecture hexagonale, ni classes de base abstraites, ni framework de saga.
 4. La saga est un `switch`. Un message arrive, on regarde le statut, on écrit le suivant.
 5. SQL visible en Go. Requêtes écrites à la main avec pgx, sans ORM. Prisma côté NestJS.

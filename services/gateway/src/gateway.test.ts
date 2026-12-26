@@ -18,6 +18,7 @@ import { NestFactory } from '@nestjs/core';
 import { RpcException } from '@nestjs/microservices';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { GatewayModule } from './gateway.module.js';
+import { ADMIN, CUSTOMER, startKeycloak } from './test/fake-keycloak.js';
 
 const CATALOG_URL = '127.0.0.1:50940';
 const PRODUCT = {
@@ -154,6 +155,9 @@ let catalog: INestMicroservice;
 let others: INestMicroservice[];
 let app: INestApplication;
 let url: string;
+let keycloak: Awaited<ReturnType<typeof startKeycloak>>;
+// Sent with every request. Undefined: a visitor who is not logged in.
+let user: object | undefined;
 
 // Receives the traces, like Tempo. Only a finished span is sent.
 let sentTraces = '';
@@ -170,14 +174,13 @@ const SENT = { timeout: 8_000, interval: 100 }; // spans leave every 5 seconds
 
 beforeAll(async () => {
   await startCollector();
+  keycloak = await startKeycloak();
   await new Promise<void>((resolve) => bucket.listen(50941, '127.0.0.1', resolve));
   Object.assign(process.env, {
     CATALOG_GRPC_URL: CATALOG_URL,
     INVENTORY_GRPC_URL: '127.0.0.1:50942',
     ORDER_GRPC_URL: '127.0.0.1:50943',
     PAYMENT_GRPC_URL: '127.0.0.1:50944',
-    DEMO_USER_ID: 'demo',
-    DEMO_USER_EMAIL: 'demo@example.com',
     S3_ENDPOINT: 'http://127.0.0.1:50941',
     S3_REGION: 'garage',
     S3_BUCKET: 'images',
@@ -205,19 +208,22 @@ async function serve(module: object, service: string) {
 
 beforeEach(() => {
   stockIsDown = false;
+  user = CUSTOMER;
 });
 
 afterAll(async () => {
   await app?.close();
   for (const server of others ?? []) await server.close();
   await catalog?.close();
+  keycloak?.close();
   collector.close();
   bucket.closeAllConnections();
   bucket.close();
 });
 
-async function call(path: string, init?: RequestInit) {
-  const response = await fetch(url + path, init);
+async function call(path: string, init: RequestInit = {}) {
+  const cookie = user ? `access_token=${await keycloak.token(user)}` : '';
+  const response = await fetch(url + path, { ...init, headers: { ...init.headers, cookie } });
   return { status: response.status, body: await response.json() };
 }
 const get = (path: string) => call(path);
@@ -256,7 +262,22 @@ test('without inventory, products are shown without their stock', async () => {
   });
 });
 
-test('sets the stock', async () => {
+test('buying and reading orders need a login', async () => {
+  user = undefined;
+  const refused = { status: 401, body: { error: { code: 'UNAUTHENTICATED' } } };
+  expect(await send('POST', '/api/checkout', {})).toMatchObject(refused);
+  expect(await get('/api/orders')).toMatchObject(refused);
+  expect(await get('/api/orders/paid')).toMatchObject(refused);
+  expect(await send('PUT', '/api/admin/stock/known', { available: 7 })).toMatchObject(refused);
+  expect((await get('/api/products')).status).toBe(200);
+});
+
+test('only an admin sets the stock', async () => {
+  expect(await send('PUT', '/api/admin/stock/known', { available: 7 })).toMatchObject({
+    status: 403,
+    body: { error: { code: 'PERMISSION_DENIED' } },
+  });
+  user = ADMIN;
   expect(await send('PUT', '/api/admin/stock/known', { available: 7 })).toEqual({
     status: 200,
     body: { productId: 'known', available: 7, reserved: 1 },
@@ -266,10 +287,10 @@ test('sets the stock', async () => {
   }
 });
 
-const USER = ['demo', 'demo@example.com'];
+const USER = [CUSTOMER.sub, CUSTOMER.email];
 const LINES = [{ productId: 'known', quantity: 2 }];
 
-test('creates an order for the demo user', async () => {
+test('creates an order for the user', async () => {
   const body = { lines: LINES, paymentMethod: 'test_declined' };
   const answer = await send('POST', '/api/checkout', body, { 'Idempotency-Key': 'key-1' });
   expect(answer).toEqual({ status: 201, body: ORDER_JSON });
@@ -298,7 +319,7 @@ test.each([
   });
 });
 
-test('lists the orders of the demo user', async () => {
+test('lists the orders of the user', async () => {
   expect(await get('/api/orders?page=2')).toEqual({
     status: 200,
     body: { orders: [ORDER_JSON], total: 1 },
@@ -398,7 +419,7 @@ test('a service that is down is a 503 that does not reveal its address', async (
 
 test('each request has its own trace, even at the same time', async () => {
   const ids = ['trace-1', 'trace-2', 'trace-3'];
-  await Promise.all(ids.map((id) => fetch(`${url}/api/orders/${id}`)));
+  await Promise.all(ids.map((id) => get(`/api/orders/${id}`)));
   const found = ids.map((id) => traceIds[id]);
   expect(found.every((id) => /^[0-9a-f]{32}$/.test(id))).toBe(true);
   expect(new Set(found).size).toBe(3);

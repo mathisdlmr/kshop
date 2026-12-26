@@ -19,8 +19,7 @@
       "fullScopeAllowed": false,
       "redirectUris": ["http://localhost:4000/api/auth/callback"],
       "attributes": {
-        "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:4000/*"
+        "pkce.code.challenge.method": "S256"
       },
       "protocolMappers": [
         {

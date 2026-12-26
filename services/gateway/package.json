@@ -21,6 +21,8 @@
     "@nestjs/core": "^12.7.6",
     "@nestjs/microservices": "^12.7.6",
     "@nestjs/platform-express": "^12.7.6",
+    "cookie": "^2.0.2",
+    "jose": "^6.3.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
