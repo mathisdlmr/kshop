@@ -268,12 +268,22 @@ test('stock reserved then payment accepted: CONFIRMED', async () => {
   await answer(id, 'payment.succeeded');
   expect(await get(id)).toMatchObject({ status: ORDER_STATUS_CONFIRMED, cancelReason: '' });
 
-  const [charge, confirm, ...others] = await sentAfterReserve();
+  const [charge, confirm, email, ...others] = await sentAfterReserve();
   expect(charge).toMatchObject({
     type: 'payment.charge',
     data: { ...readExample('payment.charge').data, order_id: id, amount_cents: 750 },
   });
   expect(confirm).toMatchObject({ type: 'inventory.confirm', data: { order_id: id } });
+  // Same shape as the example shared with notification, with the values of this order.
+  const params = {
+    order_id: id,
+    total_cents: 750,
+    lines: [{ name: 'Card', quantity: 3, unit_price_cents: 250 }],
+  };
+  const example = readExample('notification.send').data;
+  expect(Object.keys(params)).toEqual(Object.keys(example.params));
+  expect(email).toMatchObject({ type: 'notification.send' });
+  expect(email.data).toEqual({ ...example, to: 'ash@example.com', params });
   expect(others).toEqual([]);
 });
 

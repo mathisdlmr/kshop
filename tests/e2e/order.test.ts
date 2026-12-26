@@ -30,6 +30,8 @@ afterAll(() => {
   const ids = orders.split('\n').map((id) => `'${id}'`);
   for (const database of DATABASES) {
     sql(database, `DELETE FROM outbox WHERE payload->'data'->>'order_id' IN (${ids})`);
+    // The email of an order names it one level deeper.
+    sql(database, `DELETE FROM outbox WHERE payload#>>'{data,params,order_id}' IN (${ids})`);
   }
   sql('order', `DELETE FROM order_lines WHERE product_id = '${productId}'`);
   sql('order', `DELETE FROM orders WHERE id::text IN (${ids})`);

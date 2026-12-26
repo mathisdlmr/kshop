@@ -151,6 +151,7 @@ export class OrderService implements OnApplicationShutdown {
         case 'payment.succeeded':
           if (await changeStatus(tx, orderId, 'RESERVED', 'CONFIRMED')) {
             await send(tx, 'inventory.confirm', { order_id: orderId });
+            await sendEmail(tx, orderId);
           }
           break;
         case 'payment.failed':
@@ -192,6 +193,22 @@ export class OrderService implements OnApplicationShutdown {
       return { productId, name, imageUrl, unitPriceCents: priceCents, quantity };
     });
   }
+}
+
+// Asks notification to tell the user. The email contains only what is in the message.
+async function sendEmail(tx: Prisma.TransactionClient, orderId: string) {
+  const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: WITH_LINES });
+  await send(tx, 'notification.send', {
+    to: order.userEmail,
+    template: 'order_confirmed',
+    params: {
+      order_id: orderId,
+      total_cents: Number(order.totalCents),
+      lines: order.lines.map(({ name, quantity, unitPriceCents }) => {
+        return { name, quantity, unit_price_cents: Number(unitPriceCents) };
+      }),
+    },
+  });
 }
 
 function checkInput({ idempotencyKey, lines }: OrderInput) {
