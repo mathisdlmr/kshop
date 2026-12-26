@@ -16,4 +16,5 @@ Conséquence acceptée : une panne de ce cluster arrête tous les services. L'is
 
 ## Ce qu'on a appris
 
-À compléter en fin de M2.
+- Couper la seule base d'`inventory` a bloqué les commandes sans arrêter le catalogue. L'isolation des données aide donc aussi à limiter certaines pannes, mais pas celle du serveur entier.
+- Ajouter les trois bases de M2 sur le cluster n'a demandé aucun mot de passe à créer : CloudNativePG les génère, et il a suffi d'un bloc par service dans les values.

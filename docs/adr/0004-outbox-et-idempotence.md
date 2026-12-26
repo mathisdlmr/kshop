@@ -19,4 +19,6 @@ Debezium, qui lit le journal de PostgreSQL, remplacera le relais en M6 pour comp
 
 Mesuré le 2026-12-23 sur RabbitMQ 4.4.2 : un message publié vers une clé sans file est confirmé sans erreur, puis perdu. Avec `mandatory`, il est retourné à l'émetteur. Une confirmation seule ne prouve donc pas que le message est dans une file.
 
-À compléter en fin de M2.
+- Le test de bout en bout renvoie chaque message une seconde fois. Sans `processed_messages`, il échoue.
+- L'outbox garde aussi la trace d'une requête, dans la colonne `traceparent`. Sans elle, le suivi d'une commande s'arrêterait à l'écriture en base ([ADR 0013](0013-traces.md)).
+- « Une instance par base » dépend aussi du déploiement. Par défaut, Kubernetes démarre le nouveau pod avant d'arrêter l'ancien : deux relais auraient envoyé les mêmes messages. D'où la stratégie `Recreate` dans le chart.

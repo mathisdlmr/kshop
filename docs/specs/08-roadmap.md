@@ -69,7 +69,7 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 |---|---|---|---|
 | [x] | 2.12 Traces dans les deux bibliothèques et à travers l'outbox, `grafana/otel-lgtm` dans compose | Une recherche sur `order.id` dans Grafana affiche les quatre services dans une seule trace | 2.10 |
 | [x] | 2.13 Mesures, tableau de bord et alertes | Un message en DLQ rend l'alerte active | 2.12 |
-| [ ] | 2.14 Déploiement : images, `RabbitmqCluster`, relais, NetworkPolicies, PR dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 2.13 |
+| [x] | 2.14 Déploiement : images, `RabbitmqCluster`, relais, NetworkPolicies, PR dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 2.13 |
 | [ ] | 2.15 Bilan M2, « Ce qu'on a appris » des ADR 0003 à 0007 | `docs/bilan.md` à jour | 2.14 |
 
 ## M3 : boutique complète

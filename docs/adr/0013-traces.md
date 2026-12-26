@@ -19,4 +19,6 @@ Option écartée : les instrumentations automatiques d'OpenTelemetry pour Node.j
 
 ## Ce qu'on a appris
 
-À compléter en fin de M2.
+- Grafana n'affiche que les spans terminés. Un span jamais fermé ne produit aucune erreur, il manque simplement. Les tests vérifient donc ce qui est réellement envoyé.
+- Avoir le `trace_id` dans les logs sert même sans Tempo. Au premier déploiement, Tempo avait perdu la trace d'une commande, et les logs ont suffi à suivre tout son parcours.
+- Un log écrit hors de toute requête peut garder le `trace_id` de la requête précédente. C'était le cas des avertissements d'envoi, corrigé.

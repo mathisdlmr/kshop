@@ -16,4 +16,5 @@ Conséquence acceptée : une mise à jour de bibliothèque Go concerne tous les 
 
 ## Ce qu'on a appris
 
-À compléter en fin de M2.
+- Un changement de contrat et ses utilisations ont bien tenu dans une seule PR. Pour déployer, toutes les images ont le même tag, celui du commit : la question « quelles versions vont ensemble ? » ne se pose pas.
+- Le déploiement reste réparti sur deux dépôts. Le chart est ici et le tag dans `k3s-project`, donc l'ordre des fusions compte ([spec 07](../specs/07-deploiement.md)).
