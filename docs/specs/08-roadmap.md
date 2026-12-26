@@ -86,9 +86,9 @@ En parallèle : 2.4, 2.5, 2.6 et 2.7, chacun dans son dossier.
 
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
-| [ ] | 3.4 Contrats : `cart.proto`, exemple JSON de `notification.send` | `buf lint` passe, le test des exemples aussi | 3.3 |
+| [x] | 3.4 Contrats : `cart.proto`, exemple JSON de `notification.send` | `buf lint` passe, le test des exemples aussi | 3.3 |
 | [ ] | 3.5 `cart` sur Redis : `GetCart`, `SetItem`, `ClearCart` | `grpcurl` remplit un panier et le relit. Une clé expire après 7 jours sans modification | 3.4 |
-| [ ] | 3.6 `gateway` et `web` : page panier, « Ajouter » puis « − X + » sur la grille, l'achat lit le panier et le vide | Achat de deux cartes différentes dans le navigateur | 3.5 |
+| [ ] | 3.6 `gateway` et `web` : page panier, « Ajouter » puis « − X + » sur la grille, l'achat vide le panier | Achat de deux cartes différentes dans le navigateur | 3.5 |
 | [ ] | 3.7 `notification` : reçoit `notification.send`, envoie en SMTP. `order` l'envoie quand la commande est confirmée. Mailpit par défaut, Resend possible par variables | L'email d'une commande s'affiche sur `localhost:8026` | 3.4 |
 
 En parallèle : 3.5 et 3.7 après 3.4, chacun dans son dossier.

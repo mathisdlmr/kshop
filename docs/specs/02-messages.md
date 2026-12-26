@@ -39,6 +39,14 @@ Un exchange `direct`, durable, nommé `kshop`. La clé de routage est le `type` 
 | `notification.send` | order, auction | notification | `to`, `template`, `params` | M3 |
 | `order.create` | auction | order | `auction_id`, `user_id`, `user_email`, `product_id`, `price_cents` | M5 |
 
+`notification.send` est générique : `template` choisit le texte de l'email et `params` contient ses valeurs. `notification` ne rappelle donc aucun service.
+
+| `template` | Envoyé quand | `params` |
+|---|---|---|
+| `order_confirmed` | la commande passe à `CONFIRMED` | `order_id`, `total_cents`, `lines[]` (`name`, `quantity`, `unit_price_cents`) |
+
+Un `template` inconnu est un message illisible : DLQ immédiate. `to` ne va jamais dans les logs. Un email ne peut pas partir dans la même transaction que `processed_messages` : si `notification` s'arrête juste après l'envoi, l'email part une seconde fois. C'est accepté, car un email en double gêne moins qu'un email perdu.
+
 ### Files
 
 Chaque service consommateur a une seule file, qui porte son nom, et une DLQ : `inventory` et `inventory.dlq`, `order` et `order.dlq`, etc. Seul le consommateur déclare sa file, sa DLQ et ses liaisons, au démarrage. L'exchange `kshop` est déclaré par tous ceux qui se connectent, relais compris : le premier démarré le crée.

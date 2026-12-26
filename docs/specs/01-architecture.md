@@ -66,7 +66,9 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | `inventory` | `GetStock` | liste de `product_id` | `available` et `reserved` par produit. Un produit sans stock enregistré est absent de la réponse, ce qui le distingue d'un stock à 0 |
 | | `SetStock` | `product_id`, `available` (0 ou plus) | le stock. La valeur est absolue et ne touche pas `reserved` |
 | `payment` | `GetPayment` | `order_id` | statut, montant, motif de refus. `NOT_FOUND` tant que le paiement n'est ni accepté ni refusé, et toujours pour une commande sans stock : la gateway y lit « pas de paiement », pas une erreur |
-| `cart` | `GetCart`, `SetItem`, `ClearCart` | détaillées en M3 | |
+| `cart` | `GetCart` | rien : l'utilisateur vient des métadonnées | `product_id` et quantités, vide sans panier |
+| | `SetItem` | `product_id`, `quantity` (0 à 99, 0 retire le produit) | le panier entier. `FAILED_PRECONDITION` au-delà de 100 produits différents |
+| | `ClearCart` | rien | rien |
 | `search` | `SearchProducts` | détaillée en M4 | |
 | `collection` | `GetCollection` | détaillée en M4 | |
 | `analytics` | `GetSalesStats`, `GetRecommendations` | détaillées en M4 | |
@@ -91,7 +93,7 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 | `GET /api/products`, `GET /api/products/:id` | `catalog`, puis `inventory` à partir de M2 | M1 |
 | `GET /api/images/:key` | le bucket Garage ([ADR 0009](../adr/0009-images-servies-par-la-gateway.md)) | M1 |
 | `GET /api/auth/login`, `GET /api/auth/callback`, `GET /api/auth/me`, `POST /api/auth/logout` | Keycloak | M3 |
-| `POST /api/checkout` (en-tête `Idempotency-Key` obligatoire) | `order` ; `cart` à partir de M3 | M2 |
+| `POST /api/checkout` (en-tête `Idempotency-Key` obligatoire) | `order`, puis `cart` à partir de M3 pour le vider | M2 |
 | `GET /api/orders` | `order` | M2 |
 | `GET /api/orders/:id` | `order`, qui vérifie à qui est la commande, puis `payment` | M2 |
 | `PUT /api/admin/stock/:productId` | `inventory` | M2 |

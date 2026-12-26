@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package kshop.cart.v1;
+
+// Keeps what each user wants to buy, until 7 days after the last change.
+// The user comes from the x-user-id metadata: a call without it fails with UNAUTHENTICATED.
+service CartService {
+  // A user without a cart gets an empty one.
+  rpc GetCart(GetCartRequest) returns (GetCartResponse);
+
+  // Sets the quantity of one product, whatever it was: a repeated call changes nothing.
+  // Does not check that the product exists or is in stock: CreateOrder does.
+  // Fails with FAILED_PRECONDITION if the cart already has 100 other products.
+  rpc SetItem(SetItemRequest) returns (SetItemResponse);
+
+  rpc ClearCart(ClearCartRequest) returns (ClearCartResponse);
+}
+
+// No name and no price here: they come from catalog, always up to date.
+message CartItem {
+  string product_id = 1;
+  // Between 1 and 99, as in CreateOrder.
+  int32 quantity = 2;
+}
+
+message GetCartRequest {}
+
+message GetCartResponse {
+  // Sorted by product_id.
+  repeated CartItem items = 1;
+}
+
+message SetItemRequest {
+  string product_id = 1;
+  // Between 0 and 99. 0 removes the product.
+  int32 quantity = 2;
+}
+
+message SetItemResponse {
+  // The whole cart after the change, sorted by product_id.
+  repeated CartItem items = 1;
+}
+
+message ClearCartRequest {}
+
+message ClearCartResponse {}
