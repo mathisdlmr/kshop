@@ -1,4 +1,9 @@
-# One PostgreSQL server, managed by CloudNativePG, with one database and one user per service (ADR 0007).
+# One PostgreSQL server, managed by CloudNativePG, with one database and one user per service (ADR
+# 0007), and one for Keycloak.
+{{- $databases := list "keycloak" }}
+{{- range $name, $service := .Values.services }}
+{{- if $service.database }}{{ $databases = append $databases $name }}{{ end }}
+{{- end }}
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -15,8 +20,7 @@ spec:
       enabled: true
       isWALArchiver: true # sends each change to the bucket, not only the daily copy
       parameters: { barmanObjectName: postgres-backups }
-{{- range $name, $service := .Values.services }}
-{{- if $service.database }}
+{{- range $name := $databases }}
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: DatabaseRole
@@ -40,7 +44,6 @@ spec:
   # By default every user can connect to every database.
   permissions:
     connect: [{ name: public, type: revoke }]
-{{- end }}
 {{- end }}
 ---
 # Where the backups go. To restore: a new Cluster with "bootstrap.recovery" that reads this ObjectStore.

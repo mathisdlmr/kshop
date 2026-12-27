@@ -41,6 +41,7 @@ spec:
     matchExpressions: [{ key: cnpg.io/cluster, operator: Exists }]
   ingress:
     - fromEndpoints:
+        - matchLabels: { app.kubernetes.io/name: keycloak }
         {{- range $name, $service := .Values.services }}
         {{- if $service.database }}
         - matchLabels: { app.kubernetes.io/name: {{ $name }} }
@@ -81,6 +82,46 @@ spec:
         - matchLabels: { k8s:io.kubernetes.pod.namespace: rabbitmq-system }
       toPorts:
         - ports: [{ port: '15672', protocol: TCP }]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: keycloak
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: keycloak }
+  ingress:
+    - fromEndpoints:
+        - matchLabels: { app.kubernetes.io/name: gateway }
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: traefik }
+      toPorts:
+        - ports: [{ port: '8080', protocol: TCP }]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: redis
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: redis }
+  ingress:
+    - fromEndpoints:
+        - matchLabels: { app.kubernetes.io/name: cart }
+      toPorts:
+        - ports: [{ port: '6379', protocol: TCP }]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mailpit
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: mailpit }
+  ingress:
+    - fromEndpoints:
+        - matchLabels: { app.kubernetes.io/name: notification }
+      toPorts:
+        - ports: [{ port: '1025', protocol: TCP }]
 ---
 # Prometheus reads the metrics: port health of the services, 15692 of RabbitMQ.
 apiVersion: cilium.io/v2

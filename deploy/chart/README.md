@@ -8,6 +8,7 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 |---|---|
 | `tag` | commit publié par la CI, le même pour toutes les images |
 | `hostname` | adresse de la boutique, déjà protégée par Cloudflare Access |
+| `authHostname` | adresse de Keycloak, protégée de la même façon |
 | `secretsPath` | dossier des secrets dans Infisical |
 | `s3Endpoint` | adresse de Garage |
 | `otlpEndpoint` | où envoyer les traces ; facultative |
@@ -19,15 +20,18 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 | `services.yaml` | un Deployment et un Service par entrée de `services` |
 | `relays.yaml` | un `outbox-relay` par service qui envoie des messages |
 | `rabbitmq.yaml` | RabbitMQ, géré par son opérateur |
+| `keycloak.yaml` | les comptes et la connexion |
+| `redis.yaml` | les paniers |
+| `mailpit.yaml` | les emails, gardés au lieu d'être envoyés |
 | `monitoring.yaml` | ce que Prometheus doit lire, les alertes et le tableau de bord |
-| `database.yaml` | PostgreSQL, une base et un utilisateur par service, les sauvegardes |
+| `database.yaml` | PostgreSQL, une base et un utilisateur par service et pour Keycloak, les sauvegardes |
 | `importer.yaml` | l'importeur, qui ne démarre jamais seul |
 | `secrets.yaml` | les secrets lus dans Infisical |
-| `ingress.yaml` | l'adresse publique |
+| `ingress.yaml` | les deux adresses publiques |
 | `network-policy.yaml` | qui a le droit d'appeler qui |
 | `_helpers.tpl` | ce que tous les pods ont en commun |
 
-`rules/` contient les alertes de Prometheus et `dashboards/` le tableau de bord de Grafana. La boutique locale lit les mêmes fichiers.
+`rules/` contient les alertes de Prometheus et `dashboards/` le tableau de bord de Grafana. `keycloak/` contient les réglages de Keycloak. La boutique locale lit les mêmes fichiers.
 
 Ajouter un service revient à ajouter un bloc dans `values.yaml`, où chaque champ est expliqué.
 
@@ -45,7 +49,7 @@ Sous `secretsPath` :
 | `garage/importer/` | lecture et écriture sur `kshop-images` |
 | `garage/backups/` | lecture et écriture sur `kshop-pg-backups` |
 
-Chaque dossier contient `ACCESS_KEY_ID` et `SECRET_ACCESS_KEY`. Les images Docker sont publiques, comme le dépôt : aucun jeton GitHub n'est nécessaire.
+Chaque dossier contient `ACCESS_KEY_ID` et `SECRET_ACCESS_KEY`. S'y ajoutent deux mots de passe à inventer, par exemple avec `openssl rand -hex 32` : `keycloak/CLIENT_SECRET`, celui de la gateway auprès de Keycloak, et `keycloak/ADMIN_PASSWORD`, celui de l'administrateur. Keycloak les enregistre à son premier démarrage : les changer ensuite dans Infisical ne suffit pas. Les images Docker sont publiques, comme le dépôt : aucun jeton GitHub n'est nécessaire.
 
 Pour créer les buckets et les clés, avec la commande `garage` reliée au serveur :
 
@@ -68,6 +72,27 @@ kubectl -n kshop logs -f job/import-2
 Attendre que `catalog` et `inventory` soient prêts (`kubectl -n kshop get pods`), sinon l'import s'arrête aussitôt. Changer le numéro à chaque import : un Job terminé garde son nom.
 
 Sans réglage, trois extensions sont importées. Pour tout importer, mettre `importer.args: [--all]` dans les values.
+
+## Comptes et emails
+
+Chacun crée son compte avec « Enregistrement », sur la page de connexion. Pour donner ensuite le rôle `admin`, remplacer l'adresse et lancer :
+
+```sh
+kubectl -n kshop exec -i deploy/keycloak -- bash -s personne@example.com <<'EOF'
+kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
+kcadm config credentials --server http://localhost:8080 --realm master --user kshop --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
+kcadm add-roles -r kshop --uusername "$1" --rolename admin
+rm /tmp/kcadm.config
+EOF
+```
+
+La personne doit se déconnecter puis se reconnecter. `keycloak/realm.json` n'est lu qu'une fois, quand le royaume n'existe pas encore. Un changement fait plus tard dans ce fichier est donc à refaire avec `kcadm`.
+
+Les emails envoyés se lisent sur http://localhost:8025 après cette commande :
+
+```sh
+kubectl -n kshop port-forward deploy/mailpit 8025
+```
 
 ## Vérifier
 

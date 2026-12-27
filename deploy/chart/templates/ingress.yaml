@@ -1,5 +1,5 @@
 # Everything here is reachable from the Internet through the tunnel: Cloudflare Access must protect
-# this hostname before the first deployment (ADR 0010).
+# both hostnames before the first deployment (ADR 0010).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -19,4 +19,14 @@ spec:
             backend:
               service: { name: {{ $name }}, port: { name: main } }
           {{- end }}
+          {{- end }}
+    # Only the login pages. The administration of Keycloak is not exposed.
+    - host: {{ required "authHostname is required" .Values.authHostname }}
+      http:
+        paths:
+          {{- range list "/realms/kshop" "/resources" }}
+          - path: {{ . }}
+            pathType: Prefix
+            backend:
+              service: { name: keycloak, port: { name: main } }
           {{- end }}

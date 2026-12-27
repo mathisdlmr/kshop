@@ -1,5 +1,5 @@
 // Goes through the real pages of Keycloak, as a browser would. Returns the cookies to send to the
-// shop. The accounts that exist are those of deploy/local/keycloak-realm.json.
+// shop. The accounts that exist are those of deploy/local/keycloak-users.json.
 export function login(shop: string, email: string, password: string) {
   return enter(shop, email, password, false);
 }
