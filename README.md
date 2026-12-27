@@ -11,7 +11,7 @@ Il faut Docker, Node.js 22.18 ou plus récent et pnpm. `grpcurl` sert à appeler
 ```sh
 cp .env.example .env
 pnpm install
-docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, RabbitMQ sur 5672, Keycloak sur 8081
+docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, RabbitMQ sur 5672, Redis sur 6380, Keycloak sur 8081
 ./deploy/local/garage-init.sh     # une fois, après le premier démarrage
 ```
 
@@ -25,7 +25,7 @@ Mêmes images et mêmes restrictions que sur le cluster (utilisateur non root, d
 docker compose --profile shop up -d --wait --build   # http://localhost:4000
 docker compose run --rm --build importer             # remplit la boutique
 ./scripts/smoke-test.sh                              # vérifie la page et le bucket
-docker compose --profile shop stop catalog order order-relay inventory inventory-relay payment payment-relay gateway web lgtm
+docker compose --profile shop stop catalog order order-relay inventory inventory-relay payment payment-relay cart gateway web lgtm
 ```
 
 L'interface de RabbitMQ est sur http://localhost:15672 (utilisateur et mot de passe `kshop`).
