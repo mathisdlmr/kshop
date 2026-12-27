@@ -25,3 +25,8 @@ export function shopUrl(category: string, page = 1) {
   if (page > 1) query.set('page', String(page));
   return query.size ? `/?${query}` : '/';
 }
+
+// Where to log in, then come back to this page.
+export function loginUrl(page: string) {
+  return `/api/auth/login?to=${encodeURIComponent(page)}`;
+}

@@ -8,9 +8,13 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 |---|---|
 | `GET /api/products?category=&page=1&pageSize=24` | `ListProducts` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/products/:id` | `GetProduct` de `catalog`, puis `GetStock` d'`inventory` |
+| `GET /api/products/by-ids?ids=a,b` | `GetProducts` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/auth/login`, `GET /api/auth/callback`, `POST /api/auth/logout` | Keycloak, voir plus bas |
 | `GET /api/auth/me` | aucun service : l'`email` de la personne connectée |
-| `POST /api/checkout` | `CreateOrder` d'`order` |
+| `GET /api/cart` | `GetCart` de `cart` |
+| `PUT /api/cart/items/:productId` | `SetItem` de `cart` |
+| `DELETE /api/cart` | `ClearCart` de `cart` |
+| `POST /api/checkout` | `CreateOrder` d'`order`, puis `ClearCart` de `cart` |
 | `GET /api/orders?page=1&pageSize=24` | `ListOrders` d'`order` |
 | `GET /api/orders/:id` | `GetOrder` d'`order`, puis `GetPayment` de `payment` |
 | `PUT /api/admin/stock/:productId` | `SetStock` d'`inventory` |
@@ -18,7 +22,7 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 
 Les corps et les réponses sont décrits dans la [spec 01](../../docs/specs/01-architecture.md#routes-rest-de-la-gateway).
 
-L'achat et les commandes demandent d'être connecté (401 sinon). La route `admin` demande le rôle `admin` (403 sinon). Les produits et les images sont ouverts à tous.
+L'achat, le panier et les commandes demandent d'être connecté (401 sinon). La route `admin` demande le rôle `admin` (403 sinon). Les produits et les images sont ouverts à tous.
 
 ## Connexion
 
@@ -42,7 +46,7 @@ Le choix des cookies est expliqué dans l'[ADR 0014](../../docs/adr/0014-connexi
 
 ## Erreurs
 
-Si `inventory` ne répond pas, les produits s'affichent sans leur stock. Pour les autres services, une panne donne une erreur.
+Si `inventory` ne répond pas, les produits s'affichent sans leur stock. Si `cart` ne répond pas après un achat, la commande est passée et le panier reste plein. Pour les autres services, une panne donne une erreur.
 
 Une erreur a toujours la forme `{ "error": { "code", "message" } }`. La correspondance entre codes gRPC et HTTP est dans la même spec. Le détail d'une erreur 500 ou 503 reste dans les logs.
 
@@ -58,6 +62,7 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 | `src/keycloak.ts` | appels à Keycloak, vérification du jeton |
 | `src/session.ts` | cookies, routes réservées aux personnes connectées ou aux admins |
 | `src/products.controller.ts` | routes des produits |
+| `src/cart.controller.ts` | routes du panier |
 | `src/orders.controller.ts` | achat et commandes |
 | `src/stock.controller.ts` | modification du stock |
 | `src/images.controller.ts` | images des produits |
@@ -67,7 +72,7 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 
 | Variable | Rôle |
 |---|---|
-| `CATALOG_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL` | adresses gRPC des services |
+| `CART_GRPC_URL`, `CATALOG_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL` | adresses gRPC des services |
 | `KEYCLOAK_URL` | adresse du realm pour le navigateur, écrite aussi dans les jetons |
 | `KEYCLOAK_INTERNAL_URL` | adresse du même realm pour la gateway |
 | `KEYCLOAK_CLIENT_SECRET` | mot de passe de la gateway auprès de Keycloak |

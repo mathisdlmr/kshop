@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { getProduct, getUser } from './api';
+import { findCart, getCart, getProduct, getProductsById, getUser } from './api';
 
 // Next.js only gives the cookies while it renders a page.
 vi.mock('next/headers', () => ({
@@ -53,4 +53,32 @@ test('any other failure names the call for the logs', async () => {
     throw new TypeError('fetch failed');
   });
   await expect(getProduct('1')).rejects.toThrow(/products\/1 failed/);
+});
+
+test('without cart, the pages know that the quantities are unknown', async () => {
+  const items = [{ productId: '1', quantity: 2 }];
+  vi.stubGlobal('fetch', async () => Response.json({ items }));
+  expect(await findCart()).toEqual(new Map([['1', 2]]));
+
+  // The visitor is logged in, but cart is down.
+  vi.stubGlobal('fetch', async (url: string) =>
+    url.endsWith('/me') ? Response.json({}) : new Response('', { status: 503 }),
+  );
+  expect(await findCart()).toBeUndefined();
+  await expect(getCart()).rejects.toThrow('HTTP 503');
+
+  vi.stubGlobal('fetch', async () => new Response('', { status: 401 }));
+  expect(await findCart()).toBeUndefined();
+  await expect(getCart()).rejects.toMatchObject({
+    digest: expect.stringContaining('login?to=%2Fcart'),
+  });
+});
+
+test('an empty cart asks for no product', async () => {
+  const fetch = vi.fn(async () => Response.json({ products: [] }));
+  vi.stubGlobal('fetch', fetch);
+  expect(await getProductsById([])).toEqual([]);
+  expect(fetch).not.toHaveBeenCalled();
+  await getProductsById(['1', '2']);
+  expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/by-ids\?ids=1,2$/), expect.anything());
 });

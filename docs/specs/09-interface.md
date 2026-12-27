@@ -30,8 +30,9 @@ La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous 
 ## Connexion
 
 - Sans connexion, l'en-tête affiche « Se connecter » à la place de « Commandes », et la fiche « Se connecter pour acheter » à la place de l'achat. Depuis la fiche, on revient sur la fiche. Depuis l'en-tête, on revient à l'accueil.
-- Une fois connecté, l'en-tête affiche « Commandes », l'adresse email (sauf sur téléphone) et « Se déconnecter ».
-- La page des commandes demande une connexion si on l'ouvre sans être connecté.
+- Sans connexion, la grille n'a pas de bouton « Ajouter » : il faut passer par la fiche.
+- Une fois connecté, l'en-tête affiche « Commandes », « Panier », l'adresse email (sauf sur téléphone) et « Se déconnecter ».
+- Les pages du panier et des commandes demandent une connexion si on les ouvre sans être connecté.
 - La session dure tant qu'on navigue, et s'arrête après 30 minutes sans activité.
 
 ## Badges
@@ -51,10 +52,18 @@ Les raretés de TCGdex sont plus nombreuses. `themes/pokemon/theme.json` répart
 ## Quantité
 
 - À zéro, le bouton affiche « Ajouter ». Dès le premier exemplaire, il devient « − X + ». Revenir à zéro retire la carte du panier.
-- Avant le panier (M2), la fiche commande directement : la quantité commence à 1 et « − » s'y arrête.
 - « + » se désactive quand la quantité atteint le stock disponible, ou 99, le maximum accepté par `CreateOrder`.
 - Une carte épuisée affiche « Épuisée » à la place du bouton.
 - Le contrôle est le même sur la grille, la fiche et le panier. Seul le panier a une corbeille.
+
+- La quantité affichée est celle que le serveur a enregistrée. Pendant l'enregistrement, un autre clic est ignoré : le nombre, le total et le compteur de l'en-tête changent ensemble.
+- Si `cart` ne répond pas, la boutique reste ouverte sans bouton « Ajouter ».
+
+## Panier
+
+- Une ligne qu'on ne peut pas commander dit pourquoi : « Épuisée », « Plus que 2 en stock », « N'est plus en vente » ou « Stock inconnu pour le moment ». « Commander » reste bloqué tant qu'elle n'est pas corrigée ou retirée.
+- Si la réponse à un achat se perd, les lignes et le paiement sont figés et le bouton devient « Réessayer ». Il renvoie la même demande, donc la même commande.
+- « Remettre dans le panier », sur une commande annulée, reprend les quantités de cette commande. Une carte déjà dans le panier prend cette quantité, sans addition.
 
 Le stock affiché peut avoir changé au moment de commander. `inventory` a le dernier mot, et une commande refusée pour cette raison s'affiche comme annulée.
 

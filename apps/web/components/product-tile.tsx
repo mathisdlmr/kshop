@@ -1,10 +1,17 @@
 import Link from 'next/link';
 import type { Product } from '../lib/api';
 import { euros } from '../lib/format';
+import { maxQuantity } from '../lib/cart';
 import { Badge } from './badge';
+import { Quantity } from './quantity';
 import { Stock } from './stock';
 
-export function ProductTile({ product }: { product: Product }) {
+interface Props {
+  product: Product;
+  quantity?: number; // in the cart; undefined without a cart
+}
+
+export function ProductTile({ product, quantity }: Props) {
   // By default Next.js loads every linked page in advance: 24 useless requests per page.
   const link = { href: `/products/${product.id}`, prefetch: false };
   return (
@@ -23,7 +30,17 @@ export function ProductTile({ product }: { product: Product }) {
       {product.available !== null && product.available < 2 && (
         <Stock available={product.available} />
       )}
-      <span className="price">{euros(product.priceCents)}</span>
+      <div className="foot">
+        <span className="price">{euros(product.priceCents)}</span>
+        {quantity !== undefined && (
+          <Quantity
+            productId={product.id}
+            name={product.name}
+            quantity={quantity}
+            max={maxQuantity(product)}
+          />
+        )}
+      </div>
     </article>
   );
 }

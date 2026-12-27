@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ClosingDetails } from '../components/closing-details';
 import { Pagination } from '../components/pagination';
 import { ProductTile } from '../components/product-tile';
-import { getProducts, PAGE_SIZE, type ProductPage } from '../lib/api';
+import { findCart, getProducts, PAGE_SIZE, type ProductPage } from '../lib/api';
 import { cards, shopUrl } from '../lib/format';
 import { getTheme } from '../lib/theme';
 
@@ -25,6 +25,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function ShopPage(props: Props) {
   const { category, page } = await readParams(props);
   const result = await getProducts(category, page);
+  const cart = await findCart();
   const pageCount = Math.ceil(result.total / PAGE_SIZE);
   const showHero = !category && page === 1;
   // The banner has the main title of the page. Without it, the number of cards is the title.
@@ -45,7 +46,11 @@ export default async function ShopPage(props: Props) {
           {result.products.length > 0 ? (
             <div className="grid">
               {result.products.map((product) => (
-                <ProductTile key={product.id} product={product} />
+                <ProductTile
+                  key={product.id}
+                  product={product}
+                  quantity={cart && (cart.get(product.id) ?? 0)}
+                />
               ))}
             </div>
           ) : (

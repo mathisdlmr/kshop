@@ -26,6 +26,13 @@ export class ProductsController {
     @Inject(INVENTORY_SERVICE_NAME) private readonly inventory: InventoryServiceClient,
   ) {}
 
+  // The products of a cart, for example ?ids=a,b. Those that catalog does not know are left out.
+  @Get('by-ids')
+  async getMany(@Query('ids') ids = '') {
+    const { products } = await firstValueFrom(this.catalog.getProducts({ ids: ids.split(',') }));
+    return { products: await this.addStock(products) };
+  }
+
   // Only the type is checked here. Catalog refuses the values out of range.
   @Get()
   async list(

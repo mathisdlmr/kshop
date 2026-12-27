@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import type { Order } from './api';
-import { cards, date, euros, shopUrl } from './format';
+import type { Order, Product } from './api';
+import { getProblem, maxQuantity, oneLess } from './cart';
+import { cards, date, euros, loginUrl, shopUrl } from './format';
 import { getProgress, isOpen } from './order';
 import { getBadge, getDetails, type Theme } from './theme';
 
@@ -59,6 +60,7 @@ test('formats prices, counts and addresses', () => {
   expect(date('2026-12-24T12:05:00.000Z')).toMatch(/^24 décembre 2026 à 13:05$/);
   expect(shopUrl('')).toBe('/');
   expect(shopUrl('A & B', 2)).toBe('/?category=A+%26+B&page=2');
+  expect(loginUrl('/?page=2')).toBe('/api/auth/login?to=%2F%3Fpage%3D2');
 });
 
 test.each([
@@ -74,4 +76,30 @@ test.each([
   expect(progress.label).toBe(label);
   expect(progress.steps.map((step) => step.tone)).toEqual(tones);
   expect(progress.steps[2].label).toBe(payment);
+});
+
+test.each([
+  ['direct', 5, 5, ''],
+  ['direct', 120, 99, ''],
+  ['direct', 1, 1, 'Plus que 1 en stock'],
+  ['direct', 0, 0, 'Épuisée'],
+  ['direct', null, 0, 'Stock inconnu pour le moment'],
+  ['hidden', 5, 0, 'N’est plus en vente'],
+  ['auction', 5, 0, 'N’est plus en vente'],
+])('2 cards in the cart, sold as %s with %s left', (saleMode, available, max, problem) => {
+  const product = { saleMode, available } as Product;
+  expect(maxQuantity(product)).toBe(max);
+  expect(getProblem({ productId: '1', quantity: 2, product })).toBe(problem);
+});
+
+test('"−" never empties a line because the stock is unknown', () => {
+  expect(oneLess(5, 9)).toBe(4);
+  expect(oneLess(5, 2)).toBe(2);
+  expect(oneLess(5, 0)).toBe(4);
+  expect(oneLess(1, 9)).toBe(0);
+});
+
+test('a card that left the catalog blocks the cart', () => {
+  expect(maxQuantity(undefined)).toBe(0);
+  expect(getProblem({ productId: '1', quantity: 1 })).toBe('N’est plus en vente');
 });

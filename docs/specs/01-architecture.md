@@ -81,7 +81,7 @@ Chaque appel gRPC a un délai maximum de 2 secondes. Il n'y a pas de nouvelle te
 
 - La gateway transmet `x-user-id` et `x-user-email` dans les métadonnées gRPC. Les services lui font confiance. C'est sûr parce qu'une NetworkPolicy empêche tout autre accès.
 - La gateway lit le jeton Keycloak dans un cookie et vérifie sa signature, son émetteur, son audience et son expiration ([ADR 0014](../adr/0014-connexion-par-la-gateway.md)).
-- L'achat et les commandes demandent d'être connecté, sinon 401. Les routes `/api/admin/*` exigent le rôle `admin`, sinon 403. Les produits et les images sont ouverts à tous.
+- L'achat, le panier et les commandes demandent d'être connecté, sinon 401. Les routes `/api/admin/*` exigent le rôle `admin`, sinon 403. Les produits et les images sont ouverts à tous.
 - Si Keycloak ne répond pas, un jeton encore valable suffit, sauf si la gateway vient de démarrer et n'a pas encore ses clés publiques. S'il a expiré, la réponse est un 503 et la session est conservée.
 
 ## Routes REST de la gateway
@@ -91,6 +91,7 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 | Route | Appelle | Jalon |
 |---|---|---|
 | `GET /api/products`, `GET /api/products/:id` | `catalog`, puis `inventory` à partir de M2 | M1 |
+| `GET /api/products/by-ids?ids=a,b` : les produits d'un panier, même masqués | `catalog`, puis `inventory` | M3 |
 | `GET /api/images/:key` | le bucket Garage ([ADR 0009](../adr/0009-images-servies-par-la-gateway.md)) | M1 |
 | `GET /api/auth/login`, `GET /api/auth/callback`, `GET /api/auth/me`, `POST /api/auth/logout` | Keycloak | M3 |
 | `POST /api/checkout` (en-tête `Idempotency-Key` obligatoire) | `order`, puis `cart` à partir de M3 pour le vider | M2 |
@@ -114,6 +115,8 @@ Chaque produit a un champ `available` : le nombre d'exemplaires en vente, ou `nu
 `paymentMethod` vaut `test_success`, `test_declined` ou `test_slow`. La réponse est un 201 avec la commande, encore `PENDING`. Renvoyer la même `Idempotency-Key` renvoie la même commande : après une erreur 503, on réessaie donc avec la même clé.
 
 Une commande contient `id`, `status`, `cancelReason` (vide si elle n'est pas annulée), `paymentMethod`, `totalCents`, `createdAt` (date ISO) et `lines` (`productId`, `name`, `imageUrl`, `unitPriceCents`, `quantity`). `GET /api/orders` accepte `page` et `pageSize` comme les produits, et répond `{ "orders": [], "total": 0 }`. `GET /api/orders/:id` ajoute `payment` (`id`, `status`, `amountCents`, `reason`, `createdAt`), ou `null` tant qu'il n'y a pas de paiement.
+
+`GET /api/cart` répond `{ "items": [{ "productId": "…", "quantity": 2 }] }`, sans nom ni prix : la page les demande à `/api/products/by-ids`, qui répond `{ "products": [] }` sans les produits inconnus. `PUT /api/cart/items/:productId` reçoit `{ "quantity": 2 }`, la nouvelle quantité (0 retire le produit), et répond comme `GET`.
 
 `PUT /api/admin/stock/:productId` reçoit `{ "available": 5 }` et répond `{ "productId": "…", "available": 5, "reserved": 0 }`.
 

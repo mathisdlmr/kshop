@@ -4,7 +4,8 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { AutoRefresh } from '../components/auto-refresh';
 import { Icon } from '../components/icon';
-import { getOrders, getUser, loginUrl } from '../lib/api';
+import { findCart, getOrders, getUser } from '../lib/api';
+import { loginUrl } from '../lib/format';
 import { isOpen } from '../lib/order';
 import { getTheme } from '../lib/theme';
 import './globals.css';
@@ -34,6 +35,8 @@ async function countOpenOrders() {
 export default async function Layout({ children }: { children: ReactNode }) {
   const { name, colors } = await getTheme();
   const user = await getUser();
+  const cart = await findCart();
+  const inCart = [...(cart?.values() ?? [])].reduce((sum, quantity) => sum + quantity, 0);
   const openOrders = user ? await countOpenOrders() : 0;
   // "primary" becomes the CSS variable --primary.
   const variables = Object.fromEntries(Object.entries(colors).map(([k, v]) => [`--${k}`, v]));
@@ -49,12 +52,26 @@ export default async function Layout({ children }: { children: ReactNode }) {
               <nav aria-label="Compte">
                 <Link className="nav" href="/orders">
                   <Icon name="orders" />
-                  Commandes
+                  <span className="text">Commandes</span>
                   {!!openOrders && (
                     <b>
                       {openOrders} <span className="sr">en cours</span>
                     </b>
                   )}
+                </Link>
+                <Link className="nav basket" href="/cart">
+                  <Icon name="basket" />
+                  <span className="text">Panier</span>
+                  {/* Read aloud when it changes. */}
+                  <span role="status">
+                    {inCart > 0 ? (
+                      <b>
+                        {inCart} <span className="sr">dans le panier</span>
+                      </b>
+                    ) : (
+                      cart && <span className="sr">vide</span>
+                    )}
+                  </span>
                 </Link>
                 <span className="email">{user.email}</span>
                 <form action="/api/auth/logout" method="post">
