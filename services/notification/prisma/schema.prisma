@@ -1,0 +1,19 @@
+// Reference: docs/specs/04-donnees.md.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// The messages already handled: RabbitMQ can deliver one twice.
+model ProcessedMessage {
+  id          String   @id @db.Uuid
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz
+
+  @@map("processed_messages")
+}

@@ -109,6 +109,10 @@ CREATE TABLE payments (
 );
 ```
 
+## notification (M3)
+
+Seulement `processed_messages`. Les emails envoyés ne sont pas gardés.
+
 ## Plus tard
 
-Les tables de `notification` (M3), `collection`, `analytics` (M4) et `auction` (M5) sont ajoutées ici au début de leur jalon. `cart` utilise Redis : une clé `cart:<user_id>` par panier, de type hash (`product_id` et quantité), avec une expiration de 7 jours renouvelée à chaque modification.
+Les tables de `collection`, `analytics` (M4) et `auction` (M5) sont ajoutées ici au début de leur jalon. `cart` utilise Redis : une clé `cart:<user_id>` par panier, de type hash (`product_id` et quantité), avec une expiration de 7 jours renouvelée à chaque modification.

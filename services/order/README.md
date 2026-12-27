@@ -23,7 +23,7 @@ Deux appels avec la même `idempotency_key` donnent la même commande : un doubl
 | aucun : c'est la création | | `PENDING` | `inventory.reserve` |
 | `inventory.reserved` | `PENDING` | `RESERVED` | `payment.charge` |
 | `inventory.rejected` | `PENDING` | `CANCELLED` (`out_of_stock`) | |
-| `payment.succeeded` | `RESERVED` | `CONFIRMED` | `inventory.confirm` |
+| `payment.succeeded` | `RESERVED` | `CONFIRMED` | `inventory.confirm`, `notification.send` |
 | `payment.failed` | `RESERVED` | `CANCELLED` (`payment_declined`) | `inventory.release` |
 
 Une réponse reçue deux fois, ou qui arrive alors que la commande n'a pas le statut attendu, ne change rien.

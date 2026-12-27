@@ -45,7 +45,7 @@ Un exchange `direct`, durable, nommé `kshop`. La clé de routage est le `type` 
 |---|---|---|
 | `order_confirmed` | la commande passe à `CONFIRMED` | `order_id`, `total_cents`, `lines[]` (`name`, `quantity`, `unit_price_cents`) |
 
-Un `template` inconnu est un message illisible : DLQ immédiate. `to` ne va jamais dans les logs. Un email ne peut pas partir dans la même transaction que `processed_messages` : si `notification` s'arrête juste après l'envoi, l'email part une seconde fois. C'est accepté, car un email en double gêne moins qu'un email perdu.
+Un `template` inconnu est un message illisible : DLQ immédiate. `to` ne va jamais dans les logs. Un email peut partir deux fois (voir [plus bas](#idempotence)).
 
 ### Files
 
@@ -71,7 +71,7 @@ Les reprises différées demandent RabbitMQ 4.3 ou plus récent. La même versio
 
 ### Traiter un message
 
-`prefetch` vaut 1. Un traitement dure 30 secondes au plus : `go-kit` l'interrompt. En NestJS, rien ne l'interrompt, donc chaque appel fait par le traitement doit avoir son propre délai (Prisma annule une transaction au bout de 5 secondes). Le code est dans `packages/go-kit/rabbitmq.go` et `packages/nest-kit/src/rabbitmq.ts`, qui font la même chose. Il y a exactement trois issues :
+`prefetch` vaut 1. Un traitement dure 30 secondes au plus : `go-kit` l'interrompt. En NestJS, rien ne l'interrompt, donc chaque appel fait par le traitement doit avoir son propre délai (Prisma annule une transaction au bout de 5 secondes). `notification` peut dépasser les 30 secondes avec un serveur de mail très lent : l'arrêter à ce moment donne au pire un email en double. Le code est dans `packages/go-kit/rabbitmq.go` et `packages/nest-kit/src/rabbitmq.ts`, qui font la même chose. Il y a exactement trois issues :
 
 | Situation | Action |
 |---|---|
@@ -87,7 +87,7 @@ Un refus métier est une réponse normale, pas une erreur. Il ne va jamais en DL
 
 ### DLQ
 
-Un message en DLQ bloque la commande concernée dans son état : il n'y a pas d'annulation automatique. Si c'est `inventory.confirm` ou `inventory.release`, la commande est déjà terminée et c'est son stock qui reste réservé. Une alerte se déclenche dès qu'une DLQ n'est pas vide. On corrige la cause, puis on renvoie le message dans sa file avec « Move messages » dans l'interface RabbitMQ (plugins `rabbitmq_shovel` et `rabbitmq_shovel_management`). Son `id` ne change pas, donc le rejouer est sans danger. Il garde en revanche l'en-tête `x-delivery-count` de ses anciens essais (mesuré) : les bibliothèques ne le lisent que si RabbitMQ signale une relivraison. La procédure est dans [runbooks/dlq.md](../runbooks/dlq.md).
+Un message en DLQ bloque la commande concernée dans son état : il n'y a pas d'annulation automatique. Si c'est `inventory.confirm` ou `inventory.release`, la commande est déjà terminée et c'est son stock qui reste réservé. Si c'est `notification.send`, seul l'email manque. Une alerte se déclenche dès qu'une DLQ n'est pas vide. On corrige la cause, puis on renvoie le message dans sa file avec « Move messages » dans l'interface RabbitMQ (plugins `rabbitmq_shovel` et `rabbitmq_shovel_management`). Son `id` ne change pas, donc le rejouer est sans danger. Il garde en revanche l'en-tête `x-delivery-count` de ses anciens essais (mesuré) : les bibliothèques ne le lisent que si RabbitMQ signale une relivraison. La procédure est dans [runbooks/dlq.md](../runbooks/dlq.md).
 
 ## Outbox
 
@@ -123,7 +123,7 @@ ack
 
 Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cette séquence. Côté NestJS, c'est `handleAnswer`, dans `services/order/src/order.service.ts` : chaque service a son propre client Prisma, donc `nest-kit` ne peut pas s'en charger.
 
-`notification` fait exception. Un email ne s'annule pas avec une transaction, donc il envoie puis enregistre l'`id`. Un arrêt entre les deux produit un email en double, ce qui est accepté.
+`notification` fait exception. Un email ne s'annule pas avec une transaction, donc il envoie puis enregistre l'`id`. Un arrêt entre les deux produit un email en double, ce qui est accepté : un email perdu gênerait davantage.
 
 ## Topics Kafka (M4)
 
