@@ -75,7 +75,7 @@ Le scénario complet passe des commandes dans la boutique en conteneurs, qui doi
 
 ```sh
 docker compose --profile shop up -d --wait --build
-pnpm test:e2e                     # achat réussi, paiement refusé, messages en double
+pnpm test:e2e                     # inscription, panier, achat, email, refus, messages en double
 ```
 
-Le test ajoute une carte fictive, puis efface à la fin sa carte et ses commandes. S'il est interrompu ou s'il échoue, il peut en rester. Ne pas acheter de carte pendant qu'il tourne : il compare aussi le contenu des files RabbitMQ avant et après.
+Le test ajoute une carte fictive et un compte, puis efface à la fin sa carte, ses commandes, leurs emails et son compte. Il vide aussi le panier de `customer@example.com`. S'il est interrompu ou s'il échoue, il peut en rester. Ne pas acheter de carte pendant qu'il tourne : il compare aussi le contenu des files RabbitMQ avant et après.

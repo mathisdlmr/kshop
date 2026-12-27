@@ -2,13 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import { login } from './login.js';
+import { deleteAccount, login, register } from './login.js';
 
 // Buys a made-up card in the shop started by `docker compose --profile shop up -d --wait`.
 const SHOP = 'http://localhost:4000/api';
+const MAILPIT = 'http://localhost:8026/api/v1';
 const DATABASES = ['order', 'inventory', 'payment']; // those with an outbox
 const WAIT = { timeout: 30_000, interval: 200 };
 const productId = randomUUID();
+const newcomer = `e2e-${productId}@example.com`; // the account that a test creates
 let customer: string; // the cookies of each account
 let admin: string;
 
@@ -24,8 +26,9 @@ beforeAll(async () => {
 
 beforeEach(() => call('PUT', `/admin/stock/${productId}`, { available: 5 }, admin));
 
-// Deletes the card and its orders. Only the ids in processed_messages stay.
-afterAll(() => {
+// Deletes the card, its orders with their emails, and the new account. Only the ids in
+// processed_messages stay.
+afterAll(async () => {
   const orders = sql('order', `SELECT order_id FROM order_lines WHERE product_id = '${productId}'`);
   const ids = orders.split('\n').map((id) => `'${id}'`);
   for (const database of DATABASES) {
@@ -39,6 +42,35 @@ afterAll(() => {
   sql('inventory', `DELETE FROM reservations WHERE product_id = '${productId}'`);
   sql('inventory', `DELETE FROM stock WHERE product_id = '${productId}'`);
   sql('catalog', `DELETE FROM products WHERE id = '${productId}'`);
+  await deleteAccount(newcomer);
+  await searchEmails('E2E', 'DELETE'); // the name of the card
+});
+
+test('a newcomer registers, fills the cart, buys it and receives an email', async () => {
+  const cookie = await register(SHOP, newcomer, 'a password');
+  expect(await call('GET', '/auth/me', undefined, cookie)).toEqual({ email: newcomer });
+  expect(await call('GET', '/cart', undefined, cookie)).toEqual({ items: [] });
+
+  await call('PUT', `/cart/items/${productId}`, { quantity: 2 }, cookie);
+  const { items } = await call('GET', '/cart', undefined, cookie);
+  expect(items).toEqual([{ productId, quantity: 2 }]);
+  const purchase = { lines: items, paymentMethod: 'test_success' };
+  const { id } = await call('POST', '/checkout', purchase, cookie);
+  expect(await call('GET', '/cart', undefined, cookie)).toEqual({ items: [] });
+
+  // The email leaves once the order is confirmed.
+  const { messages } = await vi.waitFor(async () => {
+    const found = await (await searchEmails(`to:${newcomer}`)).json();
+    expect(found.messages).toHaveLength(1);
+    return found;
+  }, WAIT);
+  expect(messages[0].Subject).toBe(`Commande ${id.slice(-8)} confirmée`);
+  expect(messages[0].Snippet).toContain('E2E × 2');
+  expect(await call('GET', `/orders/${id}`, undefined, cookie)).toMatchObject({
+    status: 'CONFIRMED',
+    totalCents: 500,
+  });
+  await waitForStock({ available: 3, reserved: 0 });
 });
 
 test('an accepted payment confirms the order and sells the cards', async () => {
@@ -125,6 +157,14 @@ async function call(method: string, path: string, body?: object, cookie = custom
   const text = await response.text();
   if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${text}`);
   return JSON.parse(text);
+}
+
+// Mailpit keeps every email of the shop. DELETE removes those it finds.
+async function searchEmails(query: string, method = 'GET') {
+  const signal = AbortSignal.timeout(10_000);
+  const response = await fetch(`${MAILPIT}/search?query=${query}`, { method, signal });
+  if (!response.ok) throw new Error(`Mailpit: HTTP ${response.status}`);
+  return response;
 }
 
 function waitForOrder(id: string, expected: object) {
