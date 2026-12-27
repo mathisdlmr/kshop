@@ -32,4 +32,4 @@ async function renewSession(request: NextRequest) {
 }
 
 // Every page, and /api.
-export const config = { matcher: ['/', '/orders', '/products/:path*', '/api/:path*'] };
+export const config = { matcher: ['/', '/cart', '/orders', '/products/:path*', '/api/:path*'] };

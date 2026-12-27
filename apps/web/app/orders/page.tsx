@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AgainButton } from '../../components/again-button';
 import { Icon, type IconName } from '../../components/icon';
 import { Pagination } from '../../components/pagination';
 import { getOrders, type Order, PAGE_SIZE } from '../../lib/api';
@@ -17,7 +18,7 @@ export default async function OrdersPage({ searchParams }: Props) {
   const page = Number([(await searchParams).page ?? 1].flat()[0]);
   const { orders, total } = await getOrders(page);
   return (
-    <div className="wrap orders">
+    <div className="wrap page">
       <h1>Commandes</h1>
       {orders.map((order) => (
         <OrderBlock key={order.id} order={order} />
@@ -87,7 +88,11 @@ function OrderBlock({ order }: { order: Order }) {
         <div className="say">
           {/* Read aloud when it changes. */}
           <p role="status">{message}</p>
-          <b>{euros(order.totalCents)}</b>
+          {order.status === 'CANCELLED' ? (
+            <AgainButton lines={order.lines} />
+          ) : (
+            <b>{euros(order.totalCents)}</b>
+          )}
         </div>
       </div>
     </article>

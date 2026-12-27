@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cache } from 'react';
-import { BuyForm } from '../../../components/buy-form';
 import { Badge } from '../../../components/badge';
+import { Quantity } from '../../../components/quantity';
 import { Stock } from '../../../components/stock';
-import { getProduct, getUser, loginUrl, type Product } from '../../../lib/api';
-import { euros, shopUrl } from '../../../lib/format';
+import { findCart, getProduct, getUser, type Product } from '../../../lib/api';
+import { maxQuantity } from '../../../lib/cart';
+import { euros, loginUrl, shopUrl } from '../../../lib/format';
 import { getDetails, getTheme } from '../../../lib/theme';
 
 interface Props {
@@ -55,29 +56,33 @@ export default async function ProductPage({ params }: Props) {
   );
 }
 
-async function Purchase({ product: { id, priceCents, available } }: { product: Product }) {
+async function Purchase({ product }: { product: Product }) {
+  const { id, name, available } = product;
   const user = await getUser();
-  const login = loginUrl(`/products/${id}`);
+  const cart = await findCart();
   return (
     <>
-      {available === null ? (
+      {available === null || (user && !cart) ? (
         <p>Cette carte ne peut pas être achetée pour le moment.</p>
       ) : (
         <Stock available={available} />
       )}
-      {user ? (
-        <BuyForm
-          productId={id}
-          priceCents={priceCents}
-          available={available ?? 0}
-          loginUrl={login}
-        />
-      ) : (
-        !!available && (
-          <a className="btn" href={login}>
-            Se connecter pour acheter
-          </a>
-        )
+      {cart && (
+        <>
+          <Quantity
+            productId={id}
+            name={name}
+            quantity={cart.get(id) ?? 0}
+            max={maxQuantity(product)}
+            label="Ajouter au panier"
+          />
+          <Link href="/cart">Voir le panier</Link>
+        </>
+      )}
+      {!user && !!available && (
+        <a className="btn" href={loginUrl(`/products/${id}`)}>
+          Se connecter pour acheter
+        </a>
       )}
     </>
   );

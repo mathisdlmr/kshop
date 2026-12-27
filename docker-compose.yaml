@@ -372,6 +372,7 @@ services:
     build: { target: gateway }
     environment:
       <<: [*s3, *tracing]
+      CART_GRPC_URL: cart:50055
       CATALOG_GRPC_URL: catalog:50051
       INVENTORY_GRPC_URL: inventory:50053
       ORDER_GRPC_URL: order:50052
@@ -391,6 +392,7 @@ services:
           "fetch('http://localhost:9040/healthz').then((r) => process.exit(r.ok ? 0 : 1))",
         ]
     depends_on:
+      cart: { condition: service_healthy }
       catalog: { condition: service_healthy }
       inventory: { condition: service_healthy }
       order: { condition: service_healthy }

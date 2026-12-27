@@ -1,4 +1,5 @@
 import { type Metadata, status } from '@grpc/grpc-js';
+import { CART_SERVICE_NAME, type CartServiceClient } from '@kshop/contracts/cart';
 import {
   type Order,
   ORDER_SERVICE_NAME,
@@ -20,6 +21,7 @@ import {
   Get,
   Headers,
   Inject,
+  Logger,
   Param,
   ParseIntPipe,
   Post,
@@ -34,7 +36,10 @@ import { UserGuard, UserMetadata } from './session.js';
 @Controller('api')
 @UseGuards(UserGuard)
 export class OrdersController {
+  private readonly logger = new Logger('orders');
+
   constructor(
+    @Inject(CART_SERVICE_NAME) private readonly cart: CartServiceClient,
     @Inject(ORDER_SERVICE_NAME) private readonly orders: OrderServiceClient,
     @Inject(PAYMENT_SERVICE_NAME) private readonly payments: PaymentServiceClient,
   ) {}
@@ -47,6 +52,10 @@ export class OrdersController {
   ) {
     const request = { idempotencyKey, ...readCheckout(body) };
     const { order } = await firstValueFrom(this.orders.createOrder(request, user));
+    // The order exists: a cart that stays full is not a reason to answer with an error.
+    await firstValueFrom(this.cart.clearCart({}, user)).catch((error) => {
+      this.logger.warn(`cart not cleared after order ${order!.id}: ${error}`);
+    });
     return toJson(order!);
   }
 

@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
+import { loginUrl } from './format';
 
 export interface Product {
   id: string;
@@ -48,13 +49,22 @@ export function getProducts(category: string, page: number) {
   return get<ProductPage>(`/api/products?${query}`);
 }
 
+// The products of a cart, even those not sold any more.
+export async function getProductsById(ids: string[]) {
+  if (ids.length === 0) return [];
+  return (await get<{ products: Product[] }>(`/api/products/by-ids?ids=${ids}`)).products;
+}
+
 export function getProduct(id: string) {
   return get<Product>(`/api/products/${encodeURIComponent(id)}`);
 }
 
 // The header and the page of the orders need the same list: ask for it once.
 export const getOrders = cache((page: number) =>
-  get<{ orders: Order[]; total: number }>(`/api/orders?page=${page}&pageSize=${PAGE_SIZE}`),
+  get<{ orders: Order[]; total: number }>(
+    `/api/orders?page=${page}&pageSize=${PAGE_SIZE}`,
+    '/orders',
+  ),
 );
 
 // Undefined: the visitor is not logged in. If the login does not work, the shop stays open.
@@ -70,18 +80,32 @@ export const getUser = cache(async (): Promise<User | undefined> => {
   return undefined;
 });
 
-// Where to log in, then come back to this page.
-export function loginUrl(page: string) {
-  return `/api/auth/login?to=${encodeURIComponent(page)}`;
-}
+// How many of each product are in the cart, by product id.
+export const getCart = cache(async () => {
+  type Cart = { items: { productId: string; quantity: number }[] };
+  const { items } = await get<Cart>('/api/cart', '/cart');
+  return new Map(items.map(({ productId, quantity }) => [productId, quantity]));
+});
 
-// Called by the server that renders the pages, never by the browser.
-async function get<T>(path: string): Promise<T> {
+// For the pages that also work without a cart. Undefined: the visitor is not logged in, or cart does
+// not answer. Not an empty cart: a click on "Ajouter" would replace the real quantity by 1.
+export const findCart = cache(async () => {
+  if (!(await getUser())) return undefined;
+  try {
+    return await getCart();
+  } catch (error) {
+    console.warn('page shown without the cart:', error);
+    return undefined;
+  }
+});
+
+// Called by the server that renders the pages, never by the browser. If a login is needed, the
+// visitor then comes back to `page`.
+async function get<T>(path: string, page = '/'): Promise<T> {
   const response = await call(path);
   // 400: the address was typed or cut by hand, there is no such page either.
   if (response.status === 404 || response.status === 400) notFound();
-  // Only the orders need a login.
-  if (response.status === 401) redirect(loginUrl('/orders'));
+  if (response.status === 401) redirect(loginUrl(page));
   // Next.js logs the error and shows app/error.tsx.
   if (!response.ok) throw new Error(`GET ${path}: HTTP ${response.status}`);
   return (await response.json()) as T;

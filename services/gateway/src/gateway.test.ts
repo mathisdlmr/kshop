@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { type Metadata, status } from '@grpc/grpc-js';
+import { CartServiceControllerMethods } from '@kshop/contracts/cart';
 import { CatalogServiceControllerMethods, SaleMode } from '@kshop/contracts/catalog';
 import { InventoryServiceControllerMethods } from '@kshop/contracts/inventory';
 import {
@@ -45,7 +46,11 @@ class FakeCatalog {
       product: { ...PRODUCT, saleMode: SaleMode.SALE_MODE_AUCTION, attributesJson: '{"hp":60}' },
     };
   }
-  getProducts() {}
+  getProducts({ ids }: { ids: string[] }) {
+    const known = ids.filter((id) => id !== 'unknown');
+    const more = { saleMode: SaleMode.SALE_MODE_HIDDEN, attributesJson: '{}' };
+    return { products: known.map((id) => ({ ...PRODUCT, ...more, id })) };
+  }
   upsertProduct() {}
   // Sends the request back, to check what the gateway asked for.
   listProducts(request: object) {
@@ -132,6 +137,32 @@ class FakePayment {
   }
 }
 
+// What each call to cart contained.
+let cartCalls: unknown[] = [];
+let cartIsDown = false;
+
+@Controller()
+@CartServiceControllerMethods()
+class FakeCart {
+  getCart(_request: object, metadata?: Metadata) {
+    return this.answer('get', metadata);
+  }
+  setItem(request: object, metadata?: Metadata) {
+    return this.answer(request, metadata);
+  }
+  clearCart(_request: object, metadata?: Metadata) {
+    this.answer('clear', metadata);
+    return {};
+  }
+  private answer(call: unknown, metadata?: Metadata) {
+    cartCalls.push([call, metadata!.get('x-user-id')[0]]);
+    if (cartIsDown) throw new RpcException({ code: status.UNAVAILABLE, message: '' });
+    return { items: [{ productId: 'known', quantity: 2 }] };
+  }
+}
+
+@Module({ controllers: [FakeCart] })
+class FakeCartModule {}
 @Module({ controllers: [FakeInventory] })
 class FakeInventoryModule {}
 @Module({ controllers: [FakeOrder] })
@@ -181,6 +212,7 @@ beforeAll(async () => {
     INVENTORY_GRPC_URL: '127.0.0.1:50942',
     ORDER_GRPC_URL: '127.0.0.1:50943',
     PAYMENT_GRPC_URL: '127.0.0.1:50944',
+    CART_GRPC_URL: '127.0.0.1:50945',
     S3_ENDPOINT: 'http://127.0.0.1:50941',
     S3_REGION: 'garage',
     S3_BUCKET: 'images',
@@ -192,6 +224,7 @@ beforeAll(async () => {
     await serve(FakeInventoryModule, 'inventory'),
     await serve(FakeOrderModule, 'order'),
     await serve(FakePaymentModule, 'payment'),
+    await serve(FakeCartModule, 'cart'),
   ];
   app = await NestFactory.create(GatewayModule, { logger: false });
   await app.listen(0, '127.0.0.1');
@@ -208,6 +241,8 @@ async function serve(module: object, service: string) {
 
 beforeEach(() => {
   stockIsDown = false;
+  cartIsDown = false;
+  cartCalls = [];
   user = CUSTOMER;
 });
 
@@ -254,6 +289,15 @@ test.each([
   });
 });
 
+test('returns the products of a list of ids, even hidden, without the unknown ones', async () => {
+  const { status, body } = await get('/api/products/by-ids?ids=known,other,unknown');
+  expect(status).toBe(200);
+  expect(body.products).toMatchObject([
+    { id: 'known', saleMode: 'hidden', attributes: {}, available: 3 },
+    { id: 'other', saleMode: 'hidden', attributes: {}, available: null },
+  ]);
+});
+
 test('without inventory, products are shown without their stock', async () => {
   stockIsDown = true;
   expect(await get('/api/products/known')).toMatchObject({
@@ -262,10 +306,11 @@ test('without inventory, products are shown without their stock', async () => {
   });
 });
 
-test('buying and reading orders need a login', async () => {
+test('buying, the cart and the orders need a login', async () => {
   user = undefined;
   const refused = { status: 401, body: { error: { code: 'UNAUTHENTICATED' } } };
   expect(await send('POST', '/api/checkout', {})).toMatchObject(refused);
+  expect(await get('/api/cart')).toMatchObject(refused);
   expect(await get('/api/orders')).toMatchObject(refused);
   expect(await get('/api/orders/paid')).toMatchObject(refused);
   expect(await send('PUT', '/api/admin/stock/known', { available: 7 })).toMatchObject(refused);
@@ -290,7 +335,26 @@ test('only an admin sets the stock', async () => {
 const USER = [CUSTOMER.sub, CUSTOMER.email];
 const LINES = [{ productId: 'known', quantity: 2 }];
 
-test('creates an order for the user', async () => {
+test('reads, changes and clears the cart of the user', async () => {
+  const items = [{ productId: 'known', quantity: 2 }];
+  expect(await get('/api/cart')).toEqual({ status: 200, body: { items } });
+  const answer = await send('PUT', '/api/cart/items/known', { quantity: 2 });
+  expect(answer).toEqual({ status: 200, body: { items } });
+  expect(await call('/api/cart', { method: 'DELETE' })).toEqual({
+    status: 200,
+    body: { items: [] },
+  });
+  expect(cartCalls).toEqual([
+    ['get', CUSTOMER.sub],
+    [{ productId: 'known', quantity: 2 }, CUSTOMER.sub],
+    ['clear', CUSTOMER.sub],
+  ]);
+  for (const body of [undefined, {}, { quantity: '2' }, { quantity: 1.5 }]) {
+    expect((await send('PUT', '/api/cart/items/known', body)).status).toBe(400);
+  }
+});
+
+test('creates an order for the user, then clears the cart', async () => {
   const body = { lines: LINES, paymentMethod: 'test_declined' };
   const answer = await send('POST', '/api/checkout', body, { 'Idempotency-Key': 'key-1' });
   expect(answer).toEqual({ status: 201, body: ORDER_JSON });
@@ -299,6 +363,14 @@ test('creates an order for the user', async () => {
     request: { idempotencyKey: 'key-1', lines: LINES, paymentMethod },
     user: USER,
   });
+  expect(cartCalls).toEqual([['clear', CUSTOMER.sub]]);
+});
+
+test('without cart, the order is still created', async () => {
+  cartIsDown = true;
+  const body = { lines: LINES, paymentMethod: 'test_success' };
+  expect(await send('POST', '/api/checkout', body)).toEqual({ status: 201, body: ORDER_JSON });
+  expect(cartCalls).toHaveLength(1);
 });
 
 test.each([
@@ -317,6 +389,7 @@ test.each([
     status: 400,
     body: { error: { code: 'INVALID_ARGUMENT' } },
   });
+  expect(cartCalls).toEqual([]);
 });
 
 test('lists the orders of the user', async () => {
