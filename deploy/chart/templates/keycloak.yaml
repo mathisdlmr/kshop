@@ -1,0 +1,81 @@
+# Accounts and login (ADR 0014). The browser reaches it through the Ingress, the gateway directly.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # a new version changes the tables: never two versions at once
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app.kubernetes.io/name: keycloak }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: keycloak }
+    spec:
+      {{- include "kshop.pod" . | nindent 6 }}
+        # Added to the volumes of kshop.pod.
+        - name: realm
+          configMap: { name: keycloak-realm }
+      containers:
+        - name: keycloak
+          image: {{ .Values.keycloak.image }}
+          # The realm is only read if it does not exist yet. Later changes: see README.md.
+          args: [start, --import-realm]
+          env:
+            - { name: KC_DB, value: postgres }
+            - { name: KC_DB_URL, value: jdbc:postgresql://postgres-rw:5432/keycloak }
+            - { name: KC_DB_USERNAME, value: keycloak }
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: keycloak-password, key: password }
+            # PostgreSQL accepts 100 connections, for Keycloak and all the services. Keycloak alone
+            # would take them all.
+            - { name: KC_DB_POOL_MAX_SIZE, value: '20' }
+            # The browser and the gateway use two addresses. The tokens always name the first one.
+            - { name: KC_HOSTNAME, value: 'https://{{ required "authHostname is required" .Values.authHostname }}' }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: 'true' }
+            - { name: KC_HTTP_ENABLED, value: 'true' } # Traefik does the TLS
+            - { name: KC_PROXY_HEADERS, value: xforwarded }
+            - { name: KC_HEALTH_ENABLED, value: 'true' }
+            - { name: KC_CACHE, value: local } # one pod: no other Keycloak to look for
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: kshop }
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: keycloak, key: ADMIN_PASSWORD }
+            # Read by the realm file.
+            - { name: SHOP_URL, value: 'https://{{ .Values.hostname }}' }
+            - name: GATEWAY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: { name: keycloak, key: CLIENT_SECRET }
+          ports:
+            - { name: main, containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 9000 }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources: {{- toYaml .Values.keycloak.resources | nindent 12 }}
+          # Not kshop.container: Keycloak prepares its own files when it starts, so the disk cannot be
+          # read-only.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+spec:
+  selector: { app.kubernetes.io/name: keycloak }
+  ports:
+    - { name: main, port: 8080, targetPort: main }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+data:
+  kshop-realm.json: |
+    {{- .Files.Get "keycloak/realm.json" | nindent 4 }}

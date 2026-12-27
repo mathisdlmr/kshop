@@ -1,0 +1,37 @@
+{
+  "realm": "kshop",
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "customer@example.com",
+      "email": "customer@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Camille",
+      "lastName": "Client",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "customer"
+        }
+      ],
+      "realmRoles": ["default-roles-kshop"]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "admin@example.com",
+      "email": "admin@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Alex",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin"
+        }
+      ],
+      "realmRoles": ["default-roles-kshop", "admin"]
+    }
+  ]
+}

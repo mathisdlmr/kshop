@@ -38,6 +38,16 @@ operator of RabbitMQ writes the Secret. */}}
 - { name: RETRY_MAX_MS, value: '60000' }
 {{- end }}
 
+{{/* How to reach Keycloak: the first address is for the browser, the second for the gateway. */}}
+{{- define "kshop.keycloakEnv" -}}
+- { name: SHOP_URL, value: 'https://{{ .Values.hostname }}' }
+- { name: KEYCLOAK_URL, value: 'https://{{ .Values.authHostname }}/realms/kshop' }
+- { name: KEYCLOAK_INTERNAL_URL, value: http://keycloak:8080/realms/kshop }
+- name: KEYCLOAK_CLIENT_SECRET
+  valueFrom:
+    secretKeyRef: { name: keycloak, key: CLIENT_SECRET }
+{{- end }}
+
 {{/* The address of the bucket. The key comes from the Secret s3-<name> (templates/secrets.yaml). */}}
 {{- define "kshop.s3Env" -}}
 - { name: S3_ENDPOINT, value: {{ required "s3Endpoint is required" .Values.s3Endpoint | quote }} }

@@ -8,7 +8,7 @@ Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager,
 
 Le RabbitMQ Cluster Operator a été ajouté en M2, avec son manifeste officiel, car il n'a pas de chart Helm.
 
-À installer, chacun au jalon qui en a besoin : Keycloak (M3), Strimzi (M4), KEDA (M6).
+À installer, chacun au jalon qui en a besoin : Strimzi (M4), KEDA (M6).
 
 ## Forme du déploiement
 
@@ -23,9 +23,12 @@ Le RabbitMQ Cluster Operator a été ajouté en M2, avec son manifeste officiel,
 - Un pod qui s'arrête répond encore 5 secondes, le temps que le trafic parte ailleurs. Mesuré le 2026-12-24 dans un cluster d'essai : 4 872 requêtes pendant un redéploiement, aucune perdue.
 - Un service qui consomme RabbitMQ (M2) peut mettre 45 secondes à s'arrêter : 30 pour le message en cours, 13,5 mesurées avec un RabbitMQ figé (29 en tout pour `order`, en NestJS). S'y ajoutent 5 secondes de `preStop` et jusqu'à 15 pour fermer les connexions à une base figée. Si le collecteur de traces ne répond pas, l'envoi des dernières traces prend environ 2 secondes de plus. Son `terminationGracePeriodSeconds` sera donc de 75. Un relais s'arrête en 16 secondes quand RabbitMQ manque de mémoire (mesuré), donc 60 lui suffisent.
 - Argo CD suit le chart de `main`, mais le tag des images est figé dans `k3s-project`. Un nouveau service entre donc dans le chart avec la PR qui change ce tag, sinon le cluster demande une image qui n'existe pas. Ordre pour M2 : installer l'opérateur RabbitMQ, attendre que son Application soit `Healthy`, fusionner le chart, puis changer le tag. Entre les deux dernières étapes, les nouveaux pods attendent leur image et l'ancienne version continue de répondre. Il reste ensuite à relancer l'import, qui donne un stock aux cartes déjà présentes.
+- Ordre pour M3 : Cloudflare Access sur l'adresse de Keycloak, les deux secrets dans Infisical, le chart, puis une PR dans `k3s-project` avec `authHostname` et le nouveau tag. Tant que `authHostname` manque, Argo CD refuse le nouveau chart et laisse tourner l'ancienne version.
+- Keycloak est dans le chart de kshop, avec sa base dans le même PostgreSQL : il est sauvegardé avec le reste. Seules ses pages de connexion passent par l'Ingress (`/realms/kshop` et `/resources`). La boutique locale lit le même fichier de réglages (`deploy/chart/keycloak/realm.json`). Les deux comptes d'essai restent en local, car leurs mots de passe sont publics.
+- Redis écrit les paniers sur un disque de 1 Gio. Mailpit garde les emails en mémoire et les perd au redémarrage.
 - Pas de `livenessProbe` : redémarrer un service ne répare pas une base en panne, et Kubernetes relance déjà un processus qui s'arrête.
 
-Chaque pod respecte le profil `restricted`. Ceux de nos services ont en plus les réglages suivants : utilisateur non root, système de fichiers en lecture seule, aucune capability, `automountServiceAccountToken: false`. Il a des `requests` CPU et mémoire et une limite mémoire, sans limite CPU.
+Chaque pod respecte le profil `restricted`. Keycloak est le seul à ne pas avoir un système de fichiers en lecture seule parmi les composants du chart, car il prépare ses fichiers au démarrage. Les pods de nos services ont en plus les réglages suivants : utilisateur non root, système de fichiers en lecture seule, aucune capability, `automountServiceAccountToken: false`. Il a des `requests` CPU et mémoire et une limite mémoire, sans limite CPU.
 
 ## Modifications nécessaires dans `k3s-project`
 
@@ -40,7 +43,8 @@ Un push sur ce dépôt déploie immédiatement. Ces changements sont donc prépa
 | Autoriser `kshop` à joindre Alloy (OTLP) dans `monitoring` | M2 |
 | RabbitMQ Cluster Operator (cert-manager requis, déjà présent) | M2 |
 | Laisser Grafana chercher des tableaux de bord dans le namespace `kshop` | M2 |
-| Keycloak, et Cloudflare Access pour `kshop-auth.mdlmr.fr` | M3 |
+| Cloudflare Access pour `kshop-auth.mdlmr.fr`, `authHostname` et le nouveau tag dans les values, deux secrets de Keycloak dans Infisical | M3 |
+| Autoriser `cart` et `notification` à joindre Alloy | M3 |
 | Strimzi | M4 |
 
 Le nom `auth.kshop.mdlmr.fr` ne marcherait pas : le certificat ne couvre qu'un niveau de sous-domaine.
@@ -50,8 +54,8 @@ Le nom `auth.kshop.mdlmr.fr` ne marcherait pas : le certificat ne couvre qu'un n
 Tout Ingress du homelab est public par le tunnel Cloudflare. La boutique passe donc derrière Cloudflare Access avant son premier déploiement ([ADR 0010](../adr/0010-acces-prive.md)).
 
 - `kshop.mdlmr.fr/api` va à `gateway`, le reste à `web`.
-- Une `CiliumNetworkPolicy` ferme toutes les entrées du namespace par défaut, puis ouvre chaque flux de [01-architecture](01-architecture.md) un par un. Seuls `web` et `gateway` reçoivent du trafic de Traefik.
-- Les interfaces RabbitMQ, Mailpit et Keycloak admin ne sont pas exposées : on utilise `kubectl port-forward`.
+- Une `CiliumNetworkPolicy` ferme toutes les entrées du namespace par défaut, puis ouvre chaque flux de [01-architecture](01-architecture.md) un par un. Seuls `web`, `gateway` et `keycloak` reçoivent du trafic de Traefik.
+- Les interfaces RabbitMQ et Mailpit ne sont pas exposées : on utilise `kubectl port-forward`. L'administration de Keycloak ne l'est pas non plus. Son interface ne marche pas par port-forward, car elle se connecte toujours par l'adresse publique (essayé). On passe donc par sa [ligne de commande](../../deploy/chart/README.md#comptes-et-emails).
 
 ## Mémoire
 
@@ -64,7 +68,7 @@ Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur
 | RabbitMQ (1 nœud) et son opérateur | 256 + 64 Mio | M2 |
 | order, inventory, payment, 3 relais | 256 + 5 × 64 Mio | M2 |
 | Keycloak | 1 Gio | M3 |
-| Redis, Mailpit, cart, notification | 640 Mio | M3 |
+| Redis, Mailpit, cart, notification | 512 Mio | M3 |
 | Kafka (1 nœud), Strimzi, topic operator | 2 Gio | M4 |
 | Meilisearch, search, collection, analytics, 1 relais | 960 Mio | M4 |
 | auction, 1 relais | 320 Mio | M5 |

@@ -40,6 +40,9 @@ spec:
             {{- with $.Values.otlpEndpoint }}
             - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ . | quote }} }
             {{- end }}
+            {{- if $service.keycloak }}
+            {{- include "kshop.keycloakEnv" $ | nindent 12 }}
+            {{- end }}
             {{- if $service.s3 }}
             {{- include "kshop.s3Env" $ | nindent 12 }}
             {{- end }}
@@ -48,7 +51,9 @@ spec:
             - secretRef: { name: s3-{{ $name }} }
           {{- end }}
           ports:
+            {{- if $service.port }}
             - { name: main, containerPort: {{ $service.port }} }
+            {{- end }}
             {{- if ne $service.port $service.healthPort }}
             - { name: health, containerPort: {{ $service.healthPort }} } # also /metrics
             {{- end }}
@@ -64,6 +69,7 @@ spec:
               sleep: { seconds: 5 }
           resources: {{- toYaml $service.resources | nindent 12 }}
           {{- include "kshop.container" $ | nindent 10 }}
+{{- if $service.port }}
 ---
 apiVersion: v1
 kind: Service
@@ -73,5 +79,6 @@ spec:
   selector: { app.kubernetes.io/name: {{ $name }} }
   ports:
     - { name: main, port: {{ $service.port }}, targetPort: main }
+{{- end }}
 ---
 {{- end }}

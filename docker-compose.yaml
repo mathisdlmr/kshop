@@ -99,7 +99,7 @@ services:
       timeout: 3s
       retries: 30
 
-  # Accounts and login: http://localhost:8081. The realm file creates two accounts, listed in the
+  # Accounts and login: http://localhost:8081. deploy/local/keycloak-users.json creates two accounts, listed in the
   # README. Everything is lost with the container, but these two keep the same id.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
@@ -111,9 +111,13 @@ services:
       # The browser and the containers use two addresses. The tokens always name the first one.
       KC_HOSTNAME: http://localhost:8081
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'true'
+      # Read by the realm file.
+      SHOP_URL: http://localhost:4000
+      GATEWAY_CLIENT_SECRET: gateway
     ports: ['127.0.0.1:8081:8080']
     volumes:
-      - ./deploy/local/keycloak-realm.json:/opt/keycloak/data/import/kshop.json:ro
+      - ./deploy/chart/keycloak/realm.json:/opt/keycloak/data/import/kshop-realm.json:ro
+      - ./deploy/local/keycloak-users.json:/opt/keycloak/data/import/kshop-users-0.json:ro
     healthcheck:
       # The image has no curl and no wget: bash opens the connection itself.
       test:

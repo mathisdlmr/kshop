@@ -1,6 +1,7 @@
 # The empty values come from the homelab repository: this one is public.
 tag: '' # commit published by the CI, the same for every image
 hostname: ''
+authHostname: '' # where the browser logs in
 secretsPath: '' # folder of the secrets in Infisical
 s3Endpoint: ''
 otlpEndpoint: '' # where to send the traces; empty: nowhere
@@ -8,12 +9,13 @@ otlpEndpoint: '' # where to send the traces; empty: nowhere
 registry: ghcr.io/mathisdlmr
 
 # One entry = one Deployment, one Service and one network rule (templates/services.yaml).
-#   port         where the service answers; healthPort serves /healthz
+#   port         where the service answers; none if nobody calls it. healthPort serves /healthz
 #   env          plain variables
 #   database     name of the variable that receives the address of its own database
 #   migrate      command that updates the tables before the service starts
 #   rabbitmq     true: receives RABBITMQ_URL, and has the time to finish its message when it stops
 #   relay        true: a second Deployment, <name>-relay, sends the messages of its outbox
+#   keycloak     true: receives the KEYCLOAK_* variables and SHOP_URL
 #   s3           true: receives the S3_* variables, with its own key
 #   clients      services allowed to call it; nobody else can
 #   publicPath   path opened to the browser through the Ingress
@@ -66,17 +68,38 @@ services:
       requests: { cpu: 50m, memory: 64Mi }
       limits: { memory: 256Mi }
 
+  cart:
+    port: 50055
+    healthPort: 9055
+    env:
+      REDIS_URL: redis://redis:6379
+    clients: [gateway]
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 256Mi }
+
+  notification:
+    healthPort: 9060
+    env:
+      SMTP_URL: smtp://mailpit:1025
+      EMAIL_FROM: kshop <shop@example.com>
+    database: NOTIFICATION_DATABASE_URL
+    migrate: [node, node_modules/prisma/build/index.js, migrate, deploy]
+    rabbitmq: true
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { memory: 512Mi }
+
   gateway:
     port: 4001
     healthPort: 9040
     env:
+      CART_GRPC_URL: cart:50055
       CATALOG_GRPC_URL: catalog:50051
       INVENTORY_GRPC_URL: inventory:50053
       ORDER_GRPC_URL: order:50052
       PAYMENT_GRPC_URL: payment:50054
-      # Still read by the image deployed now. Replaced by the KEYCLOAK_ variables with the new tag (3.9).
-      DEMO_USER_ID: demo
-      DEMO_USER_EMAIL: demo@example.com
+    keycloak: true
     s3: true
     clients: [web]
     publicPath: /api
@@ -108,6 +131,25 @@ rabbitmq:
   resources:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 1Gi }
+
+keycloak:
+  image: quay.io/keycloak/keycloak:26.8.4
+  resources:
+    requests: { cpu: 100m, memory: 1Gi }
+    limits: { memory: 1536Mi }
+
+redis:
+  image: redis:8.12-alpine
+  storage: 1Gi
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+mailpit:
+  image: axllent/mailpit:v1.35.1
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 256Mi }
 
 # Never runs by itself, see README.md
 importer:
