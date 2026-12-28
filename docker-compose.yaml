@@ -115,6 +115,20 @@ services:
       start_period: 60s
       start_interval: 3s
 
+  # The index of search. It can be deleted: search fills it again from Kafka.
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.2
+    environment:
+      MEILI_MASTER_KEY: kshop-local-key
+      MEILI_NO_ANALYTICS: 'true'
+    ports: ['127.0.0.1:7700:7700']
+    volumes: ['meilisearch:/meili_data']
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://localhost:7700/health']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   # The carts. Written to disk every minute if something changed.
   redis:
     image: redis:8.12-alpine
@@ -276,6 +290,24 @@ services:
     depends_on:
       inventory-migrate: { condition: service_completed_successfully }
       rabbitmq: { condition: service_healthy }
+
+  search:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-search:${TAG:-dev}
+    build: { target: search }
+    environment:
+      <<: *tracing
+      KAFKA_BROKER: kafka:19092
+      MEILISEARCH_URL: http://meilisearch:7700
+      MEILISEARCH_KEY: kshop-local-key
+    ports: ['127.0.0.1:50056:50056']
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -qO-, 'http://localhost:9056/healthz']
+    depends_on:
+      kafka: { condition: service_healthy }
+      meilisearch: { condition: service_healthy }
 
   cart:
     <<: *restricted
@@ -493,4 +525,5 @@ volumes:
   rabbitmq:
   redis:
   kafka:
+  meilisearch:
   garage:

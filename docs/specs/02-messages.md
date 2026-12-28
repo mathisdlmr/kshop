@@ -134,7 +134,7 @@ Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cett
 | `auctions.events` | `bid.placed`, `auction.closed` | identifiant de l'enchère | analytics | `retention.ms=-1` |
 
 - En local, `deploy/local/kafka-topics.sh` crée `catalog.events` et `orders.events` (`auctions.events` viendra en M5). Kafka refuse un topic inconnu : une faute dans un nom ne crée pas de topic vide.
-- Un lecteur avance seulement quand il a fini de traiter le message ([ADR 0015](../adr/0015-lecteurs-kafka.md)).
+- Un lecteur avance seulement quand il a fini de traiter le message ([ADR 0015](../adr/0015-lecteurs-kafka.md)). Pour les services Go, c'est `Reader`, dans `packages/go-kit/kafka.go`.
 - La conservation illimitée permet de reconstruire `collection` et `analytics` en relisant Kafka. La valeur par défaut est de 7 jours.
 - Un événement contient toutes les données utiles : le lecteur ne rappelle jamais le service d'origine.
 - L'email de l'utilisateur n'est jamais écrit dans Kafka, où rien ne s'efface.
