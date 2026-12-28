@@ -1,6 +1,6 @@
 # 0015 : un lecteur Kafka avance seulement quand il a fini
 
-Statut : proposé (2026-12-28)
+Statut : accepté (2026-12-28)
 
 ## Problème
 

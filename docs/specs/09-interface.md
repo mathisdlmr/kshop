@@ -22,8 +22,10 @@ Un élément dont le service n'existe pas encore est absent de la page. On n'aff
 | M1 | grille paginée, filtre par extension, fiche, badge de rareté |
 | M2 | stock, quantité et choix du paiement sur la fiche, page des commandes |
 | M3 | connexion, panier et son compteur, « Ajouter » sur la grille, « Remettre dans le panier » |
-| M4 | recherche, tri, filtres du thème, « En stock », cartes possédées et progression par extension, cartes proches |
+| M4 | recherche, tri, filtres du thème, cartes possédées et progression par extension, cartes proches |
 | M5 | pages d'enchères, à dessiner au début du jalon |
+
+Le filtre « En stock » de la maquette est abandonné : aucun événement Kafka ne transporte le stock, donc l'index de recherche ne le connaît pas.
 
 La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille. Les trois encarts d'extension de la maquette montrent la progression de la collection, donc ils arrivent en M4. La bannière montre les quatre premières cartes et n'apparaît que sur la première page, sans filtre.
 
