@@ -41,6 +41,7 @@ afterAll(async () => {
   sql('payment', `DELETE FROM payments WHERE order_id::text IN (${ids})`);
   sql('inventory', `DELETE FROM reservations WHERE product_id = '${productId}'`);
   sql('inventory', `DELETE FROM stock WHERE product_id = '${productId}'`);
+  sql('collection', `DELETE FROM owned_products WHERE product_id = '${productId}'`);
   sql('catalog', `DELETE FROM products WHERE id = '${productId}'`);
   await deleteAccount(newcomer);
   await searchEmails('E2E', 'DELETE'); // the name of the card

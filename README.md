@@ -26,7 +26,7 @@ Mêmes images et mêmes restrictions que sur le cluster (utilisateur non root, d
 docker compose --profile shop up -d --wait --build   # http://localhost:4000
 docker compose run --rm --build importer             # remplit la boutique
 ./scripts/smoke-test.sh                              # vérifie la page et le bucket
-docker compose --profile shop stop catalog catalog-relay order order-relay inventory inventory-relay payment payment-relay cart search notification gateway web lgtm
+docker compose --profile shop stop catalog catalog-relay order order-relay inventory inventory-relay payment payment-relay cart search collection notification gateway web lgtm
 ```
 
 Les emails de la boutique n'arrivent nulle part : Mailpit les garde et les affiche sur http://localhost:8026.

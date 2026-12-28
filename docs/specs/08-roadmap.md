@@ -118,7 +118,7 @@ En parallèle : 3.5 et 3.7 après 3.4, chacun dans son dossier.
 |---|---|---|---|
 | [x] | 4.5 Lecture de Kafka dans `go-kit`, service `search` et Meilisearch | `grpcurl` trouve une carte malgré une faute de frappe. Un produit masqué disparaît. Un nom de topic faux donne une erreur dans les logs | 4.4 |
 | [x] | 4.6 `gateway` et `web` : recherche, tri, filtres du thème | Recherche et filtres combinés dans le navigateur | 4.5 |
-| [ ] | 4.7 Service `collection` | Après un achat, `grpcurl` renvoie la carte. Relire le topic ne la compte pas deux fois | 4.5 |
+| [x] | 4.7 Service `collection` | Après un achat, `grpcurl` renvoie la carte. Relire le topic ne la compte pas deux fois | 4.5 |
 | [ ] | 4.8 `gateway` et `web` : page collection, progression par extension | Deux comptes voient chacun leurs cartes | 4.7 |
 | [ ] | 4.9 Service `analytics` en Python : ventes, produits populaires, cartes achetées ensemble | `grpcurl` renvoie les ventes et les recommandations | 4.4 |
 | [ ] | 4.10 `gateway` et `web` : cartes proches sur la fiche, chiffres dans l'administration | Les deux s'affichent. `analytics` arrêté, la fiche reste utilisable | 4.9 |
