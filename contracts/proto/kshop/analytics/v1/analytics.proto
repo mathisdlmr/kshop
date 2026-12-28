@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package kshop.analytics.v1;
+
+// Computes figures from the order events of Kafka. Orders older than Kafka are not counted.
+service AnalyticsService {
+  // For the admin page.
+  rpc GetSalesStats(GetSalesStatsRequest) returns (GetSalesStatsResponse);
+
+  // Products often bought in the same order as this one.
+  rpc GetRecommendations(GetRecommendationsRequest) returns (GetRecommendationsResponse);
+}
+
+message GetSalesStatsRequest {}
+
+message GetSalesStatsResponse {
+  // Every order, whatever became of it.
+  int32 created_orders = 1;
+  int32 confirmed_orders = 2;
+  int32 cancelled_orders = 3;
+  // Of the confirmed orders.
+  int64 revenue_cents = 4;
+  // The 10 most sold, best first.
+  repeated ProductSales top_products = 5;
+}
+
+message ProductSales {
+  string product_id = 1;
+  // As in the last order.
+  string name = 2;
+  int32 quantity = 3;
+  int64 revenue_cents = 4;
+}
+
+message GetRecommendationsRequest {
+  string product_id = 1;
+}
+
+message GetRecommendationsResponse {
+  // 4 at most, most often bought together first. Empty if nobody bought it with something else.
+  // Some may be hidden since: the caller checks with catalog.
+  repeated string product_ids = 1;
+}

@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package kshop.collection.v1;
+
+// Knows which products each user owns, from the order.confirmed events of Kafka.
+// The user comes from the x-user-id metadata: a call without it fails with UNAUTHENTICATED.
+service CollectionService {
+  // Returns the products of the user, sorted by category then name.
+  rpc GetCollection(GetCollectionRequest) returns (GetCollectionResponse);
+}
+
+message GetCollectionRequest {
+  // Empty: all categories.
+  string category = 1;
+  // Starts at 1.
+  int32 page = 2;
+  // Between 1 and 100.
+  int32 page_size = 3;
+}
+
+message GetCollectionResponse {
+  repeated OwnedProduct products = 1;
+  // Number of different products over all pages, for this category.
+  int32 total = 2;
+  // Every category where the user owns something, whatever the requested one.
+  repeated OwnedCategory categories = 3;
+}
+
+// Name, image and category are those of the last purchase.
+message OwnedProduct {
+  string product_id = 1;
+  string name = 2;
+  string image_url = 3;
+  string category = 4;
+  int32 quantity = 5;
+}
+
+message OwnedCategory {
+  string name = 1;
+  // Number of different products. catalog knows how many exist.
+  int32 owned_count = 2;
+}
