@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { status } from '@grpc/grpc-js';
 import { CatalogServiceClient, SaleMode, UpsertProductRequest } from '@kshop/contracts/catalog';
 import { grpcOptions } from '@kshop/nest-kit';
@@ -39,7 +40,7 @@ afterAll(async () => {
   await postgres?.stop();
 });
 
-beforeEach(() => app.get(PrismaClient).product.deleteMany());
+beforeEach(() => app.get(PrismaClient).$executeRaw`TRUNCATE products, outbox`);
 
 async function upsert(fields: Partial<UpsertProductRequest> = {}) {
   const request: UpsertProductRequest = {
@@ -73,6 +74,49 @@ test('the same sku updates the product and keeps its id', async () => {
   const second = await upsert({ name: 'Renamed', priceCents: 300 });
   expect(second).toEqual({ ...first, name: 'Renamed', priceCents: 300 });
   expect((await list()).total).toBe(1);
+});
+
+const events = () => app.get(PrismaClient).outbox.findMany({ orderBy: { seq: 'asc' } });
+
+test('announces the product like the example shared with search', async () => {
+  const example = JSON.parse(readFileSync('../../contracts/events/product.upserted.json', 'utf8'));
+  const { sku, name, description, price_cents, image_url, category, attributes } = example.data;
+  const product = await upsert({
+    sku,
+    name,
+    description,
+    priceCents: price_cents,
+    imageUrl: image_url,
+    category,
+    attributesJson: JSON.stringify(attributes),
+  });
+  const [event, ...others] = await events();
+  expect(others).toEqual([]);
+  expect(event).toMatchObject({ topic: 'catalog.events', key: product.id, sentAt: null });
+  expect(event.payload).toEqual({
+    ...example,
+    id: event.id,
+    occurred_at: expect.any(String),
+    data: { ...example.data, product_id: product.id },
+  });
+});
+
+test('announces a product again when it is imported again, even hidden', async () => {
+  await upsert({ saleMode: SaleMode.SALE_MODE_HIDDEN });
+  await upsert({ priceCents: 300 });
+  const [, { payload }] = await events();
+  expect(payload).toMatchObject({ data: { sale_mode: 'hidden', price_cents: 300 } });
+});
+
+test('keeps no product if its event cannot be written', async () => {
+  const prisma = app.get(PrismaClient);
+  await prisma.$executeRaw`ALTER TABLE outbox ADD CONSTRAINT broken CHECK (false) NOT VALID`;
+  try {
+    await expect(upsert()).rejects.toMatchObject({ code: status.UNKNOWN });
+  } finally {
+    await prisma.$executeRaw`ALTER TABLE outbox DROP CONSTRAINT broken`;
+  }
+  expect((await list()).total).toBe(0);
 });
 
 test('a new import does not put a hidden product back on sale', async () => {

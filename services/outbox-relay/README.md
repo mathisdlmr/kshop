@@ -33,11 +33,11 @@ Le relais n'a pas d'opération gRPC et ne lit que la table `outbox`. Les règles
 | `DATABASE_URL` | la base du service dont on lit l'outbox |
 | `RABBITMQ_URL` | connexion RabbitMQ |
 | `KAFKA_BROKER` | adresse de Kafka ; facultative, à donner si le service écrit des messages avec un `topic`. Sans elle, ils restent dans l'outbox |
-| `HEALTH_PORT` | port de `/healthz` : 9061 pour `order`, 9062 pour `inventory`, 9063 pour `payment` |
+| `HEALTH_PORT` | port de `/healthz` : 9061 pour `order`, 9062 pour `inventory`, 9063 pour `payment`, 9064 pour `catalog` |
 
 ## Lancer
 
-PostgreSQL et RabbitMQ doivent tourner (voir le [README](../../README.md) de la racine), et les migrations du service doivent être appliquées. Pour `order`, il faut aussi Kafka, ses topics (`deploy/local/kafka-topics.sh`) et `KAFKA_BROKER`. Depuis la racine, pour le relais d'`inventory` :
+PostgreSQL et RabbitMQ doivent tourner (voir le [README](../../README.md) de la racine), et les migrations du service doivent être appliquées. Pour `order` et `catalog`, il faut aussi Kafka, ses topics (`deploy/local/kafka-topics.sh`) et `KAFKA_BROKER`. Depuis la racine, pour le relais d'`inventory` :
 
 ```sh
 set -a; source .env; set +a              # charge les variables dans ce terminal

@@ -28,7 +28,7 @@ CREATE TABLE processed_messages (
 );
 ```
 
-`topic` et `key` arrivent en M4. Pour un message Kafka, `routing_key` contient son `type`. Il n'y a pas de purge au départ : les lignes envoyées aident à comprendre ce qui s'est passé, et le volume reste faible.
+`topic` et `key` arrivent en M4. Pour un message Kafka, `routing_key` contient son `type`. Il n'y a pas de purge au départ : les lignes envoyées aident à comprendre ce qui s'est passé, et le volume reste faible, sauf dans `catalog`, où chaque import ajoute une ligne par produit.
 
 ## catalog (M1)
 
@@ -48,7 +48,7 @@ CREATE TABLE products (
 CREATE INDEX products_category ON products (category);
 ```
 
-`catalog` n'a pas besoin de table outbox avant M4.
+`catalog` a une table `outbox` depuis M4.
 
 ## order (M2)
 

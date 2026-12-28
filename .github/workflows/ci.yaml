@@ -70,7 +70,7 @@ jobs:
           docker compose up -d --wait postgres garage kafka
           ./deploy/local/garage-init.sh
           ./deploy/local/kafka-topics.sh
-          docker compose up -d --wait web order order-relay inventory inventory-relay payment payment-relay cart notification
+          docker compose up -d --wait web catalog-relay order order-relay inventory inventory-relay payment payment-relay cart notification
       - run: ./scripts/smoke-test.sh
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0

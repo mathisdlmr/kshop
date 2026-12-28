@@ -351,6 +351,24 @@ services:
       rabbitmq: { condition: service_healthy }
       kafka: { condition: service_healthy }
 
+  catalog-relay:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-outbox-relay:${TAG:-dev}
+    build: { target: outbox-relay }
+    environment:
+      DATABASE_URL: postgresql://catalog:catalog@postgres:5432/catalog
+      RABBITMQ_URL: amqp://kshop:kshop@rabbitmq:5672
+      KAFKA_BROKER: kafka:19092
+      HEALTH_PORT: 9064
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -qO-, 'http://localhost:9064/healthz']
+    depends_on:
+      catalog-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
   inventory-relay:
     <<: *restricted
     profiles: [shop]
