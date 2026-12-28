@@ -77,6 +77,44 @@ services:
       timeout: 10s
       retries: 20
 
+  # Run deploy/local/kafka-topics.sh once after the first start.
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      # One node does both jobs: broker (the messages) and controller (the state of the cluster).
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Kafka tells each client which address to use next: not the same one from this machine and
+      # from a container.
+      KAFKA_LISTENERS: HOST://:9092,CONTAINERS://:19092,CONTROLLER://localhost:9093
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,CONTAINERS://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,CONTAINERS:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: CONTAINERS
+      # The positions of the groups are stored in a topic, copied on 3 nodes by default.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      # A mistake in a topic name must fail, not create a topic.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xmx512m
+    ports: ['127.0.0.1:9092:9092']
+    volumes: ['kafka:/var/lib/kafka/data']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          '/opt/kafka/bin/kafka-cluster.sh',
+          'api-versions',
+          '--bootstrap-server',
+          'localhost:9092',
+        ]
+      # Each check starts a Java program: often during the start, rarely after.
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s
+
   # The carts. Written to disk every minute if something changed.
   redis:
     image: redis:8.12-alpine
@@ -434,4 +472,5 @@ volumes:
   postgres:
   rabbitmq:
   redis:
+  kafka:
   garage:

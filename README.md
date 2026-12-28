@@ -11,8 +11,9 @@ Il faut Docker, Node.js 22.18 ou plus récent et pnpm. `grpcurl` sert à appeler
 ```sh
 cp .env.example .env
 pnpm install
-docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, RabbitMQ sur 5672, Redis sur 6380, Mailpit sur 8026, Keycloak sur 8081
+docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, RabbitMQ sur 5672, Redis sur 6380, Kafka sur 9092, Mailpit sur 8026, Keycloak sur 8081
 ./deploy/local/garage-init.sh     # une fois, après le premier démarrage
+./deploy/local/kafka-topics.sh    # une fois aussi
 ```
 
 Chaque service se lance d'après son README, par exemple [catalog](services/catalog/README.md). Pour voir la boutique sur http://localhost:4000, lancer dans quatre terminaux `catalog`, [inventory](services/inventory/README.md), la [gateway](services/gateway/README.md) et [web](apps/web/README.md), puis la remplir avec l'[importeur](importers/pokemon-tcg/README.md). Pour acheter une carte, il faut aussi `order`, `payment` et les relais : lancer plutôt toute la boutique en conteneurs.
@@ -31,6 +32,12 @@ docker compose --profile shop stop catalog order order-relay inventory inventory
 Les emails de la boutique n'arrivent nulle part : Mailpit les garde et les affiche sur http://localhost:8026.
 
 L'interface de RabbitMQ est sur http://localhost:15672 (utilisateur et mot de passe `kshop`).
+
+Pour voir ce que contient un topic Kafka, depuis le début (Ctrl+C pour quitter) :
+
+```sh
+docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders.events --from-beginning
+```
 
 Keycloak gère les comptes. Deux comptes d'essai existent dès le démarrage :
 
