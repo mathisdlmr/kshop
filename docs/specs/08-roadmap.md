@@ -108,7 +108,7 @@ En parallèle : 3.5 et 3.7 après 3.4, chacun dans son dossier.
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
 | [x] | 4.1 Kafka dans compose, topics `catalog.events` et `orders.events` | Un message écrit à la main se relit deux fois avec deux groupes différents | [ADR 0015](../adr/0015-lecteurs-kafka.md) accepté |
-| [ ] | 4.2 Contrats : exemples JSON de `product.upserted` et `order.*`, `search.proto`, `collection.proto`, `analytics.proto`. Tables de `collection` et `analytics` dans la spec 04 | `buf lint` et le test des exemples passent | 4.1 |
+| [x] | 4.2 Contrats : exemples JSON de `product.upserted` et `order.*`, `search.proto`, `collection.proto`, `analytics.proto`. Tables de `collection` et `analytics` dans la spec 04 | `buf lint` et le test des exemples passent | 4.1 |
 | [ ] | 4.3 `outbox-relay` publie aussi dans Kafka : colonnes `topic` et `key`. `order` écrit `order.created`, `order.confirmed` et `order.cancelled` | Un achat affiche ses événements dans l'ordre. Kafka arrêté, l'achat aboutit et les événements partent ensuite | 4.2 |
 | [ ] | 4.4 Outbox dans `catalog`, `product.upserted`, puis nouvel import : les produits créés avant M4 n'ont jamais été publiés | Le topic contient tous les produits du catalogue | 4.3 |
 

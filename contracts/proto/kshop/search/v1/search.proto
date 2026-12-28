@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package kshop.search.v1;
+
+import "kshop/catalog/v1/catalog.proto";
+
+// Finds products. Its index is filled by the product.upserted events of Kafka: a change made in
+// catalog shows up here a moment later.
+service SearchService {
+  // Only returns visible products. Accepts spelling mistakes.
+  rpc SearchProducts(SearchProductsRequest) returns (SearchProductsResponse);
+}
+
+enum Sort {
+  // Best matches first.
+  SORT_UNSPECIFIED = 0;
+  SORT_PRICE_ASC = 1;
+  SORT_PRICE_DESC = 2;
+  SORT_NAME = 3;
+}
+
+message SearchProductsRequest {
+  // What the user typed. Empty: every product.
+  string text = 1;
+  // Empty: all categories.
+  string category = 2;
+  // A product must match all of them.
+  repeated Filter filters = 3;
+  Sort sort = 4;
+  // Starts at 1.
+  int32 page = 5;
+  // Between 1 and 100.
+  int32 page_size = 6;
+  // The attributes to count in the response, such as "rarity". The theme chooses them.
+  repeated string facet_keys = 7;
+}
+
+message Filter {
+  // A key of the product attributes.
+  string key = 1;
+  // The product must have one of them.
+  repeated string values = 2;
+}
+
+message SearchProductsResponse {
+  repeated kshop.catalog.v1.Product products = 1;
+  // Number of products over all pages.
+  int32 total = 2;
+  // One for each requested key.
+  repeated Facet facets = 3;
+}
+
+// The values that an attribute has among the products found, to build a filter.
+message Facet {
+  string key = 1;
+  repeated FacetValue values = 2;
+}
+
+message FacetValue {
+  string value = 1;
+  int32 product_count = 2;
+}

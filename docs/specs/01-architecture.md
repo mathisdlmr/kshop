@@ -69,9 +69,10 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | `cart` | `GetCart` | rien : l'utilisateur vient des métadonnées | `product_id` et quantités, vide sans panier |
 | | `SetItem` | `product_id`, `quantity` (0 à 99, 0 retire le produit) | le panier entier. `FAILED_PRECONDITION` au-delà de 100 produits différents |
 | | `ClearCart` | rien | rien |
-| `search` | `SearchProducts` | détaillée en M4 | |
-| `collection` | `GetCollection` | détaillée en M4 | |
-| `analytics` | `GetSalesStats`, `GetRecommendations` | détaillées en M4 | |
+| `search` | `SearchProducts` | `text`, `category`, `filters[]` (attribut et valeurs acceptées), `sort`, `page`, `page_size` (100 au plus), `facet_keys[]` | produits visibles, `total`, et pour chaque attribut demandé ses valeurs avec leur nombre de produits |
+| `collection` | `GetCollection` | `category`, `page`, `page_size` (100 au plus) | produits possédés par l'utilisateur, `total`, et par catégorie le nombre de produits différents possédés |
+| `analytics` | `GetSalesStats` | rien | nombre de commandes créées, confirmées et annulées, chiffre d'affaires, 10 produits les plus vendus |
+| | `GetRecommendations` | `product_id` | 4 `product_id` au plus, les plus souvent achetés avec lui |
 | `auction` | `CreateAuction`, `GetAuction`, `ListAuctions`, `PlaceBid` | détaillées en M5 | |
 | `notification` | aucune | il ne fait que consommer RabbitMQ | |
 

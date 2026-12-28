@@ -1,0 +1,21 @@
+{
+  "id": "0193f0a2-7c2c-7000-8000-00000000000d",
+  "type": "product.upserted",
+  "version": 1,
+  "occurred_at": "2026-12-22T09:00:00Z",
+  "data": {
+    "product_id": "01a2a476-876e-70ac-b723-898c4ea0b00a",
+    "sku": "test-001",
+    "name": "First card",
+    "description": "",
+    "price_cents": 50,
+    "image_url": "/api/images/test-001.webp",
+    "category": "First set",
+    "sale_mode": "direct",
+    "attributes": {
+      "rarity": "Rare",
+      "types": ["Fire"],
+      "hp": 90
+    }
+  }
+}

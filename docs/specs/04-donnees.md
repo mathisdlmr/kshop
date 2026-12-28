@@ -76,6 +76,8 @@ CREATE TABLE order_lines (
 );
 ```
 
+En M4, `order_lines` reçoit une colonne `category`, copiée depuis `catalog` à la création comme le nom et le prix. `collection` en a besoin pour la progression par extension, et ne doit rappeler aucun service.
+
 ## inventory (M2)
 
 ```sql
@@ -113,6 +115,45 @@ CREATE TABLE payments (
 
 Seulement `processed_messages`. Les emails envoyés ne sont pas gardés.
 
+## collection (M4)
+
+```sql
+CREATE TABLE owned_products (
+  user_id    text NOT NULL,
+  product_id uuid NOT NULL,
+  name       text NOT NULL,
+  image_url  text NOT NULL,
+  category   text NOT NULL,
+  quantity   integer NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (user_id, product_id)
+);
+```
+
+Un second achat du même produit ajoute à `quantity`. Un message lu deux fois compterait donc double : `processed_messages` est indispensable ici.
+
+## analytics (M4)
+
+```sql
+CREATE TABLE orders (
+  id          uuid PRIMARY KEY,
+  status      text NOT NULL CHECK (status IN ('CREATED', 'CONFIRMED', 'CANCELLED')),
+  total_cents bigint NOT NULL
+);
+
+-- Only for the confirmed orders.
+CREATE TABLE sales (
+  order_id         uuid NOT NULL REFERENCES orders (id),
+  product_id       uuid NOT NULL,
+  name             text NOT NULL,
+  unit_price_cents bigint NOT NULL,
+  quantity         integer NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (order_id, product_id)
+);
+CREATE INDEX sales_product ON sales (product_id);
+```
+
+Deux produits achetés ensemble ont le même `order_id` dans `sales`. Les recommandations sont donc une requête, sans table de plus.
+
 ## Plus tard
 
-Les tables de `collection`, `analytics` (M4) et `auction` (M5) sont ajoutées ici au début de leur jalon. `cart` utilise Redis : une clé `cart:<user_id>` par panier, de type hash (`product_id` et quantité), avec une expiration de 7 jours renouvelée à chaque modification.
+Les tables de `auction` (M5) sont ajoutées ici au début de leur jalon. `cart` utilise Redis : une clé `cart:<user_id>` par panier, de type hash (`product_id` et quantité), avec une expiration de 7 jours renouvelée à chaque modification.

@@ -141,4 +141,12 @@ Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cett
 - Seuls `outbox-relay`, les services Go (franz-go) et `analytics` (Python) parlent à Kafka. On évite ainsi `kafkajs`.
 - Pour Kafka, le relais s'arrête à la première ligne en échec, afin de garder l'ordre des événements d'une même clé.
 
+Le contenu de `data` :
+
+| Événement | `data` |
+|---|---|
+| `product.upserted` | `product_id`, `sku`, `name`, `description`, `price_cents`, `image_url`, `category`, `sale_mode`, `attributes` (objet) |
+| `order.created`, `order.confirmed` | `order_id`, `user_id`, `total_cents`, `lines[]` (`product_id`, `name`, `image_url`, `category`, `unit_price_cents`, `quantity`) |
+| `order.cancelled` | `order_id`, `user_id`, `reason` |
+
 Un message n'est ajouté que lorsque son destinataire existe : `notification.send` en M3, les événements Kafka en M4.
