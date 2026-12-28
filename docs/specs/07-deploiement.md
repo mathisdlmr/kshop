@@ -59,7 +59,7 @@ Tout Ingress du homelab est public par le tunnel Cloudflare. La boutique passe d
 
 ## Mémoire
 
-Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus. Premier relevé, le 2026-12-24, quelques minutes après le déploiement : 73 Mio pour `catalog`, 60 pour `gateway`, 51 pour `web` et 88 pour PostgreSQL. Dans un cluster d'essai, le même jour : 123 Mio pour RabbitMQ, 34 pour son opérateur, 86 pour `order`, 12 pour `inventory` et `payment`, 12 à 28 par relais. Sur le vrai cluster, le lendemain, les valeurs sont proches (142 pour RabbitMQ).
+Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus. Premier relevé, le 2026-12-24, quelques minutes après le déploiement : 73 Mio pour `catalog`, 60 pour `gateway`, 51 pour `web` et 88 pour PostgreSQL. Dans un cluster d'essai, le même jour : 123 Mio pour RabbitMQ, 34 pour son opérateur, 86 pour `order`, 12 pour `inventory` et `payment`, 12 à 28 par relais. Sur le vrai cluster, le lendemain, les valeurs sont proches (142 pour RabbitMQ). Pour M3, le 2026-12-27, juste après le déploiement : 663 Mio pour Keycloak, 89 pour `cart`, 70 pour `notification`, 7 pour Redis et 6 pour Mailpit.
 
 | Composant | `requests` mémoire | Jalon |
 |---|---|---|

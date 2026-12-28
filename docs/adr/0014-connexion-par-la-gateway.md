@@ -24,4 +24,7 @@ Conséquence acceptée : un jeton déjà donné reste valable jusqu'à son expir
 
 ## Ce qu'on a appris
 
-À compléter en fin de M3.
+- Keycloak a deux adresses : l'une pour le navigateur, l'autre pour la gateway, à l'intérieur du cluster. Le jeton contient toujours la première, et c'est elle que la gateway compare. Les confondre fait refuser tous les jetons.
+- Un cookie renouvelé par la gateway n'arrive pas seul au navigateur quand c'est `web` qui a fait la demande. `apps/web/proxy.ts` doit le lui transmettre, sinon la session s'arrête au bout de 5 minutes.
+- Deux demandes simultanées peuvent utiliser le même jeton de renouvellement. L'option « Revoke Refresh Token » de Keycloak, qui n'accepte chaque jeton qu'une fois, reste donc désactivée.
+- L'interface d'administration de Keycloak passe toujours par l'adresse publique, où elle est bloquée. Le rôle `admin` se donne donc en ligne de commande.
