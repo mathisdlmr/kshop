@@ -50,7 +50,8 @@ message SearchProductsResponse {
   repeated Facet facets = 3;
 }
 
-// The values that an attribute has among the products found, to build a filter.
+// The values that an attribute has among the products found, to build a filter. The filter on this
+// same attribute is ignored: once "Rare" is chosen, the other values can still be added.
 message Facet {
   string key = 1;
   repeated FacetValue values = 2;

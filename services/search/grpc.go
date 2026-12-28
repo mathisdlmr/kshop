@@ -55,7 +55,19 @@ func (s *grpcServer) SearchProducts(ctx context.Context, request *searchv1.Searc
 		response.Products = append(response.Products, toMessage(product))
 	}
 	for _, key := range request.FacetKeys {
-		response.Facets = append(response.Facets, toFacet(key, found.counts["attributes."+key]))
+		counts := found.counts
+		if query.filters[key] != nil {
+			// Count again without the filter on this attribute, or only the chosen values would be left.
+			others := query
+			others.filters = maps.Clone(query.filters)
+			delete(others.filters, key)
+			found, err := s.index.search(ctx, others)
+			if err != nil {
+				return nil, err
+			}
+			counts = found.counts
+		}
+		response.Facets = append(response.Facets, toFacet(key, counts["attributes."+key]))
 	}
 	return response, nil
 }

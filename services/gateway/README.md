@@ -9,6 +9,7 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 | `GET /api/products?category=&page=1&pageSize=24` | `ListProducts` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/products/:id` | `GetProduct` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/products/by-ids?ids=a,b` | `GetProducts` de `catalog`, puis `GetStock` d'`inventory` |
+| `GET /api/search?q=&category=&filter=rarity:Rare&sort=price_asc&facets=rarity&page=1&pageSize=24` | `SearchProducts` de `search`, puis `GetStock` d'`inventory` |
 | `GET /api/auth/login`, `GET /api/auth/callback`, `POST /api/auth/logout` | Keycloak, voir plus bas |
 | `GET /api/auth/me` | aucun service : l'`email` de la personne connectée |
 | `GET /api/cart` | `GetCart` de `cart` |
@@ -61,7 +62,7 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 | `src/auth.controller.ts` | connexion et déconnexion |
 | `src/keycloak.ts` | appels à Keycloak, vérification du jeton |
 | `src/session.ts` | cookies, routes réservées aux personnes connectées ou aux admins |
-| `src/products.controller.ts` | routes des produits |
+| `src/products.controller.ts` | routes des produits et de la recherche |
 | `src/cart.controller.ts` | routes du panier |
 | `src/orders.controller.ts` | achat et commandes |
 | `src/stock.controller.ts` | modification du stock |
@@ -72,7 +73,7 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 
 | Variable | Rôle |
 |---|---|
-| `CART_GRPC_URL`, `CATALOG_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL` | adresses gRPC des services |
+| `CART_GRPC_URL`, `CATALOG_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL`, `SEARCH_GRPC_URL` | adresses gRPC des services |
 | `KEYCLOAK_URL` | adresse du realm pour le navigateur, écrite aussi dans les jetons |
 | `KEYCLOAK_INTERNAL_URL` | adresse du même realm pour la gateway |
 | `KEYCLOAK_CLIENT_SECRET` | mot de passe de la gateway auprès de Keycloak |

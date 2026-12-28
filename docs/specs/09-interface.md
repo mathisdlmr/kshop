@@ -29,6 +29,15 @@ Le filtre « En stock » de la maquette est abandonné : aucun événement Kafka
 
 La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille. Les trois encarts d'extension de la maquette montrent la progression de la collection, donc ils arrivent en M4. La bannière montre les quatre premières cartes et n'apparaît que sur la première page, sans filtre.
 
+## Recherche et filtres
+
+- La recherche, les filtres, le tri et l'extension sont dans l'adresse de la page, et se combinent. On peut donc partager une recherche ou revenir en arrière.
+- Une nouvelle recherche dans l'en-tête repart sans filtre.
+- Chaque filtre est un lien, qui l'ajoute ou le retire. La maquette a des cases à cocher et une liste pour le tri : elles demanderaient du code dans le navigateur.
+- Deux valeurs d'un même filtre s'additionnent (Rare ou Commune). Deux filtres différents se restreignent (Rare et Feu).
+- Les filtres du thème sont au-dessus des extensions, qui peuvent être plus de 180.
+- Sans recherche, filtre ni tri, les cartes viennent de `catalog`. Si `search` ne répond pas, la boutique reste donc ouverte, sans les filtres.
+
 ## Connexion
 
 - Sans connexion, l'en-tête affiche « Se connecter » à la place de « Commandes », et la fiche « Se connecter pour acheter » à la place de l'achat. Depuis la fiche, on revient sur la fiche. Depuis l'en-tête, on revient à l'accueil.

@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
-import { loginUrl } from './format';
+import { loginUrl, type ShopParams, shopUrl } from './format';
 
 export interface Product {
   id: string;
@@ -17,11 +17,29 @@ export interface Product {
   available: number | null;
 }
 
-export interface ProductPage {
+interface ProductPage {
   products: Product[];
   total: number;
   categories: { name: string; productCount: number }[];
 }
+
+// The values of an attribute, with their number of products.
+export interface Facet {
+  key: string;
+  values: { value: string; productCount: number }[];
+}
+
+// The values to show for a filter. A chosen one stays there with 0 products, to be removed.
+export function getValues(facets: Facet[], key: string, filters: string[]) {
+  const values = facets.find((facet) => facet.key === key)?.values ?? [];
+  const missing = filters
+    .filter((filter) => filter.startsWith(`${key}:`))
+    .map((filter) => ({ value: filter.slice(key.length + 1), productCount: 0 }))
+    .filter(({ value }) => !values.some((found) => found.value === value));
+  return [...values, ...missing];
+}
+
+export type Shop = ProductPage & { facets: Facet[] };
 
 export interface Order {
   id: string;
@@ -44,9 +62,33 @@ export interface User {
 
 export const PAGE_SIZE = 24;
 
-export function getProducts(category: string, page: number) {
-  const query = new URLSearchParams({ category, page: String(page), pageSize: String(PAGE_SIZE) });
-  return get<ProductPage>(`/api/products?${query}`);
+export function isSearch({ q, filters, sort }: ShopParams) {
+  return q !== '' || filters.length > 0 || sort !== '';
+}
+
+// The products come from catalog, or from search once the visitor asks for something. Without
+// search, the shop stays open, without its filters.
+export async function getShop(params: ShopParams, facetKeys: string[]): Promise<Shop> {
+  const query = shopUrl(params).slice(1) || '?';
+  const search = () =>
+    get<Omit<Shop, 'categories'>>(
+      `/api/search${query}&pageSize=${PAGE_SIZE}&facets=${facetKeys.join(',')}`,
+    );
+  if (isSearch(params)) {
+    const [found, { categories }] = await Promise.all([
+      search(),
+      get<ProductPage>('/api/products?pageSize=1'),
+    ]);
+    return { ...found, categories };
+  }
+  const [page, { facets }] = await Promise.all([
+    get<ProductPage>(`/api/products${query}&pageSize=${PAGE_SIZE}`),
+    search().catch((error) => {
+      console.warn('page shown without the filters:', error);
+      return { facets: [] };
+    }),
+  ]);
+  return { ...page, facets };
 }
 
 // The products of a cart, even those not sold any more.
