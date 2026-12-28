@@ -1,4 +1,5 @@
-// The outbox relay publishes to RabbitMQ the messages that a service wrote to its outbox table.
+// The outbox relay publishes the messages that a service wrote to its outbox table: to Kafka if they
+// have a topic, to RabbitMQ if not.
 // Each database with an outbox has its own relay.
 package main
 
@@ -6,6 +7,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
+	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -39,6 +42,19 @@ func run(ctx context.Context) error {
 	slog.SetDefault(slog.With("database", pool.Config().ConnConfig.Database))
 
 	kit.ServeHealth(healthPort, pool.Ping)
-	relay{store: store{pool}, rabbitURL: rabbitURL}.run(ctx)
+	var loops sync.WaitGroup
+	// Only for the services that write to Kafka.
+	if address := os.Getenv("KAFKA_BROKER"); address != "" {
+		client, err := newKafkaClient(address)
+		if err != nil {
+			return err
+		}
+		defer client.Close()
+		loops.Go(func() { kafkaRelay{store: store{pool}, client: client}.run(ctx) })
+	} else {
+		slog.Info("KAFKA_BROKER is not set: a message with a topic would stay in the outbox")
+	}
+	loops.Go(func() { relay{store: store{pool}, rabbitURL: rabbitURL}.run(ctx) })
+	loops.Wait()
 	return nil
 }

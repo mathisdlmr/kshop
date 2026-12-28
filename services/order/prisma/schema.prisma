@@ -34,6 +34,7 @@ model OrderLine {
   productId      String @map("product_id") @db.Uuid
   name           String
   imageUrl       String @map("image_url")
+  category       String @default("")
   unitPriceCents BigInt @map("unit_price_cents")
   quantity       Int
 
@@ -56,6 +57,8 @@ model Outbox {
   routingKey  String    @map("routing_key")
   payload     Json
   traceparent String?
+  topic       String? // empty for a message that goes to RabbitMQ
+  key         String?
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   sentAt      DateTime? @map("sent_at") @db.Timestamptz
 

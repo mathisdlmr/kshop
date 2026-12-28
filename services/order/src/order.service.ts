@@ -82,6 +82,7 @@ export class OrderService implements OnApplicationShutdown {
           order_id: created.id,
           lines: lines.map((line) => ({ product_id: line.productId, quantity: line.quantity })),
         });
+        await announce(tx, 'order.created', created.id, describe(created));
         return created;
       });
       setTraceAttribute('order.id', order.id);
@@ -145,18 +146,25 @@ export class OrderService implements OnApplicationShutdown {
           break;
         case 'inventory.rejected':
           if (await changeStatus(tx, orderId, 'PENDING', 'CANCELLED', 'out_of_stock')) {
+            await announceCancelled(tx, orderId, 'out_of_stock');
             cancelled = 'out_of_stock';
           }
           break;
         case 'payment.succeeded':
           if (await changeStatus(tx, orderId, 'RESERVED', 'CONFIRMED')) {
             await send(tx, 'inventory.confirm', { order_id: orderId });
-            await sendEmail(tx, orderId);
+            const order = await tx.order.findUniqueOrThrow({
+              where: { id: orderId },
+              include: WITH_LINES,
+            });
+            await sendEmail(tx, order);
+            await announce(tx, 'order.confirmed', orderId, describe(order));
           }
           break;
         case 'payment.failed':
           if (await changeStatus(tx, orderId, 'RESERVED', 'CANCELLED', 'payment_declined')) {
             await send(tx, 'inventory.release', { order_id: orderId });
+            await announceCancelled(tx, orderId, 'payment_declined');
             cancelled = 'payment_declined';
           }
           break;
@@ -177,7 +185,7 @@ export class OrderService implements OnApplicationShutdown {
     return this.prisma.$disconnect();
   }
 
-  // Copies the name, image and price of each product: the order keeps them if the catalog changes.
+  // Copies the name, image, category and price of each product: the order keeps them if the catalog changes.
   private async addPrices({ idempotencyKey, lines }: OrderInput) {
     const ids = lines.map((line) => line.productId);
     const { products } = await firstValueFrom(this.catalog.getProducts({ ids })).catch((error) => {
@@ -189,20 +197,19 @@ export class OrderService implements OnApplicationShutdown {
       if (product.saleMode !== SaleMode.SALE_MODE_DIRECT) {
         throw refuse(status.FAILED_PRECONDITION, `product ${productId} is not for direct sale`);
       }
-      const { name, imageUrl, priceCents } = product;
-      return { productId, name, imageUrl, unitPriceCents: priceCents, quantity };
+      const { name, imageUrl, category, priceCents } = product;
+      return { productId, name, imageUrl, category, unitPriceCents: priceCents, quantity };
     });
   }
 }
 
 // Asks notification to tell the user. The email contains only what is in the message.
-async function sendEmail(tx: Prisma.TransactionClient, orderId: string) {
-  const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: WITH_LINES });
+async function sendEmail(tx: Prisma.TransactionClient, order: OrderWithLines) {
   await send(tx, 'notification.send', {
     to: order.userEmail,
     template: 'order_confirmed',
     params: {
-      order_id: orderId,
+      order_id: order.id,
       total_cents: Number(order.totalCents),
       lines: order.lines.map(({ name, quantity, unitPriceCents }) => {
         return { name, quantity, unit_price_cents: Number(unitPriceCents) };
@@ -246,12 +253,57 @@ async function changeStatus(
   return count === 1;
 }
 
-// Writes a message to the outbox. outbox-relay publishes it once the transaction is committed
-// (docs/specs/02-messages.md).
-function send(tx: Prisma.TransactionClient, type: string, data: Prisma.InputJsonObject) {
+// What the readers of Kafka need to know: they never call this service. No email address, because
+// Kafka keeps its messages forever.
+function describe(order: OrderWithLines) {
+  return {
+    order_id: order.id,
+    user_id: order.userId,
+    total_cents: Number(order.totalCents),
+    lines: order.lines.map((line) => ({
+      product_id: line.productId,
+      name: line.name,
+      image_url: line.imageUrl,
+      category: line.category,
+      unit_price_cents: Number(line.unitPriceCents),
+      quantity: line.quantity,
+    })),
+  };
+}
+
+async function announceCancelled(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  reason: CancelReason,
+) {
+  const { userId } = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
+  await announce(tx, 'order.cancelled', orderId, { order_id: orderId, user_id: userId, reason });
+}
+
+// Asks one service to do something. Writes the message to the outbox: outbox-relay publishes it once
+// the transaction is committed, to RabbitMQ if it has no topic (docs/specs/02-messages.md).
+function send(
+  tx: Prisma.TransactionClient,
+  type: string,
+  data: Prisma.InputJsonObject,
+  kafka: { topic?: string; key?: string } = {},
+) {
   const id = randomUUID();
   const payload = { id, type, version: 1, occurred_at: new Date().toISOString(), data };
-  return tx.outbox.create({ data: { id, routingKey: type, payload, traceparent: traceparent() } });
+  return tx.outbox.create({
+    data: { id, routingKey: type, payload, traceparent: traceparent(), ...kafka },
+  });
+}
+
+// Tells what happened to an order, through Kafka, to whoever wants to know. The key keeps the
+// messages of an order in their order.
+function announce(
+  tx: Prisma.TransactionClient,
+  type: string,
+  orderId: string,
+  data: Prisma.InputJsonObject,
+) {
+  return send(tx, type, data, { topic: 'orders.events', key: orderId });
 }
 
 function isDuplicate(error: unknown) {

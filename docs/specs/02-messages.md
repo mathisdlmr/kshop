@@ -93,9 +93,9 @@ Un message en DLQ bloque la commande concernée dans son état : il n'y a pas d'
 
 Un service n'écrit jamais directement dans un broker. Il insère le message dans sa table `outbox`, dans la même transaction que son changement d'état. `outbox-relay` le publie ensuite.
 
-Boucle du relais, toutes les 500 ms :
+Boucle du relais vers RabbitMQ, toutes les 500 ms (pour Kafka, voir [plus bas](#topics-kafka-m4)) :
 
-1. Lire jusqu'à 100 lignes où `sent_at IS NULL`, triées par `seq`.
+1. Lire jusqu'à 100 lignes sans `topic` où `sent_at IS NULL`, triées par `seq`.
 2. Publier chacune avec `mandatory` et la colonne `traceparent` en en-tête, et attendre la confirmation du broker.
 3. Remplir `sent_at` seulement si le message est confirmé et n'a pas été retourné.
 4. Si le message n'est pas arrivé dans une file, journaliser et passer à la ligne suivante. Il sera relu au tour suivant, qui attend alors 5 secondes au lieu de 500 ms pour ne pas remplir les logs. Les autres messages prennent donc jusqu'à 5 secondes de retard.
@@ -139,7 +139,7 @@ Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cett
 - Un événement contient toutes les données utiles : le lecteur ne rappelle jamais le service d'origine.
 - L'email de l'utilisateur n'est jamais écrit dans Kafka, où rien ne s'efface.
 - Seuls `outbox-relay`, les services Go (franz-go) et `analytics` (Python) parlent à Kafka. On évite ainsi `kafkajs`.
-- Pour Kafka, le relais s'arrête à la première ligne en échec, afin de garder l'ordre des événements d'une même clé.
+- Pour Kafka, le relais a une boucle séparée, qui s'arrête à la première ligne en échec afin de garder l'ordre des événements d'une même clé. Une panne de Kafka ne retarde pas les messages RabbitMQ.
 
 Le contenu de `data` :
 

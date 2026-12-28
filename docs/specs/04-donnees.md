@@ -16,7 +16,9 @@ CREATE TABLE outbox (
   payload     jsonb NOT NULL,                       -- the whole envelope
   traceparent text,
   created_at  timestamptz NOT NULL DEFAULT now(),
-  sent_at     timestamptz
+  sent_at     timestamptz,
+  topic       text,                                 -- Kafka topic, or empty for RabbitMQ
+  key         text                                  -- Kafka key
 );
 CREATE INDEX outbox_unsent ON outbox (seq) WHERE sent_at IS NULL;
 
@@ -26,7 +28,7 @@ CREATE TABLE processed_messages (
 );
 ```
 
-En M4, l'outbox reçoit les colonnes `topic` et `key` pour Kafka. Il n'y a pas de purge au départ : les lignes envoyées aident à comprendre ce qui s'est passé, et le volume reste faible.
+`topic` et `key` arrivent en M4. Pour un message Kafka, `routing_key` contient son `type`. Il n'y a pas de purge au départ : les lignes envoyées aident à comprendre ce qui s'est passé, et le volume reste faible.
 
 ## catalog (M1)
 
@@ -70,13 +72,14 @@ CREATE TABLE order_lines (
   product_id       uuid NOT NULL,
   name             text NOT NULL,
   image_url        text NOT NULL,
+  category         text NOT NULL DEFAULT '',  -- M4
   unit_price_cents bigint NOT NULL,
   quantity         integer NOT NULL CHECK (quantity > 0),
   PRIMARY KEY (order_id, product_id)
 );
 ```
 
-En M4, `order_lines` reçoit une colonne `category`, copiée depuis `catalog` à la création comme le nom et le prix. `collection` en a besoin pour la progression par extension, et ne doit rappeler aucun service.
+`category` est copiée depuis `catalog` à la création, comme le nom et le prix. `collection` en a besoin pour la progression par extension, et ne doit rappeler aucun service. Elle est vide pour les commandes antérieures à M4.
 
 ## inventory (M2)
 

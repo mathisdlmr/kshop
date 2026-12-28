@@ -47,9 +47,9 @@ La saga est un `switch` sur le type du message. Tout le reste de la logique de c
 | Message reçu | Statut attendu | Nouveau statut | Messages envoyés |
 |---|---|---|---|
 | `inventory.reserved` | `PENDING` | `RESERVED` | `payment.charge` |
-| `inventory.rejected` | `PENDING` | `CANCELLED` (`out_of_stock`) | M4 : `order.cancelled` |
-| `payment.succeeded` | `RESERVED` | `CONFIRMED` | `inventory.confirm`. M3 : `notification.send`. M4 : `order.confirmed` |
-| `payment.failed` | `RESERVED` | `CANCELLED` (`payment_declined`) | `inventory.release`. M4 : `order.cancelled` |
+| `inventory.rejected` | `PENDING` | `CANCELLED` (`out_of_stock`) | `order.cancelled` (Kafka) |
+| `payment.succeeded` | `RESERVED` | `CONFIRMED` | `inventory.confirm`, `notification.send`, `order.confirmed` (Kafka) |
+| `payment.failed` | `RESERVED` | `CANCELLED` (`payment_declined`) | `inventory.release`, `order.cancelled` (Kafka) |
 
 Le changement s'écrit avec une condition sur le statut (`UPDATE ... WHERE id = ? AND status = ?`). Si aucune ligne n'est modifiée, le message n'était pas attendu : on journalise un avertissement, on fait `ack` et on n'envoie rien.
 

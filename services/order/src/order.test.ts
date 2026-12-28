@@ -88,7 +88,7 @@ beforeEach(async () => {
   const product = {
     sku: '',
     description: '',
-    category: '',
+    category: 'First set',
     attributesJson: '',
     imageUrl: '/api/images/a.webp',
     saleMode: SaleMode.SALE_MODE_DIRECT,
@@ -157,6 +157,11 @@ test('creates a PENDING order with the prices of the catalog', async () => {
   expect(await get(order.id)).toEqual(order);
 });
 
+const forRabbitMQ = () =>
+  prisma.outbox.findMany({ where: { topic: null }, orderBy: { seq: 'asc' } });
+const forKafka = () =>
+  prisma.outbox.findMany({ where: { topic: { not: null } }, orderBy: { seq: 'asc' } });
+
 const readExample = (type: string) =>
   JSON.parse(readFileSync(`../../contracts/events/${type}.json`, 'utf8'));
 
@@ -167,7 +172,7 @@ test('writes inventory.reserve like the example shared with inventory', async ()
   const order = await create({
     lines: lines.map((line) => ({ productId: line.product_id, quantity: line.quantity })),
   });
-  const [message, ...others] = await prisma.outbox.findMany();
+  const [message, ...others] = await forRabbitMQ();
   expect(others).toEqual([]);
   expect(message).toMatchObject({ routingKey: 'inventory.reserve', sentAt: null });
   expect(message.payload).toEqual({
@@ -184,7 +189,7 @@ test('the message continues the trace of the call', async () => {
   const lines = [{ productId: CARD, quantity: 1 }];
   const request = { idempotencyKey: 'key-1', lines, paymentMethod: 1 };
   const { order } = await firstValueFrom(orders().createOrder(request, metadata));
-  const [{ traceparent }] = await prisma.outbox.findMany();
+  const [{ traceparent }] = await forRabbitMQ();
   expect(traceparent).toContain(TRACE_ID);
   expect(traceparent).not.toBe(TRACEPARENT); // the parent is now the span of order
 
@@ -196,7 +201,7 @@ test('the same key returns the same order, even with another content', async () 
   const first = await create();
   const lines = [{ productId: OTHER_CARD, quantity: 5 }];
   expect(await create({ lines })).toEqual(first);
-  expect(await prisma.outbox.count()).toBe(1);
+  expect(await forRabbitMQ()).toHaveLength(1);
   // The key belongs to a user.
   expect((await create({}, 'misty')).id).not.toBe(first.id);
 });
@@ -215,7 +220,7 @@ test('two calls at the same time with the same key create one order', async () =
   const [one, two] = await Promise.all([create(), create()]);
   expect(one).toEqual(two);
   expect(await prisma.order.count()).toBe(1);
-  expect(await prisma.outbox.count()).toBe(1);
+  expect(await forRabbitMQ()).toHaveLength(1);
 });
 
 test('keeps no order if its message cannot be written', async () => {
@@ -255,8 +260,9 @@ function answer(orderId: string, type: string, id = randomUUID()) {
 
 // The messages sent for the order since its creation, in the order of the outbox.
 async function sentAfterReserve() {
-  const messages = await prisma.outbox.findMany({ orderBy: { seq: 'asc' } });
-  return messages.slice(1).map((message) => message.payload as { type: string; data: object });
+  return (await forRabbitMQ())
+    .slice(1)
+    .map((message) => message.payload as { type: string; data: object });
 }
 
 const { ORDER_STATUS_RESERVED, ORDER_STATUS_CONFIRMED, ORDER_STATUS_CANCELLED } = OrderStatus;
@@ -304,6 +310,47 @@ test('not enough stock: CANCELLED, and nothing is sent', async () => {
   const expected = { status: ORDER_STATUS_CANCELLED, cancelReason: 'out_of_stock' };
   expect(await get(id)).toMatchObject(expected);
   expect(await sentAfterReserve()).toEqual([]);
+});
+
+test.each([
+  ['order.confirmed', ['inventory.reserved', 'payment.succeeded']],
+  ['order.cancelled', ['inventory.reserved', 'payment.failed']],
+])('announces order.created then %s, like the shared examples', async (last, answers) => {
+  const { lines, user_id } = readExample('order.created').data;
+  products = lines.map((line: Record<string, string>) => ({
+    ...products[0],
+    id: line.product_id,
+    name: line.name,
+    imageUrl: line.image_url,
+    category: line.category,
+    priceCents: line.unit_price_cents,
+  }));
+  const wanted = lines.map((line: { product_id: string; quantity: number }) => {
+    return { productId: line.product_id, quantity: line.quantity };
+  });
+  const { id } = await create({ lines: wanted }, user_id);
+  for (const type of answers) await answer(id, type);
+
+  const messages = await forKafka();
+  expect(messages.map((message) => message.payload)).toEqual(
+    ['order.created', last].map((type) => ({
+      ...readExample(type),
+      id: expect.any(String),
+      occurred_at: expect.any(String),
+      data: { ...readExample(type).data, order_id: id },
+    })),
+  );
+  for (const { topic, key } of messages) expect([topic, key]).toEqual(['orders.events', id]);
+});
+
+test('an order without stock is announced as cancelled too', async () => {
+  const { id } = await create();
+  await answer(id, 'inventory.rejected');
+  const [, { payload }] = await forKafka();
+  expect(payload).toMatchObject({
+    type: 'order.cancelled',
+    data: { order_id: id, user_id: 'ash', reason: 'out_of_stock' },
+  });
 });
 
 test('the same message twice at the same time is handled once', async () => {
