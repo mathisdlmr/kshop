@@ -30,6 +30,10 @@ Une réponse reçue deux fois, ou qui arrive alors que la commande n'a pas le st
 
 Les messages envoyés sont écrits dans la table `outbox`, dans la même transaction que le changement de statut. C'est [outbox-relay](../outbox-relay/README.md) qui les publie. Un message reçu qui échoue est retenté, puis envoyé dans la file `order.dlq` ([spec 02](../../docs/specs/02-messages.md#traiter-un-message)).
 
+## Événements Kafka
+
+`order` annonce aussi ce qui arrive à chaque commande, dans le topic `orders.events` : `order.created`, puis `order.confirmed` ou `order.cancelled`. Il ne sait pas qui les lit. Ils passent par la même `outbox`, avec un `topic` et l'identifiant de la commande comme clé ([spec 02](../../docs/specs/02-messages.md#topics-kafka-m4)). L'email n'y figure pas, car Kafka n'efface rien.
+
 ## Fichiers
 
 | Fichier | Rôle |

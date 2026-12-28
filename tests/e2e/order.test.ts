@@ -90,7 +90,7 @@ test('an accepted payment confirms the order and sells the cards', async () => {
       `SELECT split_part(traceparent, '-', 2) FROM outbox WHERE payload->'data'->>'order_id' = '${id}'`,
     ).split('\n'),
   );
-  expect(traces).toHaveLength(5);
+  expect(traces).toHaveLength(7);
   expect(new Set(traces)).toEqual(new Set([expect.stringMatching(/^[0-9a-f]{32}$/)]));
 });
 
@@ -108,8 +108,8 @@ test('messages received twice change nothing', async () => {
   await waitForOrder(cancelled, { status: 'CANCELLED' });
   await waitForStock({ available: 4, reserved: 0 });
   const before = await state();
-  // Three messages from order, one from inventory and one from payment, for each of the two orders.
-  expect(before.messages).toEqual(['6', '2', '2']);
+  // Five messages from order (two of them for Kafka), one from inventory and one from payment, for each of the two orders.
+  expect(before.messages).toEqual(['10', '2', '2']);
 
   // As if each relay had stopped after sending the messages, but before marking them as sent.
   for (const database of DATABASES) {

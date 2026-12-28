@@ -24,6 +24,7 @@ const (
 // errNotDelivered concerns one message only: the next ones can still leave.
 var errNotDelivered = errors.New("not delivered")
 
+// relay publishes to RabbitMQ the messages that have no topic. kafka.go does the others.
 type relay struct {
 	store     store
 	rabbitURL string
@@ -76,7 +77,7 @@ func (r relay) connectAndPublish(ctx context.Context) error {
 func (r relay) publishUnsent(ctx context.Context, channel *amqp.Channel, returns <-chan amqp.Return) (bool, error) {
 	readCtx, cancel := context.WithTimeout(ctx, stepTimeout)
 	defer cancel()
-	messages, err := r.store.unsent(readCtx)
+	messages, err := r.store.unsentToRabbitMQ(readCtx)
 	if err != nil {
 		return false, err
 	}

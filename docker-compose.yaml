@@ -341,6 +341,7 @@ services:
     environment:
       DATABASE_URL: postgresql://order:order@postgres:5432/order
       RABBITMQ_URL: amqp://kshop:kshop@rabbitmq:5672
+      KAFKA_BROKER: kafka:19092
       HEALTH_PORT: 9061
     healthcheck:
       <<: *healthcheck
@@ -348,6 +349,7 @@ services:
     depends_on:
       order-migrate: { condition: service_completed_successfully }
       rabbitmq: { condition: service_healthy }
+      kafka: { condition: service_healthy }
 
   inventory-relay:
     <<: *restricted
