@@ -153,7 +153,7 @@ mailpit:
 
 # Never runs by itself, see README.md
 importer:
-  args: [] # set names, or --all
+  args: [--all] # set editions names, or --all
   env:
     CATALOG_GRPC_URL: catalog:50051
     INVENTORY_GRPC_URL: inventory:50053
