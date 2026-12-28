@@ -11,7 +11,7 @@ Il faut Docker, Node.js 22.18 ou plus récent et pnpm. `grpcurl` sert à appeler
 ```sh
 cp .env.example .env
 pnpm install
-docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, RabbitMQ sur 5672, Redis sur 6380, Kafka sur 9092, Mailpit sur 8026, Keycloak sur 8081
+docker compose up -d --wait       # PostgreSQL sur 5433, Garage (S3) sur 3910, RabbitMQ sur 5672, Redis sur 6380, Kafka sur 9092, Meilisearch sur 7700, Mailpit sur 8026, Keycloak sur 8081
 ./deploy/local/garage-init.sh     # une fois, après le premier démarrage
 ./deploy/local/kafka-topics.sh    # une fois aussi
 ```
@@ -26,7 +26,7 @@ Mêmes images et mêmes restrictions que sur le cluster (utilisateur non root, d
 docker compose --profile shop up -d --wait --build   # http://localhost:4000
 docker compose run --rm --build importer             # remplit la boutique
 ./scripts/smoke-test.sh                              # vérifie la page et le bucket
-docker compose --profile shop stop catalog catalog-relay order order-relay inventory inventory-relay payment payment-relay cart notification gateway web lgtm
+docker compose --profile shop stop catalog catalog-relay order order-relay inventory inventory-relay payment payment-relay cart search notification gateway web lgtm
 ```
 
 Les emails de la boutique n'arrivent nulle part : Mailpit les garde et les affiche sur http://localhost:8026.
@@ -74,7 +74,7 @@ Le chart Helm et ses réglages sont décrits dans [deploy/chart](deploy/chart/RE
 
 ```sh
 pnpm lint && pnpm typecheck && pnpm test
-go vet ./... && go test ./...    # démarre de vrais RabbitMQ et PostgreSQL dans Docker
+go vet ./... && go test ./...    # démarre de vrais RabbitMQ, PostgreSQL, Kafka et Meilisearch dans Docker
 ./scripts/check-simplicity.sh     # taille des services, README, isolation du thème
 ```
 

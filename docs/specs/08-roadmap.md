@@ -116,7 +116,7 @@ En parallèle : 3.5 et 3.7 après 3.4, chacun dans son dossier.
 
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
-| [ ] | 4.5 Lecture de Kafka dans `go-kit`, service `search` et Meilisearch | `grpcurl` trouve une carte malgré une faute de frappe. Un produit masqué disparaît. Un nom de topic faux donne une erreur dans les logs | 4.4 |
+| [x] | 4.5 Lecture de Kafka dans `go-kit`, service `search` et Meilisearch | `grpcurl` trouve une carte malgré une faute de frappe. Un produit masqué disparaît. Un nom de topic faux donne une erreur dans les logs | 4.4 |
 | [ ] | 4.6 `gateway` et `web` : recherche, tri, filtres du thème | Recherche et filtres combinés dans le navigateur | 4.5 |
 | [ ] | 4.7 Service `collection` | Après un achat, `grpcurl` renvoie la carte. Relire le topic ne la compte pas deux fois | 4.5 |
 | [ ] | 4.8 `gateway` et `web` : page collection, progression par extension | Deux comptes voient chacun leurs cartes | 4.7 |

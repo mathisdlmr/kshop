@@ -15,6 +15,7 @@ scrape_configs:
           - inventory:9053
           - payment:9054
           - cart:9055
+          - search:9056
           - notification:9060
           - order-relay:9061
           - inventory-relay:9062

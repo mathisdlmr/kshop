@@ -104,6 +104,10 @@ COPY --from=go-build /out/payment /usr/local/bin/
 # Migrations: payment migrate
 CMD ["payment"]
 
+FROM go-runtime AS search
+COPY --from=go-build /out/search /usr/local/bin/
+CMD ["search"]
+
 FROM go-runtime AS outbox-relay
 COPY --from=go-build /out/outbox-relay /usr/local/bin/
 CMD ["outbox-relay"]
