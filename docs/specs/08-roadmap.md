@@ -98,7 +98,7 @@ En parallèle : 3.5 et 3.7 après 3.4, chacun dans son dossier.
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
 | [x] | 3.8 Scénario complet dans `tests/e2e` : inscription, panier, achat, email | `pnpm test:e2e` passe | 3.6, 3.7 |
-| [ ] | 3.9 Déploiement : Keycloak, Redis, Mailpit, `cart`, `notification`, Cloudflare Access pour l'adresse de Keycloak, PR dans `k3s-project`. Remplacer `DEMO_USER_*` dans le chart par les variables de Keycloak, avec le nouveau tag | Critère de fin du jalon, vérifié sur le cluster | 3.8 |
+| [x] | 3.9 Déploiement : Keycloak, Redis, Mailpit, `cart`, `notification`, Cloudflare Access pour l'adresse de Keycloak, PR dans `k3s-project`. Remplacer `DEMO_USER_*` dans le chart par les variables de Keycloak, avec le nouveau tag | Critère de fin du jalon, vérifié sur le cluster | 3.8 |
 | [ ] | 3.10 Bilan M3, « Ce qu'on a appris » de l'ADR 0014 | `docs/bilan.md` à jour | 3.9 |
 
 ## M4 : lecteurs Kafka
