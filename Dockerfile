@@ -104,6 +104,11 @@ COPY --from=go-build /out/payment /usr/local/bin/
 # Migrations: payment migrate
 CMD ["payment"]
 
+FROM go-runtime AS collection
+COPY --from=go-build /out/collection /usr/local/bin/
+# Migrations: collection migrate
+CMD ["collection"]
+
 FROM go-runtime AS search
 COPY --from=go-build /out/search /usr/local/bin/
 CMD ["search"]

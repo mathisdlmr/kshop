@@ -291,6 +291,33 @@ services:
       inventory-migrate: { condition: service_completed_successfully }
       rabbitmq: { condition: service_healthy }
 
+  collection-migrate:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-collection:${TAG:-dev}
+    build: { target: collection }
+    command: [collection, migrate]
+    environment: &collection-env
+      COLLECTION_DATABASE_URL: postgresql://collection:collection@postgres:5432/collection
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  collection:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-collection:${TAG:-dev}
+    build: { target: collection }
+    environment:
+      <<: [*collection-env, *tracing]
+      KAFKA_BROKER: kafka:19092
+    ports: ['127.0.0.1:50057:50057']
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -qO-, 'http://localhost:9057/healthz']
+    depends_on:
+      collection-migrate: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+
   search:
     <<: *restricted
     profiles: [shop]

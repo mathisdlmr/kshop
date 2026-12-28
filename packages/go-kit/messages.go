@@ -19,8 +19,8 @@ func ReadData(message Message, data any) error {
 	return nil
 }
 
-// HandleOnce runs handle in a transaction, unless this message was already dealt with: RabbitMQ can
-// deliver it twice. If handle fails, nothing is kept and the message can be tried again.
+// HandleOnce runs handle in a transaction, unless this message was already dealt with: RabbitMQ and
+// Kafka can deliver it twice. If handle fails, nothing is kept and the message can be tried again.
 func HandleOnce(ctx context.Context, pool *pgxpool.Pool, message Message, handle func(pgx.Tx) error) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
