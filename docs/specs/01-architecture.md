@@ -69,7 +69,7 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | `cart` | `GetCart` | rien : l'utilisateur vient des métadonnées | `product_id` et quantités, vide sans panier |
 | | `SetItem` | `product_id`, `quantity` (0 à 99, 0 retire le produit) | le panier entier. `FAILED_PRECONDITION` au-delà de 100 produits différents |
 | | `ClearCart` | rien | rien |
-| `search` | `SearchProducts` | `text`, `category`, `filters[]` (attribut et valeurs acceptées), `sort`, `page`, `page_size` (100 au plus), `facet_keys[]` | produits visibles, `total`, et pour chaque attribut demandé ses valeurs avec leur nombre de produits |
+| `search` | `SearchProducts` | `text`, `category`, `filters[]` (attribut et valeurs acceptées), `sort`, `page`, `page_size` (100 au plus), `facet_keys[]` | produits visibles, `total`, et pour chaque attribut demandé ses valeurs avec leur nombre de produits, sans tenir compte du filtre sur ce même attribut |
 | `collection` | `GetCollection` | `category`, `page`, `page_size` (100 au plus) | produits possédés par l'utilisateur, `total`, et par catégorie le nombre de produits différents possédés |
 | `analytics` | `GetSalesStats` | rien | nombre de commandes créées, confirmées et annulées, chiffre d'affaires, 10 produits les plus vendus |
 | | `GetRecommendations` | `product_id` | 4 `product_id` au plus, les plus souvent achetés avec lui |
@@ -100,10 +100,13 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 | `GET /api/orders/:id` | `order`, qui vérifie à qui est la commande, puis `payment` | M2 |
 | `PUT /api/admin/stock/:productId` | `inventory` | M2 |
 | `GET /api/cart`, `PUT /api/cart/items/:productId`, `DELETE /api/cart` | `cart` | M3 |
-| `GET /api/search`, `GET /api/collection`, `GET /api/products/:id/recommendations`, `GET /api/admin/stats` | `search`, `collection`, `analytics` | M4 |
+| `GET /api/search` | `search`, puis `inventory` | M4 |
+| `GET /api/collection`, `GET /api/products/:id/recommendations`, `GET /api/admin/stats` | `collection`, `analytics` | M4 |
 | `GET /api/auctions`, `GET /api/auctions/:id`, `POST /api/auctions/:id/bids`, `POST /api/admin/auctions` | `auction` | M5 |
 
 `GET /api/products` accepte `category`, `page` (1 par défaut) et `pageSize` (24 par défaut). Les réponses sont en camelCase, `attributes` y est un objet JSON et `saleMode` vaut `direct`, `auction` ou `hidden`.
+
+`GET /api/search` accepte en plus `q` (le texte), `filter` (répétable, par exemple `filter=rarity:Rare&filter=rarity:Commune`), `sort` (`price_asc`, `price_desc`, `name`, ou rien pour les plus pertinents) et `facets` (les attributs à compter, séparés par des virgules).
 
 Chaque produit a un champ `available` : le nombre d'exemplaires en vente, ou `null` si aucun stock n'a été enregistré. Il vaut aussi `null` quand `inventory` ne répond pas : la boutique reste consultable, sans achat possible.
 

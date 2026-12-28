@@ -5,7 +5,7 @@ set -euo pipefail
 cd "${1:-$(dirname "$0")/..}"
 
 max_lines=500
-max_lines_gateway=700 # it has the routes of every service, and the login
+max_lines_gateway=800 # it has the routes of every service, and the login
 status=0
 fail() { echo "FAIL $1"; status=1; }
 

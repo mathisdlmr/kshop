@@ -10,15 +10,20 @@ const TIMEOUT = { methodConfig: [{ name: [{}], timeout: { seconds: 2, nanos: 0 }
 // The same options for the server of a service and for its clients.
 // Example: grpcOptions('catalog', 'localhost:50051')
 export function grpcOptions(service: string, url: string) {
-  const proto = `@kshop/contracts/proto/kshop/${service}/v1/${service}.proto`;
+  const proto = import.meta.resolve(`@kshop/contracts/proto/kshop/${service}/v1/${service}.proto`);
   return {
     transport: Transport.GRPC,
     options: {
       url,
       package: `kshop.${service}.v1`,
-      protoPath: fileURLToPath(import.meta.resolve(proto)),
+      protoPath: fileURLToPath(proto),
       // Needed to match the generated types, see docs/specs/01-architecture.md.
-      loader: { longs: Number, defaults: true },
+      loader: {
+        longs: Number,
+        defaults: true,
+        // A contract can import another one, from contracts/proto.
+        includeDirs: [fileURLToPath(new URL('../../../', proto))],
+      },
       // Client only.
       channelOptions: {
         'grpc.service_config': JSON.stringify(TIMEOUT),

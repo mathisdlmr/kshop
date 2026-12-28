@@ -15,6 +15,7 @@ export interface Theme {
   colors: Record<string, string>;
   badge: { key: string; values: Record<string, BadgeStyle> };
   details: { key: string; label: string }[];
+  filters: { key: string; label: string }[];
 }
 
 // Read once per page.

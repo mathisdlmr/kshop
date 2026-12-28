@@ -151,6 +151,10 @@
       }
     }
   },
+  "filters": [
+    { "key": "rarity", "label": "Rareté" },
+    { "key": "types", "label": "Type" }
+  ],
   "details": [
     {
       "key": "number",

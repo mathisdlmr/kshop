@@ -6,12 +6,12 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 
 | Adresse | Contenu |
 |---|---|
-| `/?category=&page=` | bannière, extensions, grille de 24 cartes |
+| `/?q=&category=&filter=rarity:Rare&sort=&page=` | bannière, recherche, filtres, extensions, grille de 24 cartes |
 | `/products/:id` | fiche d'une carte, son stock et « Ajouter au panier » |
 | `/cart` | le panier de la personne connectée, le choix du paiement et l'achat |
 | `/orders?page=` | les commandes de la personne connectée, la plus récente d'abord |
 
-Cinq composants seulement s'exécutent dans le navigateur (`'use client'`) :
+Six composants seulement s'exécutent dans le navigateur (`'use client'`) :
 
 | Composant | Rôle |
 |---|---|
@@ -19,7 +19,8 @@ Cinq composants seulement s'exécutent dans le navigateur (`'use client'`) :
 | `checkout-form.tsx` | l'achat |
 | `again-button.tsx` | « Remettre dans le panier » |
 | `auto-refresh.tsx` | actualise la page tant qu'une commande est en cours |
-| `closing-details.tsx` | la liste repliable des extensions |
+| `closing-details.tsx` | la liste repliable des filtres |
+| `search-box.tsx` | le champ de recherche |
 
 La quantité n'est jamais gardée dans le navigateur. Un clic l'enregistre dans `cart`, puis redemande la page : la ligne, le total et le compteur de l'en-tête viennent donc de la même réponse.
 
@@ -27,7 +28,7 @@ L'achat envoie une clé créée à l'ouverture de la page : un double clic ou un
 
 Les pages sont écrites avec les cookies du visiteur, que le serveur transmet à la gateway. `proxy.ts` s'exécute avant chaque page et renouvelle la session quand le jeton de 5 minutes a expiré ([connexion](../../services/gateway/README.md#connexion)).
 
-L'apparence suit la [spec 09](../../docs/specs/09-interface.md). Le nom, l'accroche, les couleurs, les badges et les caractéristiques viennent de [themes/](../../themes). Les mots « carte » et « extension » sont encore dans le code : ils iront dans le thème avec le second catalogue (M6).
+L'apparence suit la [spec 09](../../docs/specs/09-interface.md). Le nom, l'accroche, les couleurs, les badges, les filtres et les caractéristiques viennent de [themes/](../../themes). Les mots « carte » et « extension » sont encore dans le code : ils iront dans le thème avec le second catalogue (M6).
 
 ## Fichiers
 

@@ -13,6 +13,7 @@ import {
   PaymentMethod,
 } from '@kshop/contracts/order';
 import { PaymentServiceControllerMethods, PaymentStatus } from '@kshop/contracts/payment';
+import { SearchServiceControllerMethods, Sort } from '@kshop/contracts/search';
 import { grpcOptions } from '@kshop/nest-kit';
 import { Controller, INestApplication, INestMicroservice, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -161,6 +162,25 @@ class FakeCart {
   }
 }
 
+@Controller()
+@SearchServiceControllerMethods()
+class FakeSearch {
+  // Sends the request back, like listProducts.
+  searchProducts(request: { text: string }) {
+    if (request.text === 'refused') {
+      throw new RpcException({ code: status.INVALID_ARGUMENT, message: 'the reason' });
+    }
+    const attributesJson = JSON.stringify(request);
+    return {
+      products: [{ ...PRODUCT, saleMode: SaleMode.SALE_MODE_DIRECT, attributesJson }],
+      total: 1,
+      facets: [{ key: 'rarity', values: [{ value: 'Rare', productCount: 1 }] }],
+    };
+  }
+}
+
+@Module({ controllers: [FakeSearch] })
+class FakeSearchModule {}
 @Module({ controllers: [FakeCart] })
 class FakeCartModule {}
 @Module({ controllers: [FakeInventory] })
@@ -213,6 +233,7 @@ beforeAll(async () => {
     ORDER_GRPC_URL: '127.0.0.1:50943',
     PAYMENT_GRPC_URL: '127.0.0.1:50944',
     CART_GRPC_URL: '127.0.0.1:50945',
+    SEARCH_GRPC_URL: '127.0.0.1:50946',
     S3_ENDPOINT: 'http://127.0.0.1:50941',
     S3_REGION: 'garage',
     S3_BUCKET: 'images',
@@ -225,6 +246,7 @@ beforeAll(async () => {
     await serve(FakeOrderModule, 'order'),
     await serve(FakePaymentModule, 'payment'),
     await serve(FakeCartModule, 'cart'),
+    await serve(FakeSearchModule, 'search'),
   ];
   app = await NestFactory.create(GatewayModule, { logger: false });
   await app.listen(0, '127.0.0.1');
@@ -287,6 +309,59 @@ test.each([
       categories: [{ name: 'first', productCount: 1 }],
     },
   });
+});
+
+const NO_SEARCH = {
+  text: '',
+  category: '',
+  filters: [],
+  sort: Sort.SORT_UNSPECIFIED,
+  page: 1,
+  pageSize: 24,
+  facetKeys: [],
+};
+test.each([
+  ['', NO_SEARCH],
+  [
+    '?q=fire&category=first&sort=price_asc&page=2&pageSize=10&facets=rarity,types',
+    {
+      ...NO_SEARCH,
+      text: 'fire',
+      category: 'first',
+      sort: Sort.SORT_PRICE_ASC,
+      page: 2,
+      pageSize: 10,
+      facetKeys: ['rarity', 'types'],
+    },
+  ],
+  ['?facets=', NO_SEARCH],
+  ['?facets=a&facets=b', { ...NO_SEARCH, facetKeys: ['a', 'b'] }],
+  ['?filter=rarity:Rare', { ...NO_SEARCH, filters: [{ key: 'rarity', values: ['Rare'] }] }],
+  [
+    '?filter=rarity:Rare&filter=types:a:b&filter=rarity:Common',
+    {
+      ...NO_SEARCH,
+      filters: [
+        { key: 'rarity', values: ['Rare', 'Common'] },
+        { key: 'types', values: ['a:b'] },
+      ],
+    },
+  ],
+])('searches with "%s"', async (query, request) => {
+  expect(await get(`/api/search${query}`)).toEqual({
+    status: 200,
+    body: {
+      products: [{ ...PRODUCT, saleMode: 'direct', attributes: request, available: 3 }],
+      total: 1,
+      facets: [{ key: 'rarity', values: [{ value: 'Rare', productCount: 1 }] }],
+    },
+  });
+});
+
+test('refuses an unknown sort, or what search refuses', async () => {
+  expect((await get('/api/search?sort=best')).status).toBe(400);
+  expect((await get('/api/search?sort=toString')).status).toBe(400);
+  expect((await get('/api/search?q=refused')).status).toBe(400);
 });
 
 test('returns the products of a list of ids, even hidden, without the unknown ones', async () => {

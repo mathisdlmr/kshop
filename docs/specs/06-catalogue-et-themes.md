@@ -72,8 +72,8 @@ La licence MIT de TCGdex ne couvre ni les illustrations ni la marque Pokémon. L
 Le thème pour l'instant défini pour le projet est Pokémon, mais doit être facilement modifiable pour adapter à un autre thème
 
 - Le mot « pokemon » est interdit dans `services/`, `packages/`, `contracts/` et `apps/`. La configuration peut nommer le thème (`THEME=pokemon`).
-- Un thème est un dossier `themes/<nom>/` avec `theme.json` (nom et textes de la boutique, couleurs, badge, caractéristiques de la fiche, puis filtres en M4) et `default.webp`.
-- Un filtre indique une clé d'`attributes` et son libellé, par exemple `{ "key": "rarity", "label": "Rareté" }`. `web` n'a aucune connaissance de ces clés. Ces filtres arrivent avec `search` en M4. Avant, on ne filtre que par `category`, dont `ListProducts` renvoie la liste.
+- Un thème est un dossier `themes/<nom>/` avec `theme.json` (nom et textes de la boutique, couleurs, badge, caractéristiques de la fiche, filtres) et `default.webp`.
+- Un filtre indique une clé d'`attributes` et son libellé, par exemple `{ "key": "rarity", "label": "Rareté" }`. `web` n'a aucune connaissance de ces clés. Les valeurs à proposer et leur nombre de cartes viennent de `search`.
 - Le badge indique une clé d'`attributes`, puis la forme et le ton de chaque valeur. `web` fournit les formes (`circle`, `diamond`, `star`) et les tons (`neutral`, `primary`, `accent`), décrits dans [09-interface](09-interface.md#badges).
 - `details` donne les `attributes` affichés sur la fiche, dans l'ordre, avec leur libellé. Un attribut absent de la carte n'est pas affiché.
 - `web` choisit le thème avec la variable `THEME`.

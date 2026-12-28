@@ -178,6 +178,17 @@ func TestFiltersAndFacets(t *testing.T) {
 	}); got != want {
 		t.Errorf("got facets %s, want %s", got, want)
 	}
+
+	// Each count follows the other filters, not its own.
+	response = search(t, &searchv1.SearchProductsRequest{
+		Category: category, Filters: []*searchv1.Filter{filter("rarity", "Common")}, FacetKeys: []string{"rarity", "types"},
+	})
+	if got, want := fmt.Sprint(response.Facets), fmt.Sprint([]*searchv1.Facet{
+		{Key: "rarity", Values: []*searchv1.FacetValue{{Value: "Rare", ProductCount: 2}, {Value: "Common", ProductCount: 1}}},
+		{Key: "types", Values: []*searchv1.FacetValue{{Value: "Fire", ProductCount: 1}}},
+	}); got != want {
+		t.Errorf("with a filter: got facets %s, want %s", got, want)
+	}
 }
 
 func TestSortAndPages(t *testing.T) {

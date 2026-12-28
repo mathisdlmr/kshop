@@ -3,6 +3,7 @@ import { CATALOG_SERVICE_NAME } from '@kshop/contracts/catalog';
 import { INVENTORY_SERVICE_NAME } from '@kshop/contracts/inventory';
 import { ORDER_SERVICE_NAME } from '@kshop/contracts/order';
 import { PAYMENT_SERVICE_NAME } from '@kshop/contracts/payment';
+import { SEARCH_SERVICE_NAME } from '@kshop/contracts/search';
 import { grpcClient, tracing } from '@kshop/nest-kit';
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
@@ -33,6 +34,7 @@ import { StockController } from './stock.controller.js';
     grpcClient('inventory', INVENTORY_SERVICE_NAME),
     grpcClient('order', ORDER_SERVICE_NAME),
     grpcClient('payment', PAYMENT_SERVICE_NAME),
+    grpcClient('search', SEARCH_SERVICE_NAME),
   ],
 })
 export class GatewayModule {}

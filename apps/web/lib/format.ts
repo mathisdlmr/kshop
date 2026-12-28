@@ -18,11 +18,24 @@ export function date(iso: string) {
   return DATE.format(new Date(iso));
 }
 
-// The address of the shop for a category and a page, without the default values.
-export function shopUrl(category: string, page = 1) {
+// What the address of the shop says. Empty text: not chosen.
+export interface ShopParams {
+  q: string;
+  category: string;
+  filters: string[]; // key:value, such as "rarity:Rare"
+  sort: string;
+  page: number;
+}
+
+// The address of the shop, without the default values. The gateway reads the same parameters.
+export function shopUrl({ q, category, filters = [], sort, page = 1 }: Partial<ShopParams>) {
   const query = new URLSearchParams();
+  if (q) query.set('q', q);
   if (category) query.set('category', category);
-  if (page > 1) query.set('page', String(page));
+  for (const filter of filters) query.append('filter', filter);
+  if (sort) query.set('sort', sort);
+  // Even a wrong page: the gateway refuses it.
+  if (page !== 1) query.set('page', String(page));
   return query.size ? `/?${query}` : '/';
 }
 

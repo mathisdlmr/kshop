@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { findCart, getCart, getProduct, getProductsById, getUser } from './api';
+import { findCart, getCart, getProduct, getProductsById, getShop, getUser, getValues } from './api';
 
 // Next.js only gives the cookies while it renders a page.
 vi.mock('next/headers', () => ({
@@ -72,6 +72,47 @@ test('without cart, the pages know that the quantities are unknown', async () =>
   await expect(getCart()).rejects.toMatchObject({
     digest: expect.stringContaining('login?to=%2Fcart'),
   });
+});
+
+const NOTHING = { q: '', category: '', filters: [], sort: '', page: 1 };
+const answer = (from: string) =>
+  Response.json({ products: [from], total: 1, categories: ['all'], facets: [from] });
+
+test('the shop shows the catalog, then what search finds', async () => {
+  const fetch = vi.fn(async (url: string) =>
+    answer(url.includes('/api/search') ? 'search' : 'catalog'),
+  );
+  vi.stubGlobal('fetch', fetch);
+  const shop = { total: 1, categories: ['all'], facets: ['search'] };
+  expect(await getShop({ ...NOTHING, category: 'A' }, ['a', 'b'])).toEqual({
+    ...shop,
+    products: ['catalog'],
+  });
+  expect(fetch).toHaveBeenCalledWith(
+    expect.stringMatching(/\/api\/search\?category=A&pageSize=24&facets=a,b$/),
+    expect.anything(),
+  );
+  for (const asked of [{ q: 'x' }, { filters: ['a:1'] }, { sort: 'name' }]) {
+    expect(await getShop({ ...NOTHING, ...asked }, [])).toEqual({ ...shop, products: ['search'] });
+  }
+});
+
+test('a chosen value stays in the list even when no product has it', () => {
+  const rare = { value: 'Rare', productCount: 2 };
+  const facets = [{ key: 'rarity', values: [rare] }];
+  expect(getValues(facets, 'rarity', ['rarity:Rare', 'rarity:a:b', 'types:Fire'])).toEqual([
+    rare,
+    { value: 'a:b', productCount: 0 },
+  ]);
+  expect(getValues([], 'types', ['types:Fire'])).toEqual([{ value: 'Fire', productCount: 0 }]);
+});
+
+test('without search, the shop stays open until the visitor searches', async () => {
+  vi.stubGlobal('fetch', async (url: string) =>
+    url.includes('/api/search') ? new Response('', { status: 503 }) : answer('catalog'),
+  );
+  expect(await getShop(NOTHING, [])).toMatchObject({ products: ['catalog'], facets: [] });
+  await expect(getShop({ ...NOTHING, q: 'x' }, [])).rejects.toThrow('HTTP 503');
 });
 
 test('an empty cart asks for no product', async () => {

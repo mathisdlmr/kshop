@@ -54,7 +54,10 @@ export interface SearchProductsResponse {
   facets: Facet[];
 }
 
-/** The values that an attribute has among the products found, to build a filter. */
+/**
+ * The values that an attribute has among the products found, to build a filter. The filter on this
+ * same attribute is ignored: once "Rare" is chosen, the other values can still be added.
+ */
 export interface Facet {
   key: string;
   values: FacetValue[];

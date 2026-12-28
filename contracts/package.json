@@ -12,6 +12,7 @@
     "./inventory": "./dist/kshop/inventory/v1/inventory.js",
     "./order": "./dist/kshop/order/v1/order.js",
     "./payment": "./dist/kshop/payment/v1/payment.js",
+    "./search": "./dist/kshop/search/v1/search.js",
     "./events/*": "./events/*",
     "./proto/*": "./proto/*"
   },

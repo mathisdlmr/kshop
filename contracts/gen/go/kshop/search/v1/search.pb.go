@@ -289,7 +289,8 @@ func (x *SearchProductsResponse) GetFacets() []*Facet {
 	return nil
 }
 
-// The values that an attribute has among the products found, to build a filter.
+// The values that an attribute has among the products found, to build a filter. The filter on this
+// same attribute is ignored: once "Rare" is chosen, the other values can still be added.
 type Facet struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`

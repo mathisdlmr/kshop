@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { AutoRefresh } from '../components/auto-refresh';
 import { Icon } from '../components/icon';
+import { SearchBox } from '../components/search-box';
 import { findCart, getOrders, getUser } from '../lib/api';
 import { loginUrl } from '../lib/format';
 import { isOpen } from '../lib/order';
@@ -48,6 +49,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
             <Link className="logo" href="/">
               {name}
             </Link>
+            <SearchBox />
             {user ? (
               <nav aria-label="Compte">
                 <Link className="nav" href="/orders">
