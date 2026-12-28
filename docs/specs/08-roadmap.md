@@ -15,7 +15,7 @@ Six jalons. Chacun introduit une grande notion et laisse une boutique qui foncti
 
 - Une tâche = une PR, avec un résultat visible et testable en local.
 - Le contrat (`.proto` ou exemple JSON) est écrit et relu avant le code qui l'utilise.
-- M1 et M2 sont détaillés. Les jalons suivants le seront au moment de les commencer, dans ce fichier.
+- M1 à M4 sont détaillés. Les jalons suivants le seront au moment de les commencer, dans ce fichier.
 - Chaque nouvelle notion donne un ADR court. Sa partie « Ce qu'on a appris » se remplit en fin de jalon.
 - Une tâche qui contredit les [règles de simplicité](05-regles-de-code.md) ou ajoute un outil [hors périmètre](00-produit.md) est refusée.
 
@@ -103,11 +103,36 @@ En parallèle : 3.5 et 3.7 après 3.4, chacun dans son dossier.
 
 ## M4 : lecteurs Kafka
 
-- Kafka en local puis Strimzi, topics déclarés en `KafkaTopic`.
-- Outbox dans `catalog`, colonnes `topic` et `key`, publication Kafka dans le relais.
-- Relancer l'importeur : les produits créés avant M4 n'ont jamais été publiés.
-- `search`, `collection`, `analytics` et leurs pages : recherche, tri et filtres, cartes possédées, cartes proches. Les commandes antérieures à M4 n'apparaissent pas dans la collection, ce qui est accepté.
-- Exercice de relecture : supprimer l'index, remettre le groupe à zéro, comparer.
+### Lot A : les faits partent dans Kafka
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 4.1 Kafka dans compose, topics `catalog.events` et `orders.events` | Un message écrit à la main se relit deux fois avec deux groupes différents | [ADR 0015](../adr/0015-lecteurs-kafka.md) accepté |
+| [ ] | 4.2 Contrats : exemples JSON de `product.upserted` et `order.*`, `search.proto`, `collection.proto`, `analytics.proto`. Tables de `collection` et `analytics` dans la spec 04 | `buf lint` et le test des exemples passent | 4.1 |
+| [ ] | 4.3 `outbox-relay` publie aussi dans Kafka : colonnes `topic` et `key`. `order` écrit `order.created`, `order.confirmed` et `order.cancelled` | Un achat affiche ses événements dans l'ordre. Kafka arrêté, l'achat aboutit et les événements partent ensuite | 4.2 |
+| [ ] | 4.4 Outbox dans `catalog`, `product.upserted`, puis nouvel import : les produits créés avant M4 n'ont jamais été publiés | Le topic contient tous les produits du catalogue | 4.3 |
+
+### Lot B : trois lecteurs
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 4.5 Lecture de Kafka dans `go-kit`, service `search` et Meilisearch | `grpcurl` trouve une carte malgré une faute de frappe. Un produit masqué disparaît | 4.4 |
+| [ ] | 4.6 `gateway` et `web` : recherche, tri, filtres du thème | Recherche et filtres combinés dans le navigateur | 4.5 |
+| [ ] | 4.7 Service `collection` | Après un achat, `grpcurl` renvoie la carte. Relire le topic ne la compte pas deux fois | 4.5 |
+| [ ] | 4.8 `gateway` et `web` : page collection, progression par extension | Deux comptes voient chacun leurs cartes | 4.7 |
+| [ ] | 4.9 Service `analytics` en Python : ventes, produits populaires, cartes achetées ensemble | `grpcurl` renvoie les ventes et les recommandations | 4.4 |
+| [ ] | 4.10 `gateway` et `web` : cartes proches sur la fiche, chiffres dans l'administration | Les deux s'affichent. `analytics` arrêté, la fiche reste utilisable | 4.9 |
+
+En parallèle : 4.9 avec 4.5 à 4.8, dans son dossier. Les commandes antérieures à M4 n'apparaissent ni dans la collection ni dans les ventes, ce qui est accepté.
+
+### Lot C : tout relire, sur le cluster
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 4.11 Scénario complet dans `tests/e2e`, et `docs/runbooks/relecture-kafka.md` : supprimer l'index, remettre le groupe au début, comparer | `pnpm test:e2e` passe. L'index reconstruit contient les mêmes produits | 4.6, 4.8, 4.10 |
+| [ ] | 4.12 Mesure et alerte sur le retard des lecteurs | Un lecteur arrêté rend l'alerte active | 4.11 |
+| [ ] | 4.13 Déploiement : Strimzi, `KafkaTopic`, Meilisearch, trois services, relais de `catalog`, PR dans `k3s-project`, nouvel import | Critère de fin du jalon, vérifié sur le cluster | 4.12 |
+| [ ] | 4.14 Bilan M4, « Ce qu'on a appris » des ADR 0002, 0008, 0011 et 0015 | `docs/bilan.md` à jour | 4.13 |
 
 ## M5 : enchères
 
