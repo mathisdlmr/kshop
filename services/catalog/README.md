@@ -13,7 +13,11 @@ Contrat : [catalog.proto](../../contracts/proto/kshop/catalog/v1/catalog.proto).
 | `ListProducts` | une page de produits visibles, le total et les catégories |
 | `UpsertProduct` | crée le produit, ou met à jour celui qui a le même `sku` |
 
-Une requête mal formée donne `INVALID_ARGUMENT`. Le service n'envoie et ne reçoit aucun message RabbitMQ ou Kafka.
+Une requête mal formée donne `INVALID_ARGUMENT`. Le service ne reçoit aucun message.
+
+## Événement Kafka
+
+Chaque `UpsertProduct` annonce le produit entier, `product.upserted`, dans le topic `catalog.events`, même si rien n'a changé. Relancer l'importeur republie donc tout le catalogue. L'événement est écrit dans la table `outbox` avec le produit, puis publié par [outbox-relay](../outbox-relay/README.md). La clé est l'identifiant du produit : Kafka garde au moins le dernier message de chacun.
 
 ## Fichiers
 
@@ -23,7 +27,7 @@ Une requête mal formée donne `INVALID_ARGUMENT`. Le service n'envoie et ne re�
 | `src/catalog.module.ts` | connexion à la base |
 | `src/catalog.controller.ts` | traduit les messages gRPC |
 | `src/catalog.service.ts` | validation et requêtes |
-| `prisma/` | table `products` et ses migrations |
+| `prisma/` | tables `products` et `outbox`, et leurs migrations |
 
 ## Variables
 

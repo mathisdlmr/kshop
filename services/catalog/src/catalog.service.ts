@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
-import { checkIds, invalid, refuse } from '@kshop/nest-kit';
+import { checkIds, invalid, refuse, traceparent } from '@kshop/nest-kit';
 import { Injectable, OnApplicationShutdown } from '@nestjs/common';
-import { Prisma, PrismaClient } from './generated/prisma/client.js';
+import { Prisma, PrismaClient, type Product } from './generated/prisma/client.js';
 
 export type SaleMode = 'direct' | 'auction' | 'hidden';
 
@@ -70,11 +71,17 @@ export class CatalogService implements OnApplicationShutdown {
       throw invalid(`product "${sku}": price_cents must be positive and below 2^53`);
 
     const data = { ...fields, attributes: parseAttributes(sku, attributesJson) };
-    return this.prisma.product.upsert({
-      where: { sku },
-      create: { ...data, sku, saleMode: saleMode ?? 'direct' },
-      // Prisma ignores undefined: without a sale mode, a hidden product stays hidden (ADR 0011).
-      update: { ...data, saleMode },
+    // The product and its event are saved together, or not at all. The product comes first: it locks
+    // its row, so the events of a product keep their order.
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.upsert({
+        where: { sku },
+        create: { ...data, sku, saleMode: saleMode ?? 'direct' },
+        // Prisma ignores undefined: without a sale mode, a hidden product stays hidden (ADR 0011).
+        update: { ...data, saleMode },
+      });
+      await announce(tx, product);
+      return product;
     });
   }
 
@@ -86,6 +93,34 @@ export class CatalogService implements OnApplicationShutdown {
   onApplicationShutdown() {
     return this.prisma.$disconnect();
   }
+}
+
+// Writes the whole product to the outbox, even if nothing changed: a new import then sends the whole
+// catalogue again. outbox-relay publishes it to Kafka (docs/specs/02-messages.md).
+function announce(tx: Prisma.TransactionClient, product: Product) {
+  const id = randomUUID();
+  const type = 'product.upserted';
+  const data = {
+    product_id: product.id,
+    sku: product.sku,
+    name: product.name,
+    description: product.description,
+    price_cents: Number(product.priceCents),
+    image_url: product.imageUrl,
+    category: product.category,
+    sale_mode: product.saleMode,
+    attributes: product.attributes,
+  };
+  return tx.outbox.create({
+    data: {
+      id,
+      routingKey: type,
+      payload: { id, type, version: 1, occurred_at: new Date().toISOString(), data },
+      traceparent: traceparent(),
+      topic: 'catalog.events',
+      key: product.id, // Kafka keeps the last message of each product
+    },
+  });
 }
 
 function parseAttributes(sku: string, json: string): Prisma.InputJsonObject {

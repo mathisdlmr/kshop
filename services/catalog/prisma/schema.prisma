@@ -1,5 +1,5 @@
-// Reference: docs/specs/04-donnees.md. The CHECK constraints are in the SQL of the migrations,
-// Prisma cannot express them.
+// Reference: docs/specs/04-donnees.md. The CHECK constraints and the partial index of the outbox are
+// in the SQL of the migrations.
 
 generator client {
   provider     = "prisma-client"
@@ -25,4 +25,19 @@ model Product {
 
   @@index([category], map: "products_category")
   @@map("products")
+}
+
+// Read by outbox-relay (docs/specs/02-messages.md).
+model Outbox {
+  id          String    @id @db.Uuid
+  seq         BigInt    @default(autoincrement())
+  routingKey  String    @map("routing_key")
+  payload     Json
+  traceparent String?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz
+  topic       String?
+  key         String?
+
+  @@map("outbox")
 }
