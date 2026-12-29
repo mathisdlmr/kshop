@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package kshop.auction.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Sells one copy of a product to whoever offers the most before the end (ADR 0016).
+// The user comes from the x-user-id and x-user-email metadata.
+service AuctionService {
+  // Also gives the product the sale mode AUCTION in catalog: nobody can buy it directly any more.
+  // Does not look at the stock: without any, the order of the winner is cancelled.
+  // Fails with NOT_FOUND if the product does not exist, and with FAILED_PRECONDITION if it already
+  // has an open auction.
+  rpc CreateAuction(CreateAuctionRequest) returns (CreateAuctionResponse);
+
+  // Open to everyone, with or without a user. Fails with NOT_FOUND if the auction does not exist.
+  rpc GetAuction(GetAuctionRequest) returns (GetAuctionResponse);
+
+  // Open to everyone. The open auctions first, the next one to end on top, then the closed ones,
+  // the last one to end on top.
+  rpc ListAuctions(ListAuctionsRequest) returns (ListAuctionsResponse);
+
+  // Offers a price. Of two equal offers, only the first one is accepted.
+  // Fails with UNAUTHENTICATED without a user, with NOT_FOUND if the auction does not exist, and
+  // with FAILED_PRECONDITION if it is over or if the offer is too low.
+  rpc PlaceBid(PlaceBidRequest) returns (PlaceBidResponse);
+}
+
+enum AuctionStatus {
+  // Never returned.
+  AUCTION_STATUS_UNSPECIFIED = 0;
+  // Offers are accepted until ends_at. It closes at most a few seconds later.
+  AUCTION_STATUS_OPEN = 1;
+  // Final. If someone made an offer, the winner has an order.
+  AUCTION_STATUS_CLOSED = 2;
+}
+
+// Name, image and category are copied when the auction is created.
+message Auction {
+  string id = 1;
+  string product_id = 2;
+  string name = 3;
+  string image_url = 4;
+  string category = 5;
+  AuctionStatus status = 6;
+  // The first offer must be at least this.
+  int64 start_cents = 7;
+  // 0 without any offer. The next one must be higher.
+  int64 best_cents = 8;
+  // True if the best offer comes from the user who asks. Nobody learns who the others are.
+  bool is_mine = 9;
+  google.protobuf.Timestamp ends_at = 10;
+}
+
+message Bid {
+  int64 amount_cents = 1;
+  bool is_mine = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+message CreateAuctionRequest {
+  string product_id = 1;
+  // Between 1 and 1000000.
+  int64 start_cents = 2;
+  // In the future, 30 days at most.
+  google.protobuf.Timestamp ends_at = 3;
+}
+
+message CreateAuctionResponse {
+  Auction auction = 1;
+}
+
+message GetAuctionRequest {
+  string id = 1;
+}
+
+message GetAuctionResponse {
+  Auction auction = 1;
+  // The 10 best offers, highest first.
+  repeated Bid bids = 2;
+}
+
+message ListAuctionsRequest {
+  // Starts at 1.
+  int32 page = 1;
+  // Between 1 and 100.
+  int32 page_size = 2;
+}
+
+message ListAuctionsResponse {
+  repeated Auction auctions = 1;
+  // Number of auctions over all pages.
+  int32 total = 2;
+}
+
+message PlaceBidRequest {
+  string auction_id = 1;
+  // 1000000 at most.
+  int64 amount_cents = 2;
+}
+
+message PlaceBidResponse {
+  Auction auction = 1;
+}

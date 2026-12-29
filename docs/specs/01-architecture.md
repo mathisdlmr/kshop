@@ -8,7 +8,8 @@ flowchart LR
   order -->|gRPC : prix| catalog
   order <-->|RabbitMQ| inventory & payment
   order -->|RabbitMQ| notification
-  auction -->|RabbitMQ| order & notification
+  auction -->|gRPC : mode de vente| catalog
+  auction -->|RabbitMQ| order
   catalog & order -->|Kafka| k[(topics)]
   k --> search & collection & analytics
 ```
@@ -60,6 +61,7 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | | `GetProducts` | liste d'`id` (100 au plus) | les produits trouvés, même masqués, sans erreur pour les absents |
 | | `ListProducts` | `category?`, `page`, `page_size` (100 au plus) | produits visibles, `total`, `categories` (toutes celles qui ont un produit visible, avec leur nombre de produits) |
 | | `UpsertProduct` | un produit sans `id`, identifié par `sku`. `sale_mode` est facultatif : `direct` à la création, inchangé à la mise à jour | le produit avec son `id` |
+| | `SetSaleMode` | `id`, `sale_mode` | le produit. Ne change que le mode de vente |
 | `order` | `CreateOrder` | `idempotency_key`, lignes (`product_id`, `quantity`), `payment_method` | la commande `PENDING` |
 | | `GetOrder` | `id` | la commande et ses lignes. `NOT_FOUND` si elle est à quelqu'un d'autre |
 | | `ListOrders` | `page`, `page_size` (100 au plus) | les commandes de l'utilisateur, la plus récente d'abord, et `total` |
@@ -73,7 +75,10 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | `collection` | `GetCollection` | `category`, `page`, `page_size` (100 au plus) | produits possédés par l'utilisateur, `total`, et par catégorie le nombre de produits différents possédés |
 | `analytics` | `GetSalesStats` | rien | nombre de commandes créées, confirmées et annulées, chiffre d'affaires, 10 produits les plus vendus |
 | | `GetRecommendations` | `product_id` | 4 `product_id` au plus, les plus souvent achetés avec lui |
-| `auction` | `CreateAuction`, `GetAuction`, `ListAuctions`, `PlaceBid` | détaillées en M5 | |
+| `auction` | `CreateAuction` | `product_id`, `start_cents`, `ends_at` (dans le futur, 30 jours au plus) | l'enchère. Le produit passe en `auction` dans `catalog`. `FAILED_PRECONDITION` s'il a déjà une enchère ouverte |
+| | `GetAuction` | `id` | l'enchère et ses 10 meilleures offres, sans dire de qui elles viennent, sauf les siennes |
+| | `ListAuctions` | `page`, `page_size` (100 au plus) | les enchères, ouvertes d'abord, et `total` |
+| | `PlaceBid` | `auction_id`, `amount_cents` | l'enchère. `FAILED_PRECONDITION` si l'offre est trop basse ou si l'enchère est finie |
 | `notification` | aucune | il ne fait que consommer RabbitMQ | |
 
 Chaque appel gRPC a un délai maximum de 2 secondes. Il n'y a pas de nouvelle tentative automatique : l'erreur remonte.

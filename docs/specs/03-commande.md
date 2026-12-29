@@ -102,7 +102,8 @@ Le navigateur envoie les lignes que la page affiche, comme en M2. La gateway app
 
 ## Enchères (M5)
 
-- Une carte aux enchères est un produit avec `sale_mode = auction`.
-- À la clôture, `auction` envoie `order.create` avec le prix gagnant. `order` crée la commande à ce prix, sans appeler `CreateOrder`, avec `auction_id` comme clé d'idempotence et `test_success` comme moyen de paiement. La saga s'applique ensuite sans changement.
-- Les offres sont ajoutées à une table et jamais modifiées. Une offre n'est acceptée que si elle dépasse la meilleure en cours.
+- Une carte aux enchères est un produit avec `sale_mode = auction`. `auction` le demande à `catalog` en créant l'enchère. Après la clôture, la carte garde ce mode : on ouvre une autre enchère ou on la remet en vente directe.
+- Une enchère vend un seul exemplaire. `auction` ne regarde pas le stock : s'il n'y en a plus, la commande de la personne gagnante est annulée comme une autre (`out_of_stock`).
+- À la clôture, `auction` envoie `order.create` avec le prix gagnant. `order` crée la commande à ce prix, sans appeler `CreateOrder`, avec `auction_id` comme clé d'idempotence et `test_success` comme moyen de paiement. La saga s'applique ensuite sans changement, et l'email de confirmation annonce la victoire.
+- Les offres sont ajoutées à une table et jamais modifiées. Une offre n'est acceptée que si elle dépasse la meilleure en cours ([ADR 0016](../adr/0016-encheres.md)).
 - Le navigateur interroge la gateway toutes les deux secondes.
