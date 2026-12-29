@@ -11,6 +11,8 @@
 | Panier | lignes modifiables, récapitulatif, choix du paiement de test |
 | Commandes | une commande par bloc, avec ses trois étapes |
 | Collection | cartes possédées, progression par extension |
+| Enchères | enchères en cours, puis terminées |
+| Une enchère | carte en grand, meilleures offres, encart pour offrir |
 | Ventes | chiffres et cartes les plus vendues, pour le rôle `admin` |
 
 L'en-tête reste visible sur toutes les pages : recherche, collection, commandes, panier. Sur téléphone, les filtres se replient et la grille passe à deux colonnes.
@@ -25,7 +27,7 @@ Un élément dont le service n'existe pas encore est absent de la page. On n'aff
 | M2 | stock, quantité et choix du paiement sur la fiche, page des commandes |
 | M3 | connexion, panier et son compteur, « Ajouter » sur la grille, « Remettre dans le panier » |
 | M4 | recherche, tri, filtres du thème, cartes possédées et progression par extension, cartes achetées ensemble, page des ventes |
-| M5 | pages d'enchères, à dessiner au début du jalon |
+| M5 | liste des enchères, page d'une enchère, encart `admin` sur la fiche |
 
 Le filtre « En stock » de la maquette est abandonné : aucun événement Kafka ne transporte le stock, donc l'index de recherche ne le connaît pas.
 
@@ -54,6 +56,20 @@ La maquette n'a pas de page pour la collection : elle la montre dans la boutique
 - La fiche montre jusqu'à quatre cartes, les plus souvent achetées dans la même commande que celle-ci. La maquette montre à la place quatre cartes de la même extension, sous le titre « Pour continuer la série ».
 - Si personne n'a acheté la carte avec une autre, la section est absente. C'est aussi le cas si `analytics` ne répond pas.
 - À l'ouverture de la fiche, la section arrive après le reste, qui ne l'attend pas. Un changement de quantité, lui, l'attend : si `analytics` ne répond pas, le clic prend 2 secondes.
+
+## Enchères
+
+Maquette : [encheres.html](../design/encheres.html). Elle montre les deux pages et tous les états de l'encart. Elle utilise la feuille de style de `web`, et n'y ajoute que quelques règles.
+
+- « Enchères » est dans l'en-tête pour tout le monde, même sans connexion.
+- La liste montre les enchères ouvertes, celle qui finit en premier d'abord, puis les terminées.
+- La liste et la page d'une enchère ouverte se mettent à jour toutes les deux secondes, comme le suivi d'une commande. Le temps restant vient de cette mise à jour : il n'y a pas de minuteur dans le navigateur. Il passe en ambre dans la dernière minute.
+- L'encart donne le montant minimum : la mise à prix, puis un centime de plus que la meilleure offre. Le montant déjà tapé reste pendant les mises à jour.
+- Une personne sait si elle est en tête, ou si l'une de ses offres a été dépassée. « Dépassée » demande que son offre soit encore parmi les 10 meilleures. On ne sait jamais qui sont les autres.
+- Une offre refusée affiche pourquoi. Le montant reste, pour le corriger.
+- À la fin, la personne gagnante a un lien vers ses commandes. La commande est déjà créée et payée par `test_success`.
+- Sur la fiche, une carte aux enchères montre la meilleure offre et un lien vers l'enchère, à la place de l'achat. Dans la grille, « Aux enchères » remplace le prix et le bouton.
+- Le rôle `admin` a un encart de plus sur la fiche : ouvrir une enchère (mise à prix et durée) ou remettre la carte en vente directe. Il n'y a donc pas de page à part ni de recherche de carte à refaire. On choisit une durée et non une date, ce qui évite les fuseaux horaires.
 
 ## Ventes
 
