@@ -8,6 +8,7 @@
   ],
   "exports": {
     "./analytics": "./dist/kshop/analytics/v1/analytics.js",
+    "./auction": "./dist/kshop/auction/v1/auction.js",
     "./cart": "./dist/kshop/cart/v1/cart.js",
     "./catalog": "./dist/kshop/catalog/v1/catalog.js",
     "./collection": "./dist/kshop/collection/v1/collection.js",

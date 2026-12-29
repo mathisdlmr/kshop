@@ -8,7 +8,8 @@ flowchart LR
   order -->|gRPC : prix| catalog
   order <-->|RabbitMQ| inventory & payment
   order -->|RabbitMQ| notification
-  auction -->|RabbitMQ| order & notification
+  auction -->|gRPC : mode de vente| catalog
+  auction -->|RabbitMQ| order
   catalog & order -->|Kafka| k[(topics)]
   k --> search & collection & analytics
 ```
@@ -50,7 +51,7 @@ Un même message ne passe jamais par les deux brokers.
 
 ## Opérations gRPC
 
-Trois ou quatre opérations par service au maximum. Le fichier `contracts/proto/kshop/<service>/v1/<service>.proto` est écrit et relu avant le code. Les montants sont en centimes d'euro (`int64`, suffixe `_cents`). `attributes` voyage en JSON dans une chaîne, `attributes_json` : c'est plus simple à lire et à déboguer que le type `Struct` de Protobuf, dans les trois langages.
+Trois ou quatre opérations par service au maximum, sauf `catalog`, qui en a cinq depuis les enchères. Le fichier `contracts/proto/kshop/<service>/v1/<service>.proto` est écrit et relu avant le code. Les montants sont en centimes d'euro (`int64`, suffixe `_cents`). `attributes` voyage en JSON dans une chaîne, `attributes_json` : c'est plus simple à lire et à déboguer que le type `Struct` de Protobuf, dans les trois langages.
 
 Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et `defaults: true`. Sans ces options, les objets reçus ne correspondent pas aux types générés.
 
@@ -60,6 +61,7 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | | `GetProducts` | liste d'`id` (100 au plus) | les produits trouvés, même masqués, sans erreur pour les absents |
 | | `ListProducts` | `category?`, `page`, `page_size` (100 au plus) | produits visibles, `total`, `categories` (toutes celles qui ont un produit visible, avec leur nombre de produits) |
 | | `UpsertProduct` | un produit sans `id`, identifié par `sku`. `sale_mode` est facultatif : `direct` à la création, inchangé à la mise à jour | le produit avec son `id` |
+| | `SetSaleMode` | `id`, `sale_mode` | le produit. Ne change que le mode de vente |
 | `order` | `CreateOrder` | `idempotency_key`, lignes (`product_id`, `quantity`), `payment_method` | la commande `PENDING` |
 | | `GetOrder` | `id` | la commande et ses lignes. `NOT_FOUND` si elle est à quelqu'un d'autre |
 | | `ListOrders` | `page`, `page_size` (100 au plus) | les commandes de l'utilisateur, la plus récente d'abord, et `total` |
@@ -73,7 +75,10 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | `collection` | `GetCollection` | `category`, `page`, `page_size` (100 au plus) | produits possédés par l'utilisateur, `total`, et par catégorie le nombre de produits différents possédés |
 | `analytics` | `GetSalesStats` | rien | nombre de commandes créées, confirmées et annulées, chiffre d'affaires, 10 produits les plus vendus |
 | | `GetRecommendations` | `product_id` | 4 `product_id` au plus, les plus souvent achetés avec lui |
-| `auction` | `CreateAuction`, `GetAuction`, `ListAuctions`, `PlaceBid` | détaillées en M5 | |
+| `auction` | `CreateAuction` | `product_id`, `start_cents`, `ends_at` (dans le futur, 30 jours au plus) | l'enchère. Le produit passe en `auction` dans `catalog`. `FAILED_PRECONDITION` s'il a déjà une enchère ouverte |
+| | `GetAuction` | `id` | l'enchère et ses 10 meilleures offres, sans dire de qui elles viennent, sauf les siennes |
+| | `ListAuctions` | `product_id` (facultatif), `page`, `page_size` (100 au plus) | les enchères, ouvertes d'abord, et `total`. Avec `product_id`, la fiche d'une carte trouve son enchère |
+| | `PlaceBid` | `auction_id`, `amount_cents` | l'enchère. `FAILED_PRECONDITION` si l'offre est trop basse ou si l'enchère est finie |
 | `notification` | aucune | il ne fait que consommer RabbitMQ | |
 
 Chaque appel gRPC a un délai maximum de 2 secondes. Il n'y a pas de nouvelle tentative automatique : l'erreur remonte.
@@ -82,7 +87,7 @@ Chaque appel gRPC a un délai maximum de 2 secondes. Il n'y a pas de nouvelle te
 
 - La gateway transmet `x-user-id` et `x-user-email` dans les métadonnées gRPC. Les services lui font confiance. C'est sûr parce qu'une NetworkPolicy empêche tout autre accès.
 - La gateway lit le jeton Keycloak dans un cookie et vérifie sa signature, son émetteur, son audience et son expiration ([ADR 0014](../adr/0014-connexion-par-la-gateway.md)).
-- L'achat, le panier et les commandes demandent d'être connecté, sinon 401. Les routes `/api/admin/*` exigent le rôle `admin`, sinon 403. Les produits et les images sont ouverts à tous.
+- L'achat, le panier et les commandes demandent d'être connecté, sinon 401. Les routes `/api/admin/*` exigent le rôle `admin`, sinon 403. Les produits et les images sont ouverts à tous. Les enchères aussi, mais la gateway transmet l'identité si la personne est connectée, pour lui montrer ses offres. Offrir demande d'être connecté.
 - Si Keycloak ne répond pas, un jeton encore valable suffit, sauf si la gateway vient de démarrer et n'a pas encore ses clés publiques. S'il a expiré, la réponse est un 503 et la session est conservée.
 
 ## Routes REST de la gateway
@@ -105,6 +110,7 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 | `GET /api/products/:id/recommendations` | `analytics`, `catalog`, puis `inventory` | M4 |
 | `GET /api/admin/stats` | `analytics` | M4 |
 | `GET /api/auctions`, `GET /api/auctions/:id`, `POST /api/auctions/:id/bids`, `POST /api/admin/auctions` | `auction` | M5 |
+| `PUT /api/admin/products/:id/sale-mode` : 409 si la carte a une enchère ouverte | `auction`, puis `catalog` | M5 |
 
 `GET /api/products` accepte `category`, `page` (1 par défaut) et `pageSize` (24 par défaut). Les réponses sont en camelCase, `attributes` y est un objet JSON et `saleMode` vaut `direct`, `auction` ou `hidden`.
 

@@ -17,8 +17,9 @@ WHERE id = $1 AND status = 'OPEN' AND ends_at > now()
 ```
 
 - PostgreSQL verrouille la ligne pendant la modification. La seconde offre attend, relit la ligne, et ne remplit plus la condition : aucune ligne modifiée veut dire « offre refusée ». C'est déjà la méthode du stock et des statuts de commande.
-- La même transaction ajoute l'offre à la table `bids`, qui n'est jamais modifiée, et les messages à l'outbox.
-- Pour la clôture, `auction` cherche chaque seconde les enchères `OPEN` dont l'heure est passée, les passe à `CLOSED` et écrit `order.create` pour la personne gagnante, dans une seule transaction. Au redémarrage, cette même requête trouve celles qui se sont terminées pendant l'arrêt : il n'y a pas de code spécial.
+- La même transaction ajoute l'offre à la table `bids`, dont les lignes ne changent jamais.
+- Pour la clôture, chaque seconde, une requête passe à `CLOSED` les enchères `OPEN` dont l'heure est passée et renvoie leur meilleure offre (`UPDATE ... RETURNING`). La même transaction écrit `order.create` pour la personne gagnante. Au redémarrage, cette même requête trouve celles qui se sont terminées pendant l'arrêt : il n'y a pas de code spécial.
+- `catalog` gagne une opération, `SetSaleMode`, pour retirer la carte de la vente directe. `UpsertProduct` obligerait `auction` à renvoyer tout le produit.
 - L'heure est toujours celle de PostgreSQL, jamais celle du service ou du navigateur.
 - `order.create` contient le nom, l'image et l'extension de la carte. `order` crée donc la commande sans appeler personne, et un message reçu deux fois donne une seule commande.
 
