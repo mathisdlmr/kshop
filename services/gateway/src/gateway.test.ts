@@ -61,6 +61,7 @@ class FakeCatalog {
     return { products: products.sort((a, b) => a.id.localeCompare(b.id)) };
   }
   upsertProduct() {}
+  setSaleMode() {}
   // Sends the request back, to check what the gateway asked for.
   listProducts(request: object) {
     const attributesJson = JSON.stringify(request);

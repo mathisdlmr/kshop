@@ -691,6 +691,103 @@ func (x *UpsertProductResponse) GetProduct() *Product {
 	return nil
 }
 
+type SetSaleModeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Required.
+	SaleMode      SaleMode `protobuf:"varint,2,opt,name=sale_mode,json=saleMode,proto3,enum=kshop.catalog.v1.SaleMode" json:"sale_mode,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSaleModeRequest) Reset() {
+	*x = SetSaleModeRequest{}
+	mi := &file_kshop_catalog_v1_catalog_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSaleModeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSaleModeRequest) ProtoMessage() {}
+
+func (x *SetSaleModeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_kshop_catalog_v1_catalog_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSaleModeRequest.ProtoReflect.Descriptor instead.
+func (*SetSaleModeRequest) Descriptor() ([]byte, []int) {
+	return file_kshop_catalog_v1_catalog_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SetSaleModeRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SetSaleModeRequest) GetSaleMode() SaleMode {
+	if x != nil {
+		return x.SaleMode
+	}
+	return SaleMode_SALE_MODE_UNSPECIFIED
+}
+
+type SetSaleModeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Product       *Product               `protobuf:"bytes,1,opt,name=product,proto3" json:"product,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSaleModeResponse) Reset() {
+	*x = SetSaleModeResponse{}
+	mi := &file_kshop_catalog_v1_catalog_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSaleModeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSaleModeResponse) ProtoMessage() {}
+
+func (x *SetSaleModeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_kshop_catalog_v1_catalog_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSaleModeResponse.ProtoReflect.Descriptor instead.
+func (*SetSaleModeResponse) Descriptor() ([]byte, []int) {
+	return file_kshop_catalog_v1_catalog_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *SetSaleModeResponse) GetProduct() *Product {
+	if x != nil {
+		return x.Product
+	}
+	return nil
+}
+
 var File_kshop_catalog_v1_catalog_proto protoreflect.FileDescriptor
 
 const file_kshop_catalog_v1_catalog_proto_rawDesc = "" +
@@ -739,18 +836,24 @@ const file_kshop_catalog_v1_catalog_proto_rawDesc = "" +
 	"\tsale_mode\x18\a \x01(\x0e2\x1a.kshop.catalog.v1.SaleModeR\bsaleMode\x12'\n" +
 	"\x0fattributes_json\x18\b \x01(\tR\x0eattributesJson\"L\n" +
 	"\x15UpsertProductResponse\x123\n" +
+	"\aproduct\x18\x01 \x01(\v2\x19.kshop.catalog.v1.ProductR\aproduct\"]\n" +
+	"\x12SetSaleModeRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x127\n" +
+	"\tsale_mode\x18\x02 \x01(\x0e2\x1a.kshop.catalog.v1.SaleModeR\bsaleMode\"J\n" +
+	"\x13SetSaleModeResponse\x123\n" +
 	"\aproduct\x18\x01 \x01(\v2\x19.kshop.catalog.v1.ProductR\aproduct*h\n" +
 	"\bSaleMode\x12\x19\n" +
 	"\x15SALE_MODE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10SALE_MODE_DIRECT\x10\x01\x12\x15\n" +
 	"\x11SALE_MODE_AUCTION\x10\x02\x12\x14\n" +
-	"\x10SALE_MODE_HIDDEN\x10\x032\x86\x03\n" +
+	"\x10SALE_MODE_HIDDEN\x10\x032\xe2\x03\n" +
 	"\x0eCatalogService\x12W\n" +
 	"\n" +
 	"GetProduct\x12#.kshop.catalog.v1.GetProductRequest\x1a$.kshop.catalog.v1.GetProductResponse\x12Z\n" +
 	"\vGetProducts\x12$.kshop.catalog.v1.GetProductsRequest\x1a%.kshop.catalog.v1.GetProductsResponse\x12]\n" +
 	"\fListProducts\x12%.kshop.catalog.v1.ListProductsRequest\x1a&.kshop.catalog.v1.ListProductsResponse\x12`\n" +
-	"\rUpsertProduct\x12&.kshop.catalog.v1.UpsertProductRequest\x1a'.kshop.catalog.v1.UpsertProductResponseB\xcf\x01\n" +
+	"\rUpsertProduct\x12&.kshop.catalog.v1.UpsertProductRequest\x1a'.kshop.catalog.v1.UpsertProductResponse\x12Z\n" +
+	"\vSetSaleMode\x12$.kshop.catalog.v1.SetSaleModeRequest\x1a%.kshop.catalog.v1.SetSaleModeResponseB\xcf\x01\n" +
 	"\x14com.kshop.catalog.v1B\fCatalogProtoP\x01ZGgithub.com/mathisdlmr/kshop/contracts/gen/go/kshop/catalog/v1;catalogv1\xa2\x02\x03KCX\xaa\x02\x10Kshop.Catalog.V1\xca\x02\x10Kshop\\Catalog\\V1\xe2\x02\x1cKshop\\Catalog\\V1\\GPBMetadata\xea\x02\x12Kshop::Catalog::V1b\x06proto3"
 
 var (
@@ -766,7 +869,7 @@ func file_kshop_catalog_v1_catalog_proto_rawDescGZIP() []byte {
 }
 
 var file_kshop_catalog_v1_catalog_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_kshop_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_kshop_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_kshop_catalog_v1_catalog_proto_goTypes = []any{
 	(SaleMode)(0),                 // 0: kshop.catalog.v1.SaleMode
 	(*Product)(nil),               // 1: kshop.catalog.v1.Product
@@ -779,6 +882,8 @@ var file_kshop_catalog_v1_catalog_proto_goTypes = []any{
 	(*Category)(nil),              // 8: kshop.catalog.v1.Category
 	(*UpsertProductRequest)(nil),  // 9: kshop.catalog.v1.UpsertProductRequest
 	(*UpsertProductResponse)(nil), // 10: kshop.catalog.v1.UpsertProductResponse
+	(*SetSaleModeRequest)(nil),    // 11: kshop.catalog.v1.SetSaleModeRequest
+	(*SetSaleModeResponse)(nil),   // 12: kshop.catalog.v1.SetSaleModeResponse
 }
 var file_kshop_catalog_v1_catalog_proto_depIdxs = []int32{
 	0,  // 0: kshop.catalog.v1.Product.sale_mode:type_name -> kshop.catalog.v1.SaleMode
@@ -788,19 +893,23 @@ var file_kshop_catalog_v1_catalog_proto_depIdxs = []int32{
 	8,  // 4: kshop.catalog.v1.ListProductsResponse.categories:type_name -> kshop.catalog.v1.Category
 	0,  // 5: kshop.catalog.v1.UpsertProductRequest.sale_mode:type_name -> kshop.catalog.v1.SaleMode
 	1,  // 6: kshop.catalog.v1.UpsertProductResponse.product:type_name -> kshop.catalog.v1.Product
-	2,  // 7: kshop.catalog.v1.CatalogService.GetProduct:input_type -> kshop.catalog.v1.GetProductRequest
-	4,  // 8: kshop.catalog.v1.CatalogService.GetProducts:input_type -> kshop.catalog.v1.GetProductsRequest
-	6,  // 9: kshop.catalog.v1.CatalogService.ListProducts:input_type -> kshop.catalog.v1.ListProductsRequest
-	9,  // 10: kshop.catalog.v1.CatalogService.UpsertProduct:input_type -> kshop.catalog.v1.UpsertProductRequest
-	3,  // 11: kshop.catalog.v1.CatalogService.GetProduct:output_type -> kshop.catalog.v1.GetProductResponse
-	5,  // 12: kshop.catalog.v1.CatalogService.GetProducts:output_type -> kshop.catalog.v1.GetProductsResponse
-	7,  // 13: kshop.catalog.v1.CatalogService.ListProducts:output_type -> kshop.catalog.v1.ListProductsResponse
-	10, // 14: kshop.catalog.v1.CatalogService.UpsertProduct:output_type -> kshop.catalog.v1.UpsertProductResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	0,  // 7: kshop.catalog.v1.SetSaleModeRequest.sale_mode:type_name -> kshop.catalog.v1.SaleMode
+	1,  // 8: kshop.catalog.v1.SetSaleModeResponse.product:type_name -> kshop.catalog.v1.Product
+	2,  // 9: kshop.catalog.v1.CatalogService.GetProduct:input_type -> kshop.catalog.v1.GetProductRequest
+	4,  // 10: kshop.catalog.v1.CatalogService.GetProducts:input_type -> kshop.catalog.v1.GetProductsRequest
+	6,  // 11: kshop.catalog.v1.CatalogService.ListProducts:input_type -> kshop.catalog.v1.ListProductsRequest
+	9,  // 12: kshop.catalog.v1.CatalogService.UpsertProduct:input_type -> kshop.catalog.v1.UpsertProductRequest
+	11, // 13: kshop.catalog.v1.CatalogService.SetSaleMode:input_type -> kshop.catalog.v1.SetSaleModeRequest
+	3,  // 14: kshop.catalog.v1.CatalogService.GetProduct:output_type -> kshop.catalog.v1.GetProductResponse
+	5,  // 15: kshop.catalog.v1.CatalogService.GetProducts:output_type -> kshop.catalog.v1.GetProductsResponse
+	7,  // 16: kshop.catalog.v1.CatalogService.ListProducts:output_type -> kshop.catalog.v1.ListProductsResponse
+	10, // 17: kshop.catalog.v1.CatalogService.UpsertProduct:output_type -> kshop.catalog.v1.UpsertProductResponse
+	12, // 18: kshop.catalog.v1.CatalogService.SetSaleMode:output_type -> kshop.catalog.v1.SetSaleModeResponse
+	14, // [14:19] is the sub-list for method output_type
+	9,  // [9:14] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_kshop_catalog_v1_catalog_proto_init() }
@@ -814,7 +923,7 @@ func file_kshop_catalog_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_kshop_catalog_v1_catalog_proto_rawDesc), len(file_kshop_catalog_v1_catalog_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

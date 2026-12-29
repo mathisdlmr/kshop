@@ -16,6 +16,10 @@ service CatalogService {
 
   // Creates the product, or updates the one with the same sku.
   rpc UpsertProduct(UpsertProductRequest) returns (UpsertProductResponse);
+
+  // Changes how a product is sold, and nothing else. A repeated call only announces the product again.
+  // Fails with NOT_FOUND if the product does not exist.
+  rpc SetSaleMode(SetSaleModeRequest) returns (SetSaleModeResponse);
 }
 
 enum SaleMode {
@@ -100,5 +104,15 @@ message UpsertProductRequest {
 }
 
 message UpsertProductResponse {
+  Product product = 1;
+}
+
+message SetSaleModeRequest {
+  string id = 1;
+  // Required.
+  SaleMode sale_mode = 2;
+}
+
+message SetSaleModeResponse {
   Product product = 1;
 }

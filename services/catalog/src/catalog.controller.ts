@@ -6,6 +6,7 @@ import {
   ListProductsRequest,
   Product as ProductMessage,
   SaleMode as SaleModeMessage,
+  SetSaleModeRequest,
   UpsertProductRequest,
 } from '@kshop/contracts/catalog';
 import { invalid } from '@kshop/nest-kit';
@@ -41,6 +42,12 @@ export class CatalogController implements CatalogServiceController {
     }
     const input = { ...fields, saleMode: SALE_MODES[saleMode] };
     return { product: toMessage(await this.catalog.upsertProduct(input)) };
+  }
+
+  async setSaleMode({ id, saleMode }: SetSaleModeRequest) {
+    const mode = SALE_MODES[saleMode];
+    if (!mode) throw invalid(`product ${id}: unknown sale_mode ${saleMode}`);
+    return { product: toMessage(await this.catalog.setSaleMode(id, mode)) };
   }
 }
 

@@ -157,6 +157,39 @@ CREATE INDEX sales_product ON sales (product_id);
 
 Deux produits achetés ensemble ont le même `order_id` dans `sales`. Les recommandations sont donc une requête, sans table de plus.
 
-## Plus tard
+## auction (M5)
 
-Les tables de `auction` (M5) sont ajoutées ici au début de leur jalon. `cart` utilise Redis : une clé `cart:<user_id>` par panier, de type hash (`product_id` et quantité), avec une expiration de 7 jours renouvelée à chaque modification.
+```sql
+CREATE TABLE auctions (
+  id              uuid PRIMARY KEY,
+  product_id      uuid NOT NULL,
+  name            text NOT NULL,
+  image_url       text NOT NULL,
+  category        text NOT NULL,
+  status          text NOT NULL CHECK (status IN ('OPEN', 'CLOSED')),
+  start_cents     bigint NOT NULL CHECK (start_cents > 0),
+  best_cents      bigint CHECK (best_cents >= start_cents),  -- empty without any offer
+  best_user_id    text,
+  best_user_email text,
+  ends_at         timestamptz NOT NULL,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+-- One open auction for each product.
+CREATE UNIQUE INDEX auctions_open ON auctions (product_id) WHERE status = 'OPEN';
+
+-- Rows are added, never changed.
+CREATE TABLE bids (
+  id           uuid PRIMARY KEY,
+  auction_id   uuid NOT NULL REFERENCES auctions (id),
+  user_id      text NOT NULL,
+  amount_cents bigint NOT NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (auction_id, amount_cents)
+);
+```
+
+La meilleure offre est recopiée dans `auctions` : c'est cette ligne que PostgreSQL verrouille quand deux offres arrivent ensemble ([ADR 0016](../adr/0016-encheres.md)). `auction` a une table `outbox`, mais pas `processed_messages` : il ne consomme aucun message.
+
+## cart (M3)
+
+`cart` utilise Redis : une clé `cart:<user_id>` par panier, de type hash (`product_id` et quantité), avec une expiration de 7 jours renouvelée à chaque modification.

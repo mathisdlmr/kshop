@@ -36,8 +36,8 @@ Un exchange `direct`, durable, nommé `kshop`. La clé de routage est le `type` 
 | `payment.charge` | order | payment | `order_id`, `amount_cents`, `payment_method` | M2 |
 | `payment.succeeded` | payment | order | `order_id`, `payment_id` | M2 |
 | `payment.failed` | payment | order | `order_id`, `payment_id`, `reason` | M2 |
-| `notification.send` | order, auction | notification | `to`, `template`, `params` | M3 |
-| `order.create` | auction | order | `auction_id`, `user_id`, `user_email`, `product_id`, `price_cents` | M5 |
+| `notification.send` | order | notification | `to`, `template`, `params` | M3 |
+| `order.create` | auction | order | `auction_id`, `user_id`, `user_email`, `product_id`, `name`, `image_url`, `category`, `price_cents` | M5 |
 
 `notification.send` est générique : `template` choisit le texte de l'email et `params` contient ses valeurs. `notification` ne rappelle donc aucun service.
 

@@ -101,6 +101,16 @@ export interface UpsertProductResponse {
   product: Product | undefined;
 }
 
+export interface SetSaleModeRequest {
+  id: string;
+  /** Required. */
+  saleMode: SaleMode;
+}
+
+export interface SetSaleModeResponse {
+  product: Product | undefined;
+}
+
 export const KSHOP_CATALOG_V1_PACKAGE_NAME = "kshop.catalog.v1";
 
 /** Owns the products: names, prices, images and categories. Stock belongs to inventory. */
@@ -124,6 +134,13 @@ export interface CatalogServiceClient {
   /** Creates the product, or updates the one with the same sku. */
 
   upsertProduct(request: UpsertProductRequest, metadata?: Metadata): Observable<UpsertProductResponse>;
+
+  /**
+   * Changes how a product is sold, and nothing else. A repeated call only announces the product again.
+   * Fails with NOT_FOUND if the product does not exist.
+   */
+
+  setSaleMode(request: SetSaleModeRequest, metadata?: Metadata): Observable<SetSaleModeResponse>;
 }
 
 /** Owns the products: names, prices, images and categories. Stock belongs to inventory. */
@@ -163,11 +180,22 @@ export interface CatalogServiceController {
     metadata?: Metadata,
     call?: ServerUnaryCall<UpsertProductRequest, UpsertProductResponse>,
   ): Promise<UpsertProductResponse> | Observable<UpsertProductResponse> | UpsertProductResponse;
+
+  /**
+   * Changes how a product is sold, and nothing else. A repeated call only announces the product again.
+   * Fails with NOT_FOUND if the product does not exist.
+   */
+
+  setSaleMode(
+    request: SetSaleModeRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<SetSaleModeRequest, SetSaleModeResponse>,
+  ): Promise<SetSaleModeResponse> | Observable<SetSaleModeResponse> | SetSaleModeResponse;
 }
 
 export function CatalogServiceControllerMethods() {
   return function (constructor: Function) {
-    const grpcMethods: string[] = ["getProduct", "getProducts", "listProducts", "upsertProduct"];
+    const grpcMethods: string[] = ["getProduct", "getProducts", "listProducts", "upsertProduct", "setSaleMode"];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
       GrpcMethod("CatalogService", method)(constructor.prototype[method], method, descriptor);
