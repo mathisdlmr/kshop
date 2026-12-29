@@ -38,6 +38,11 @@ operator of RabbitMQ writes the Secret. */}}
 - { name: RETRY_MAX_MS, value: '60000' }
 {{- end }}
 
+{{/* The Service that Strimzi creates (templates/kafka.yaml). */}}
+{{- define "kshop.kafkaEnv" -}}
+- { name: KAFKA_BROKER, value: 'kafka-kafka-bootstrap:9092' }
+{{- end }}
+
 {{/* How to reach Keycloak: the first address is for the browser, the second for the gateway. */}}
 {{- define "kshop.keycloakEnv" -}}
 - { name: SHOP_URL, value: 'https://{{ .Values.hostname }}' }

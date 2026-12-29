@@ -1,0 +1,74 @@
+# One Kafka, managed by Strimzi. The operator also writes the network rules between its own pods.
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: kafka
+spec:
+  kafka:
+    version: {{ .Values.kafka.version }}
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+        networkPolicyPeers: # nobody else can read or send events
+          {{- range $name, $service := .Values.services }}
+          {{- if $service.kafka }}
+          - podSelector: { matchLabels: { app.kubernetes.io/name: {{ $name }} } }
+          {{- end }}
+          {{- if eq "kafka" (default "" $service.relay) }}
+          - podSelector: { matchLabels: { app.kubernetes.io/name: {{ $name }}-relay } }
+          {{- end }}
+          {{- end }}
+    config:
+      auto.create.topics.enable: false # a mistake in a topic name must fail, not create a topic
+      # Kafka copies its own data on 3 nodes by default.
+      offsets.topic.replication.factor: 1
+      transaction.state.log.replication.factor: 1
+      transaction.state.log.min.isr: 1
+  entityOperator:
+    topicOperator: # creates the topics below
+      resources: {{- toYaml .Values.kafka.topicOperator.resources | nindent 8 }}
+  extraMetrics: # how far each reader is behind, for the alert KshopReaderStopped
+    prometheusEndpoint: {}
+    resources: {{- toYaml .Values.kafka.metrics.resources | nindent 6 }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: main
+  labels: { strimzi.io/cluster: kafka }
+spec:
+  replicas: 1 # a restart stops the events for a moment, the outboxes keep them
+  roles: [controller, broker]
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        class: longhorn
+        size: {{ .Values.kafka.storage }}
+        kraftMetadata: shared
+  resources: {{- toYaml .Values.kafka.resources | nindent 4 }}
+  jvmOptions: { -Xms: 512m, -Xmx: 512m }
+---
+# The settings are explained in docs/specs/02-messages.md. Deleting a topic here deletes its events.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: catalog.events
+  labels: { strimzi.io/cluster: kafka }
+spec:
+  partitions: 1
+  replicas: 1
+  config: { cleanup.policy: compact } # keeps the last message of each product
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: orders.events
+  labels: { strimzi.io/cluster: kafka }
+spec:
+  partitions: 1
+  replicas: 1
+  config: { retention.ms: -1 } # keeps everything

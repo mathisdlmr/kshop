@@ -24,6 +24,9 @@ spec:
           env:
             {{- include "kshop.databaseEnv" (list $name (dict "database" "DATABASE_URL")) | nindent 12 }}
             {{- include "kshop.rabbitmqEnv" $ | nindent 12 }}
+            {{- if eq $service.relay "kafka" }}
+            {{- include "kshop.kafkaEnv" $ | nindent 12 }}
+            {{- end }}
             - { name: HEALTH_PORT, value: {{ $.Values.relay.healthPort | quote }} }
           ports:
             - { name: health, containerPort: {{ $.Values.relay.healthPort }} } # also /metrics

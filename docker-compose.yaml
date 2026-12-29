@@ -183,8 +183,8 @@ services:
       timeout: 3s
       retries: 60
 
-  # Tells Prometheus how far each group is behind. A stopped service cannot say it itself. Strimzi has
-  # the same program.
+  # Tells Prometheus how far each group is behind. A stopped service cannot say it itself. On the
+  # cluster, Strimzi gives the same measures.
   kafka-exporter:
     <<: *restricted
     profiles: [shop]

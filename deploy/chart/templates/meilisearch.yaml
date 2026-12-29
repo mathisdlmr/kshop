@@ -1,0 +1,71 @@
+# The index of search. It can be lost: search fills it again from Kafka (docs/runbooks/relecture-kafka.md).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meilisearch
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # the disk can only be used by one pod
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app.kubernetes.io/name: meilisearch }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: meilisearch }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000 # gives it the disk
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: meilisearch
+          image: {{ .Values.meilisearch.image }}
+          env:
+            - { name: MEILI_ENV, value: production } # refuses to start without a key
+            - { name: MEILI_NO_ANALYTICS, value: 'true' }
+            # It would otherwise use two thirds of the memory of the node.
+            - { name: MEILI_MAX_INDEXING_MEMORY, value: 256MiB }
+            - name: MEILI_MASTER_KEY
+              valueFrom:
+                secretKeyRef: { name: meilisearch, key: MASTER_KEY }
+          ports:
+            - { name: main, containerPort: 7700 }
+          readinessProbe:
+            httpGet: { path: /health, port: main }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources: {{- toYaml .Values.meilisearch.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /meili_data }
+            - { name: tmp, mountPath: /tmp } # it receives the products there
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: meilisearch }
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: meilisearch
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests: { storage: {{ .Values.meilisearch.storage }} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: meilisearch
+spec:
+  selector: { app.kubernetes.io/name: meilisearch }
+  ports:
+    - { name: main, port: 7700, targetPort: main }

@@ -43,3 +43,14 @@ L'alerte surveille tous les groupes, même ceux d'un essai à la main (`--group 
 ```sh
 docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --delete --group essai
 ```
+
+## Sur le cluster
+
+Les étapes sont les mêmes, avec ces commandes :
+
+```sh
+kubectl -n kshop get pods                                  # un service en panne n'est pas « 1/1 »
+kubectl -n kshop logs deploy/search --since=15m | grep -E "trying again|position"
+kubectl -n kshop exec kafka-main-0 -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+  --group search --describe
+```

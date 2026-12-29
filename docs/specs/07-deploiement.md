@@ -8,7 +8,7 @@ Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager,
 
 Le RabbitMQ Cluster Operator a été ajouté en M2, avec son manifeste officiel, car il n'a pas de chart Helm.
 
-À installer, chacun au jalon qui en a besoin : Strimzi (M4), KEDA (M6).
+Strimzi arrive en M4. KEDA sera installé en M6.
 
 ## Forme du déploiement
 
@@ -24,6 +24,10 @@ Le RabbitMQ Cluster Operator a été ajouté en M2, avec son manifeste officiel,
 - Un service qui consomme RabbitMQ (M2) peut mettre 45 secondes à s'arrêter : 30 pour le message en cours, 13,5 mesurées avec un RabbitMQ figé (29 en tout pour `order`, en NestJS). S'y ajoutent 5 secondes de `preStop` et jusqu'à 15 pour fermer les connexions à une base figée. Si le collecteur de traces ne répond pas, l'envoi des dernières traces prend environ 2 secondes de plus. Son `terminationGracePeriodSeconds` sera donc de 75. Un relais s'arrête en 16 secondes quand RabbitMQ manque de mémoire (mesuré), donc 60 lui suffisent.
 - Argo CD suit le chart de `main`, mais le tag des images est figé dans `k3s-project`. Un nouveau service entre donc dans le chart avec la PR qui change ce tag, sinon le cluster demande une image qui n'existe pas. Ordre pour M2 : installer l'opérateur RabbitMQ, attendre que son Application soit `Healthy`, fusionner le chart, puis changer le tag. Entre les deux dernières étapes, les nouveaux pods attendent leur image et l'ancienne version continue de répondre. Il reste ensuite à relancer l'import, qui donne un stock aux cartes déjà présentes.
 - Ordre pour M3 : Cloudflare Access sur l'adresse de Keycloak, les deux secrets dans Infisical, le chart, puis une PR dans `k3s-project` avec `authHostname` et le nouveau tag. Tant que `authHostname` manque, Argo CD refuse le nouveau chart et laisse tourner l'ancienne version.
+- Ordre pour M4 : installer Strimzi et attendre que son Application soit `Healthy`, ajouter `meilisearch/MASTER_KEY` dans Infisical, fusionner le chart, changer le tag, puis relancer l'import. Entre la fusion du chart et le nouveau tag, `catalog-relay` tourne avec l'ancienne image et cherche une table qui n'existe pas encore : il l'écrit dans ses logs, sans conséquence. Les produits créés avant M4 n'ont jamais été publiés dans Kafka : sans cet import, la recherche reste vide.
+- Kafka a un seul nœud. Redémarré pendant l'arrivée de 10 produits, il les avait tous transmis à la recherche 30 secondes plus tard (mesuré le 2026-12-29 dans un cluster d'essai). Les événements attendent dans l'outbox.
+- Strimzi crée les règles réseau entre ses propres pods. Le chart lui donne seulement la liste des services qui peuvent utiliser Kafka.
+- Supprimer un `KafkaTopic` du chart supprime ses événements.
 - Keycloak est dans le chart de kshop, avec sa base dans le même PostgreSQL : il est sauvegardé avec le reste. Seules ses pages de connexion passent par l'Ingress (`/realms/kshop` et `/resources`). La boutique locale lit le même fichier de réglages (`deploy/chart/keycloak/realm.json`). Les deux comptes d'essai restent en local, car leurs mots de passe sont publics.
 - Redis écrit les paniers sur un disque de 1 Gio. Mailpit garde les emails en mémoire et les perd au redémarrage.
 - Pas de `livenessProbe` : redémarrer un service ne répare pas une base en panne, et Kubernetes relance déjà un processus qui s'arrête.
@@ -45,7 +49,8 @@ Un push sur ce dépôt déploie immédiatement. Ces changements sont donc prépa
 | Laisser Grafana chercher des tableaux de bord dans le namespace `kshop` | M2 |
 | Cloudflare Access pour `kshop-auth.mdlmr.fr`, `authHostname` et le nouveau tag dans les values, deux secrets de Keycloak dans Infisical | M3 |
 | Autoriser `cart` et `notification` à joindre Alloy | M3 |
-| Strimzi | M4 |
+| Strimzi, et le droit pour le projet Argo CD `infra` d'écrire dans le namespace `kshop` (le chart de l'opérateur y crée ses permissions) | M4 |
+| Autoriser `search`, `collection` et `analytics` à joindre Alloy, `meilisearch/MASTER_KEY` dans Infisical, le nouveau tag | M4 |
 
 Le nom `auth.kshop.mdlmr.fr` ne marcherait pas : le certificat ne couvre qu'un niveau de sous-domaine.
 
@@ -59,7 +64,7 @@ Tout Ingress du homelab est public par le tunnel Cloudflare. La boutique passe d
 
 ## Mémoire
 
-Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus. Premier relevé, le 2026-12-24, quelques minutes après le déploiement : 73 Mio pour `catalog`, 60 pour `gateway`, 51 pour `web` et 88 pour PostgreSQL. Dans un cluster d'essai, le même jour : 123 Mio pour RabbitMQ, 34 pour son opérateur, 86 pour `order`, 12 pour `inventory` et `payment`, 12 à 28 par relais. Sur le vrai cluster, le lendemain, les valeurs sont proches (142 pour RabbitMQ). Pour M3, le 2026-12-27, juste après le déploiement : 663 Mio pour Keycloak, 89 pour `cart`, 70 pour `notification`, 7 pour Redis et 6 pour Mailpit.
+Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur le premier nœud et 10 sur le second. C'est un peu moins que les 20 Go prévus. Les valeurs suivantes sont des estimations, à corriger avec les mesures de Prometheus. Premier relevé, le 2026-12-24, quelques minutes après le déploiement : 73 Mio pour `catalog`, 60 pour `gateway`, 51 pour `web` et 88 pour PostgreSQL. Dans un cluster d'essai, le même jour : 123 Mio pour RabbitMQ, 34 pour son opérateur, 86 pour `order`, 12 pour `inventory` et `payment`, 12 à 28 par relais. Sur le vrai cluster, le lendemain, les valeurs sont proches (142 pour RabbitMQ). Pour M3, le 2026-12-27, juste après le déploiement : 663 Mio pour Keycloak, 89 pour `cart`, 70 pour `notification`, 7 pour Redis et 6 pour Mailpit. Pour M4, dans un cluster d'essai le 2026-12-29 : 558 Mio pour Kafka, 240 pour Strimzi, 174 pour le topic operator, 199 pour la mesure du retard, 58 pour Meilisearch avec 300 produits, 44 pour `analytics`, 6 à 9 pour `search`, `collection` et chaque relais.
 
 | Composant | `requests` mémoire | Jalon |
 |---|---|---|
@@ -69,10 +74,10 @@ Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur
 | order, inventory, payment, 3 relais | 256 + 5 × 64 Mio | M2 |
 | Keycloak | 1 Gio | M3 |
 | Redis, Mailpit, cart, notification | 512 Mio | M3 |
-| Kafka (1 nœud), Strimzi, topic operator | 2 Gio | M4 |
-| Meilisearch, search, collection, analytics, 1 relais | 960 Mio | M4 |
+| Kafka (1 nœud), Strimzi, topic operator, mesure du retard | 1 Gio + 3 × 256 Mio | M4 |
+| Meilisearch, search, collection, analytics, 1 relais | 256 + 4 × 64 Mio | M4 |
 | auction, 1 relais | 320 Mio | M5 |
-| Total | environ 8 Gio | |
+| Total | environ 7 Gio | |
 
 RabbitMQ et Kafka n'ont qu'un nœud. Ils sont donc indisponibles pendant un redémarrage, ce que l'outbox et les files absorbent. Avec deux machines, un second nœud n'apporterait pas de majorité.
 
@@ -90,7 +95,7 @@ L'objectif tient en une phrase : retrouver tout le parcours d'une commande à pa
 | Commandes en attente (`PENDING` ou `RESERVED`) | jauges `kshop_orders_pending` (nombre) et `kshop_orders_oldest_pending_seconds` (âge) de `order` | la plus ancienne attend depuis plus de 10 min |
 | Commandes annulées, par motif | compteur `kshop_orders_cancelled_total` de `order` | non |
 | Taille des files et des DLQ | plugin Prometheus de RabbitMQ | DLQ non vide |
-| Retard des lecteurs Kafka | `kafka_consumergroup_lag` de `kafka_exporter`, un conteneur en local, celui de Strimzi sur le cluster | des messages attendent et le lecteur n'avance plus depuis 5 à 10 min |
+| Retard des lecteurs Kafka | `kafka_consumergroup_lag`, donnée par `kafka_exporter` en local et par les « Extra Metrics » de Strimzi sur le cluster | des messages attendent et le lecteur n'avance plus depuis 5 à 10 min |
 
 Prometheus lit la page `/metrics` de chaque service. Les services n'ont donc pas à savoir où sont les mesures, à l'inverse des traces, qu'ils envoient eux-mêmes. Les deux jauges sont lues dans la base à chaque passage : elles restent justes après un redémarrage.
 
@@ -98,13 +103,13 @@ Pour RabbitMQ, la page à lire est `/metrics/detailed?family=queue_coarse_metric
 
 Pour Kafka, la mesure est prise à l'extérieur des services : un lecteur arrêté ne peut pas annoncer son propre retard. L'alerte ne regarde pas la taille du retard, car un gros import en crée un pendant 20 minutes sans que rien ne soit cassé.
 
-Les alertes sont dans `deploy/chart/rules/` et le tableau de bord dans `deploy/chart/dashboards/`. La boutique locale et le chart lisent les mêmes fichiers. Sur le cluster, un `PodMonitor` dit à Prometheus quoi lire, et une règle réseau lui ouvre les ports de santé et le port 15692 de RabbitMQ.
+Les alertes sont dans `deploy/chart/rules/` et le tableau de bord dans `deploy/chart/dashboards/`. La boutique locale et le chart lisent les mêmes fichiers. Sur le cluster, un `PodMonitor` dit à Prometheus quoi lire, et une règle réseau lui ouvre les ports de santé et le port 15692 de RabbitMQ. Pour Kafka, Strimzi ouvre lui-même le port 9404.
 
 Les cas où les alertes de kshop se taisent :
 
 - Prometheus ne peut plus lire `order`, par exemple parce que sa base est en panne. `KshopOrderStuck` s'éteint même si elle était active. Sur le cluster, l'alerte `TargetDown` déjà en place prend le relais après 10 minutes. En local, rien ne le signale.
 - Un service s'arrête juste après le paiement. La commande est `CONFIRMED`, mais son stock reste réservé jusqu'au redémarrage, où tout repart seul.
-- Kafka ou son exporteur est arrêté. Le retard n'est plus mesuré, donc `KshopReaderStopped` s'éteint même si elle était active.
+- Kafka, ou le programme qui mesure le retard, est arrêté. `KshopReaderStopped` ne dit plus rien de juste : en local, elle s'éteint même si elle était active ; sur le cluster, la mesure garde sa dernière valeur tant que Kafka ne répond pas.
 - Un lecteur n'a encore jamais traité de message, ou il est arrêté depuis plus de 7 jours : Kafka n'a pas, ou n'a plus, sa position. `KshopReaderStopped` ne le voit pas. À son retour, il relit tout, sans rien compter deux fois.
 
 ## CI

@@ -20,6 +20,8 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 | `services.yaml` | un Deployment et un Service par entrée de `services` |
 | `relays.yaml` | un `outbox-relay` par service qui envoie des messages |
 | `rabbitmq.yaml` | RabbitMQ, géré par son opérateur |
+| `kafka.yaml` | Kafka et ses topics, gérés par Strimzi |
+| `meilisearch.yaml` | l'index de la recherche |
 | `keycloak.yaml` | les comptes et la connexion |
 | `redis.yaml` | les paniers |
 | `mailpit.yaml` | les emails, gardés au lieu d'être envoyés |
@@ -37,7 +39,7 @@ Ajouter un service revient à ajouter un bloc dans `values.yaml`, où chaque cha
 
 Retirer un service laisse sa base dans PostgreSQL : rien n'est perdu, et on la supprime à la main si elle ne sert plus.
 
-Le cluster doit déjà avoir CloudNativePG, External Secrets, Cilium, la pile Prometheus et le [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview). S'il manque un opérateur, Argo CD refuse toute la mise à jour et laisse tourner l'ancienne version.
+Le cluster doit déjà avoir CloudNativePG, External Secrets, Cilium, la pile Prometheus, le [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview) et [Strimzi](https://strimzi.io/), qui doit surveiller le namespace `kshop`. S'il manque un opérateur, Argo CD refuse toute la mise à jour et laisse tourner l'ancienne version.
 
 ## Secrets attendus dans Infisical
 
@@ -49,7 +51,7 @@ Sous `secretsPath` :
 | `garage/importer/` | lecture et écriture sur `kshop-images` |
 | `garage/backups/` | lecture et écriture sur `kshop-pg-backups` |
 
-Chaque dossier contient `ACCESS_KEY_ID` et `SECRET_ACCESS_KEY`. S'y ajoutent deux mots de passe à inventer, par exemple avec `openssl rand -hex 32` : `keycloak/CLIENT_SECRET`, celui de la gateway auprès de Keycloak, et `keycloak/ADMIN_PASSWORD`, celui de l'administrateur. Keycloak les enregistre à son premier démarrage : les changer ensuite dans Infisical ne suffit pas. Les images Docker sont publiques, comme le dépôt : aucun jeton GitHub n'est nécessaire.
+Chaque dossier contient `ACCESS_KEY_ID` et `SECRET_ACCESS_KEY`. S'y ajoutent trois mots de passe à inventer, par exemple avec `openssl rand -hex 32` : `keycloak/CLIENT_SECRET`, celui de la gateway auprès de Keycloak, et `keycloak/ADMIN_PASSWORD`, celui de l'administrateur. Keycloak enregistre les siens à son premier démarrage : les changer ensuite dans Infisical ne suffit pas. Le troisième est `meilisearch/MASTER_KEY`, partagé par Meilisearch et `search`. Les images Docker sont publiques, comme le dépôt : aucun jeton GitHub n'est nécessaire.
 
 Pour créer les buckets et les clés, avec la commande `garage` reliée au serveur :
 
@@ -71,7 +73,7 @@ kubectl -n kshop logs -f job/import-2
 
 Attendre que `catalog` et `inventory` soient prêts (`kubectl -n kshop get pods`), sinon l'import s'arrête aussitôt. Changer le numéro à chaque import : un Job terminé garde son nom.
 
-Sans réglage, trois extensions sont importées. Pour tout importer, mettre `importer.args: [--all]` dans les values.
+Sans réglage, toutes les extensions sont importées. Pour en choisir, mettre leurs noms dans les values, par exemple `importer.args: [sv01, sv02]`.
 
 ## Comptes et emails
 

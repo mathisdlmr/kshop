@@ -1,4 +1,5 @@
 # Nothing enters a pod of the namespace, except what a rule below allows. Replies always pass.
+# Strimzi adds its own rules for the pods of Kafka.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -123,7 +124,25 @@ spec:
       toPorts:
         - ports: [{ port: '1025', protocol: TCP }]
 ---
-# Prometheus reads the metrics: port health of the services, 15692 of RabbitMQ.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: meilisearch
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: meilisearch }
+  ingress:
+    - fromEndpoints:
+        {{- range $name, $service := .Values.services }}
+        {{- if $service.meilisearch }}
+        - matchLabels: { app.kubernetes.io/name: {{ $name }} }
+        {{- end }}
+        {{- end }}
+      toPorts:
+        - ports: [{ port: '7700', protocol: TCP }]
+---
+# Prometheus reads the metrics: port health of the services, 15692 of RabbitMQ. For Kafka, Strimzi
+# opens port 9404 itself.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

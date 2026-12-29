@@ -15,6 +15,9 @@ spec:
       params:
         family: [queue_coarse_metrics]
       interval: 30s
+    # The Extra Metrics of Strimzi: how far each Kafka reader is behind.
+    - port: tcp-prometheus
+      interval: 30s
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule

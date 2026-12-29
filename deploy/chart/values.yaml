@@ -14,7 +14,10 @@ registry: ghcr.io/mathisdlmr
 #   database     name of the variable that receives the address of its own database
 #   migrate      command that updates the tables before the service starts
 #   rabbitmq     true: receives RABBITMQ_URL, and has the time to finish its message when it stops
-#   relay        true: a second Deployment, <name>-relay, sends the messages of its outbox
+#   kafka        true: receives KAFKA_BROKER to read events, and has the time to finish its message too
+#   relay        a second Deployment, <name>-relay, sends the messages of its outbox: "rabbitmq", or
+#                "kafka" when some of them also go to Kafka
+#   meilisearch  true: receives MEILISEARCH_URL and MEILISEARCH_KEY
 #   keycloak     true: receives the KEYCLOAK_* variables and SHOP_URL
 #   s3           true: receives the S3_* variables, with its own key
 #   clients      services allowed to call it; nobody else can
@@ -25,6 +28,7 @@ services:
     healthPort: 9051
     database: CATALOG_DATABASE_URL
     migrate: [node, node_modules/prisma/build/index.js, migrate, deploy]
+    relay: kafka
     clients: [gateway, order, importer]
     resources:
       requests: { cpu: 50m, memory: 256Mi }
@@ -38,7 +42,7 @@ services:
     database: ORDER_DATABASE_URL
     migrate: [node, node_modules/prisma/build/index.js, migrate, deploy]
     rabbitmq: true
-    relay: true
+    relay: kafka
     clients: [gateway]
     resources:
       requests: { cpu: 50m, memory: 256Mi }
@@ -50,7 +54,7 @@ services:
     database: INVENTORY_DATABASE_URL
     migrate: [inventory, migrate]
     rabbitmq: true
-    relay: true
+    relay: rabbitmq
     clients: [gateway, importer]
     resources:
       requests: { cpu: 50m, memory: 64Mi }
@@ -62,7 +66,7 @@ services:
     database: PAYMENT_DATABASE_URL
     migrate: [payment, migrate]
     rabbitmq: true
-    relay: true
+    relay: rabbitmq
     clients: [gateway]
     resources:
       requests: { cpu: 50m, memory: 64Mi }
@@ -90,15 +94,50 @@ services:
       requests: { cpu: 50m, memory: 256Mi }
       limits: { memory: 512Mi }
 
+  search:
+    port: 50056
+    healthPort: 9056
+    kafka: true
+    meilisearch: true
+    clients: [gateway]
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 256Mi }
+
+  collection:
+    port: 50057
+    healthPort: 9057
+    database: COLLECTION_DATABASE_URL
+    migrate: [collection, migrate]
+    kafka: true
+    clients: [gateway]
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 256Mi }
+
+  analytics:
+    port: 50058
+    healthPort: 9058
+    database: ANALYTICS_DATABASE_URL
+    migrate: [python, main.py, migrate]
+    kafka: true
+    clients: [gateway]
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 256Mi }
+
   gateway:
     port: 4001
     healthPort: 9040
     env:
+      ANALYTICS_GRPC_URL: analytics:50058
       CART_GRPC_URL: cart:50055
       CATALOG_GRPC_URL: catalog:50051
+      COLLECTION_GRPC_URL: collection:50057
       INVENTORY_GRPC_URL: inventory:50053
       ORDER_GRPC_URL: order:50052
       PAYMENT_GRPC_URL: payment:50054
+      SEARCH_GRPC_URL: search:50056
     keycloak: true
     s3: true
     clients: [web]
@@ -130,6 +169,28 @@ rabbitmq:
   storage: 5Gi # RabbitMQ stops accepting messages when less than 2 GB are free
   resources:
     requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+kafka:
+  version: 4.4.0 # Strimzi chooses the image
+  storage: 5Gi
+  resources:
+    requests: { cpu: 100m, memory: 1Gi }
+    limits: { memory: 1536Mi }
+  topicOperator:
+    resources:
+      requests: { cpu: 10m, memory: 256Mi }
+      limits: { memory: 512Mi }
+  metrics:
+    resources:
+      requests: { cpu: 10m, memory: 256Mi }
+      limits: { memory: 512Mi }
+
+meilisearch:
+  image: getmeili/meilisearch:v1.60.2
+  storage: 5Gi
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
     limits: { memory: 1Gi }
 
 keycloak:
