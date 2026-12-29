@@ -24,6 +24,7 @@ Les specs font foi. Si le code et une spec se contredisent, on le signale et on 
 | Fichier | Quand |
 |---|---|
 | [dlq](runbooks/dlq.md) | un message est en DLQ, ou pour s'entraîner à une panne |
+| [relecture-kafka](runbooks/relecture-kafka.md) | l'index de recherche, la collection ou les ventes sont à reconstruire |
 
 Ce que chaque jalon a appris est dans le [bilan](bilan.md).
 

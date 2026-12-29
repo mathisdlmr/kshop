@@ -66,12 +66,4 @@ grpcurl -plaintext -import-path contracts/proto -proto kshop/collection/v1/colle
 
 ## Tout reconstruire
 
-Kafka garde toutes les commandes, donc les tables peuvent être vidées puis remplies à nouveau. Il faut vider les deux ensemble : avec `processed_messages` encore pleine, tout serait ignoré. Avec la boutique en conteneurs :
-
-```sh
-docker compose --profile shop stop collection
-docker compose exec postgres psql -U collection -c 'TRUNCATE owned_products, processed_messages'
-docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
-  --group collection --topic orders.events --reset-offsets --to-earliest --execute
-docker compose --profile shop start collection
-```
+Kafka garde toutes les commandes : les tables peuvent être vidées, puis remplies à nouveau. La procédure est dans [relecture-kafka](../../docs/runbooks/relecture-kafka.md).
