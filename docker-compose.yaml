@@ -183,6 +183,20 @@ services:
       timeout: 3s
       retries: 60
 
+  # Tells Prometheus how far each group is behind. A stopped service cannot say it itself. Strimzi has
+  # the same program.
+  kafka-exporter:
+    <<: *restricted
+    profiles: [shop]
+    image: danielqsj/kafka-exporter:v1.12.0
+    command: ['--kafka.server=kafka:19092']
+    depends_on: { kafka: { condition: service_healthy } }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:9308/healthz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   # Grafana, for the traces, the dashboard and the alerts: http://localhost:4003. The data is lost
   # with the container.
   lgtm:

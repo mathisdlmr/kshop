@@ -90,18 +90,22 @@ L'objectif tient en une phrase : retrouver tout le parcours d'une commande à pa
 | Commandes en attente (`PENDING` ou `RESERVED`) | jauges `kshop_orders_pending` (nombre) et `kshop_orders_oldest_pending_seconds` (âge) de `order` | la plus ancienne attend depuis plus de 10 min |
 | Commandes annulées, par motif | compteur `kshop_orders_cancelled_total` de `order` | non |
 | Taille des files et des DLQ | plugin Prometheus de RabbitMQ | DLQ non vide |
-| Retard des lecteurs Kafka (M4) | exporteur de Strimzi | à définir en M4 |
+| Retard des lecteurs Kafka | `kafka_consumergroup_lag` de `kafka_exporter`, un conteneur en local, celui de Strimzi sur le cluster | des messages attendent et le lecteur n'avance plus depuis 5 à 10 min |
 
 Prometheus lit la page `/metrics` de chaque service. Les services n'ont donc pas à savoir où sont les mesures, à l'inverse des traces, qu'ils envoient eux-mêmes. Les deux jauges sont lues dans la base à chaque passage : elles restent justes après un redémarrage.
 
 Pour RabbitMQ, la page à lire est `/metrics/detailed?family=queue_coarse_metrics`, sur le port 15692. La page `/metrics` additionne toutes les files et ne montre pas une DLQ.
 
+Pour Kafka, la mesure est prise à l'extérieur des services : un lecteur arrêté ne peut pas annoncer son propre retard. L'alerte ne regarde pas la taille du retard, car un gros import en crée un pendant 20 minutes sans que rien ne soit cassé.
+
 Les alertes sont dans `deploy/chart/rules/` et le tableau de bord dans `deploy/chart/dashboards/`. La boutique locale et le chart lisent les mêmes fichiers. Sur le cluster, un `PodMonitor` dit à Prometheus quoi lire, et une règle réseau lui ouvre les ports de santé et le port 15692 de RabbitMQ.
 
-Deux cas où les alertes de kshop se taisent :
+Les cas où les alertes de kshop se taisent :
 
 - Prometheus ne peut plus lire `order`, par exemple parce que sa base est en panne. `KshopOrderStuck` s'éteint même si elle était active. Sur le cluster, l'alerte `TargetDown` déjà en place prend le relais après 10 minutes. En local, rien ne le signale.
 - Un service s'arrête juste après le paiement. La commande est `CONFIRMED`, mais son stock reste réservé jusqu'au redémarrage, où tout repart seul.
+- Kafka ou son exporteur est arrêté. Le retard n'est plus mesuré, donc `KshopReaderStopped` s'éteint même si elle était active.
+- Un lecteur n'a encore jamais traité de message, ou il est arrêté depuis plus de 7 jours : Kafka n'a pas, ou n'a plus, sa position. `KshopReaderStopped` ne le voit pas. À son retour, il relit tout, sans rien compter deux fois.
 
 ## CI
 
