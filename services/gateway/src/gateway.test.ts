@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { type Metadata, status } from '@grpc/grpc-js';
 import { AnalyticsServiceControllerMethods } from '@kshop/contracts/analytics';
+import { AuctionServiceControllerMethods, AuctionStatus } from '@kshop/contracts/auction';
 import { CartServiceControllerMethods } from '@kshop/contracts/cart';
 import { CatalogServiceControllerMethods, SaleMode } from '@kshop/contracts/catalog';
 import { CollectionServiceControllerMethods } from '@kshop/contracts/collection';
@@ -109,7 +110,7 @@ const ORDER_JSON = {
   paymentMethod: 'test_declined',
   createdAt: '2025-12-24T10:00:00.250Z',
 };
-// What the last call to order contained.
+// What the last call to order, collection or auction contained.
 let received: { request: object; user: unknown[] };
 const traceIds: Record<string, string> = {}; // by order id
 
@@ -225,6 +226,44 @@ class FakeAnalytics {
   }
 }
 
+const AUCTION = {
+  id: 'open',
+  productId: 'known',
+  name: 'Card',
+  imageUrl: '/a.webp',
+  category: 'first',
+  status: AuctionStatus.AUCTION_STATUS_OPEN,
+  startCents: 100,
+  bestCents: 250,
+  isMine: true,
+  endsAt: CREATED_AT,
+};
+const AUCTION_JSON = { ...AUCTION, status: 'OPEN', endsAt: '2025-12-24T10:00:00.250Z' };
+
+@Controller()
+@AuctionServiceControllerMethods()
+class FakeAuction {
+  createAuction() {}
+  listAuctions(request: object, metadata?: Metadata) {
+    keep(request, metadata);
+    return { auctions: [AUCTION], total: 1 };
+  }
+  getAuction(request: object, metadata?: Metadata) {
+    keep(request, metadata);
+    const bid = { amountCents: 250, isMine: true, createdAt: CREATED_AT };
+    return { auction: { ...AUCTION, status: AuctionStatus.AUCTION_STATUS_CLOSED }, bids: [bid] };
+  }
+  placeBid(request: { amountCents: number }, metadata?: Metadata) {
+    keep(request, metadata);
+    if (request.amountCents < 251) {
+      throw new RpcException({ code: status.FAILED_PRECONDITION, message: 'too low' });
+    }
+    return { auction: AUCTION };
+  }
+}
+
+@Module({ controllers: [FakeAuction] })
+class FakeAuctionModule {}
 @Module({ controllers: [FakeAnalytics] })
 class FakeAnalyticsModule {}
 @Module({ controllers: [FakeCollection] })
@@ -286,6 +325,7 @@ beforeAll(async () => {
     SEARCH_GRPC_URL: '127.0.0.1:50946',
     COLLECTION_GRPC_URL: '127.0.0.1:50947',
     ANALYTICS_GRPC_URL: '127.0.0.1:50948',
+    AUCTION_GRPC_URL: '127.0.0.1:50949',
     S3_ENDPOINT: 'http://127.0.0.1:50941',
     S3_REGION: 'garage',
     S3_BUCKET: 'images',
@@ -301,6 +341,7 @@ beforeAll(async () => {
     await serve(FakeSearchModule, 'search'),
     await serve(FakeCollectionModule, 'collection'),
     await serve(FakeAnalyticsModule, 'analytics'),
+    await serve(FakeAuctionModule, 'auction'),
   ];
   app = await NestFactory.create(GatewayModule, { logger: false });
   await app.listen(0, '127.0.0.1');
@@ -571,6 +612,47 @@ test('returns an order with its payment', async () => {
   expect(await get('/api/orders/unpaid')).toMatchObject({ status: 200, body: { payment: null } });
   expect((await get('/api/orders/other')).status).toBe(404);
   expect((await get('/api/orders/broken')).status).toBe(500);
+});
+
+test('shows the auctions to everyone, and tells auction who is logged in', async () => {
+  const list = { status: 200, body: { auctions: [AUCTION_JSON], total: 1 } };
+  expect(await get('/api/auctions?productId=known&page=2&pageSize=1')).toEqual(list);
+  expect(received).toEqual({ request: { productId: 'known', page: 2, pageSize: 1 }, user: USER });
+  expect(await get('/api/auctions/open')).toEqual({
+    status: 200,
+    body: {
+      ...AUCTION_JSON,
+      status: 'CLOSED',
+      bids: [{ amountCents: 250, isMine: true, createdAt: AUCTION_JSON.endsAt }],
+    },
+  });
+  expect(received).toEqual({ request: { id: 'open' }, user: USER });
+
+  user = undefined;
+  expect(await get('/api/auctions')).toEqual(list);
+  expect(received).toEqual({ request: { productId: '', page: 1, pageSize: 24 }, user: [] });
+  // A login that does not work any more.
+  const headers = { cookie: 'access_token=wrong' };
+  expect((await fetch(`${url}/api/auctions/open`, { headers })).status).toBe(200);
+  expect(received.user).toEqual([]);
+});
+
+test('makes an offer for the user', async () => {
+  const path = '/api/auctions/open/bids';
+  expect(await send('POST', path, { amountCents: 300 })).toEqual({
+    status: 201,
+    body: AUCTION_JSON,
+  });
+  expect(received).toEqual({ request: { auctionId: 'open', amountCents: 300 }, user: USER });
+  expect(await send('POST', path, { amountCents: 250 })).toMatchObject({
+    status: 409,
+    body: { error: { message: 'too low' } },
+  });
+  for (const body of [undefined, {}, { amountCents: '300' }, { amountCents: 300.5 }]) {
+    expect((await send('POST', path, body)).status).toBe(400);
+  }
+  user = undefined;
+  expect((await send('POST', path, { amountCents: 300 })).status).toBe(401);
 });
 
 test.each([

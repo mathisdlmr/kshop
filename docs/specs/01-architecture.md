@@ -134,6 +134,10 @@ Une commande contient `id`, `status`, `cancelReason` (vide si elle n'est pas ann
 
 `GET /api/products/:id/recommendations` répond `{ "products": [] }`, avec 4 produits au plus. Ceux qui ne sont plus en vente sont retirés. `GET /api/admin/stats` répond `createdOrders`, `confirmedOrders`, `cancelledOrders`, `revenueCents` et `topProducts` (`productId`, `name`, `quantity`, `revenueCents`).
 
+`GET /api/auctions` accepte `page`, `pageSize` et `productId`, et répond `{ "auctions": [], "total": 0 }`. Une enchère contient `id`, `productId`, `name`, `imageUrl`, `category`, `status` (`OPEN` ou `CLOSED`), `startCents`, `bestCents` (0 sans offre), `isMine` (la meilleure offre est celle de la personne connectée) et `endsAt` (date ISO). `GET /api/auctions/:id` ajoute `bids`, les 10 meilleures offres (`amountCents`, `isMine`, `createdAt`). `POST /api/auctions/:id/bids` reçoit `{ "amountCents": 450 }` et répond un 201 avec l'enchère. Une offre trop basse ou trop tardive est un 409.
+
+Si la connexion d'une personne ne fonctionne plus, les enchères lui sont montrées comme à un visiteur, sans erreur.
+
 Une erreur a toujours la même forme : `{ "error": { "code": "NOT_FOUND", "message": "..." } }`.
 
 | Code gRPC | HTTP |

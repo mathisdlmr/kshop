@@ -63,12 +63,12 @@ Maquette : [encheres.html](../design/encheres.html). Elle montre les deux pages 
 
 - « Enchères » est dans l'en-tête pour tout le monde, même sans connexion.
 - La liste montre les enchères ouvertes, celle qui finit en premier d'abord, puis les terminées.
-- La liste et la page d'une enchère ouverte se mettent à jour toutes les deux secondes, comme le suivi d'une commande. Le temps restant vient de cette mise à jour : il n'y a pas de minuteur dans le navigateur. Il passe en ambre dans la dernière minute.
-- L'encart donne le montant minimum : la mise à prix, puis un centime de plus que la meilleure offre. Le montant déjà tapé reste pendant les mises à jour.
+- La liste et la page d'une enchère ouverte se mettent à jour comme le suivi d'une commande, 1,5 seconde après la dernière réponse : une offre est ainsi vue ailleurs en moins de deux secondes (1,24 au plus sur 12 mesures). Le temps restant vient de cette mise à jour : il n'y a pas de minuteur dans le navigateur. Il passe en ambre dans la dernière minute.
+- L'encart donne le montant minimum : la mise à prix, puis un centime de plus que la meilleure offre. Le montant déjà tapé reste pendant les mises à jour, sauf si la gateway, `auction` ou Keycloak cesse de répondre à ce moment-là : il faut alors le retaper.
 - Une personne sait si elle est en tête, ou si l'une de ses offres a été dépassée. « Dépassée » demande que son offre soit encore parmi les 10 meilleures. On ne sait jamais qui sont les autres.
 - Une offre refusée affiche pourquoi. Le montant reste, pour le corriger.
 - À la fin, la personne gagnante a un lien vers ses commandes. La commande est déjà créée et payée par `test_success`.
-- Sur la fiche, une carte aux enchères montre la meilleure offre et un lien vers l'enchère, à la place de l'achat. Dans la grille, « Aux enchères » remplace le prix et le bouton.
+- Sur la fiche, une carte aux enchères montre la meilleure offre et un lien vers l'enchère, à la place de l'achat. Sans enchère ouverte, ou si `auction` ne répond pas, elle dit que la carte n'est pas en vente directe. Dans la grille, « Aux enchères » remplace le prix et le bouton.
 - Le rôle `admin` a un encart de plus sur la fiche : ouvrir une enchère (mise à prix et durée) ou remettre la carte en vente directe. Il n'y a donc pas de page à part ni de recherche de carte à refaire. On choisit une durée et non une date, ce qui évite les fuseaux horaires.
 
 ## Ventes
@@ -79,7 +79,7 @@ La maquette n'a pas de page d'administration. Celle-ci affiche les chiffres d'`a
 
 - Sans connexion, l'en-tête affiche « Se connecter » à la place de « Collection », « Commandes » et « Panier », et la fiche « Se connecter pour acheter » à la place de l'achat. Depuis la fiche, on revient sur la fiche. Depuis l'en-tête, on revient à l'accueil.
 - Sans connexion, la grille n'a pas de bouton « Ajouter » : il faut passer par la fiche.
-- Une fois connecté, l'en-tête affiche « Collection », « Commandes », « Panier », l'adresse email (sauf sur téléphone) et « Se déconnecter ».
+- Une fois connecté, l'en-tête affiche « Collection », « Commandes », « Panier », l'adresse email (seulement sur un écran de plus de 1400 px) et « Se déconnecter ».
 - Les pages du panier, des commandes, de la collection et des ventes demandent une connexion si on les ouvre sans être connecté.
 - La session dure tant qu'on navigue, et s'arrête après 30 minutes sans activité.
 
@@ -117,7 +117,7 @@ Le stock affiché peut avoir changé au moment de commander. `inventory` a le de
 
 ## Suivi d'une commande
 
-Tant qu'une des 24 dernières commandes est `PENDING` ou `RESERVED`, la page ouverte se met à jour toutes les deux secondes. C'est vrai sur toutes les pages, pour que le compteur de l'en-tête reste juste. Le serveur de `web` rappelle alors la gateway et renvoie la page.
+Tant qu'une des 24 dernières commandes est `PENDING` ou `RESERVED`, la page ouverte se met à jour 1,5 seconde après la dernière réponse. C'est vrai sur toutes les pages, pour que le compteur de l'en-tête reste juste. Le serveur de `web` rappelle alors la gateway et renvoie la page.
 
 | Statut | Badge | Commande reçue | Cartes réservées | Paiement |
 |---|---|---|---|---|

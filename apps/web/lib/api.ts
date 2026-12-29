@@ -70,6 +70,25 @@ export interface Order {
   }[];
 }
 
+export interface Auction {
+  id: string;
+  productId: string;
+  name: string;
+  imageUrl: string;
+  category: string;
+  status: 'OPEN' | 'CLOSED';
+  startCents: number;
+  bestCents: number; // 0 without any offer
+  isMine: boolean; // the best offer comes from the visitor
+  endsAt: string;
+}
+
+export interface Bid {
+  amountCents: number;
+  isMine: boolean;
+  createdAt: string;
+}
+
 export interface User {
   email: string;
   isAdmin: boolean;
@@ -129,6 +148,30 @@ export async function findRecommendations(id: string) {
   } catch (error) {
     console.warn('page shown without the recommendations:', error);
     return [];
+  }
+}
+
+// The open auctions first, the next one to end on top.
+export function getAuctions(page: number) {
+  return get<{ auctions: Auction[]; total: number }>(
+    `/api/auctions?page=${page}&pageSize=${PAGE_SIZE}`,
+  );
+}
+
+// With its 10 best offers, highest first.
+export function getAuction(id: string) {
+  return get<Auction & { bids: Bid[] }>(`/api/auctions/${encodeURIComponent(id)}`);
+}
+
+// The open auction of a product. Without auction, the page of the product is shown without it.
+export async function findOpenAuction(productId: string) {
+  try {
+    const query = `productId=${encodeURIComponent(productId)}&pageSize=1`;
+    const { auctions } = await get<{ auctions: Auction[] }>(`/api/auctions?${query}`);
+    return auctions.find(({ status }) => status === 'OPEN');
+  } catch (error) {
+    console.warn('page shown without the auction:', error);
+    return undefined;
   }
 }
 

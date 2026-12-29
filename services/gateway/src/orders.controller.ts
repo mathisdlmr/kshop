@@ -31,6 +31,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { isInt32 } from './int32.js';
 import { UserGuard, UserMetadata } from './session.js';
+import { toDate } from './timestamp.js';
 
 // The bodies and answers are described in docs/specs/01-architecture.md.
 @Controller('api')
@@ -129,8 +130,4 @@ function paymentToJson({ id, status, amountCents, reason, createdAt }: Payment) 
     reason,
     createdAt: toDate(createdAt!),
   };
-}
-
-function toDate({ seconds, nanos }: { seconds: number; nanos: number }) {
-  return new Date(seconds * 1000 + nanos / 1_000_000).toISOString();
 }
