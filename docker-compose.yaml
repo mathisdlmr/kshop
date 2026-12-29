@@ -72,7 +72,9 @@ services:
       - ./deploy/local/rabbitmq-plugins:/etc/rabbitmq/enabled_plugins:ro
       - rabbitmq:/var/lib/rabbitmq
     healthcheck:
-      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+      # Not rabbitmq-diagnostics: on a slow start, it creates the .erlang.cookie file as root before
+      # RabbitMQ does, and RabbitMQ then stops because it cannot read it.
+      test: ['CMD', 'bash', '-c', '</dev/tcp/localhost/5672']
       interval: 5s
       timeout: 10s
       retries: 20
