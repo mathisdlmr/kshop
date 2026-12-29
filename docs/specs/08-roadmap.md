@@ -151,7 +151,7 @@ En parallèle : 4.9 avec 4.5 à 4.8, dans son dossier. Les commandes antérieure
 |---|---|---|---|
 | [ ] | 5.5 Maquette des pages d'enchères, dans la spec 09 | Maquette validée | |
 | [ ] | 5.6 `gateway` et `web` : liste, page d'une enchère mise à jour toutes les deux secondes, offre, lien depuis la fiche | Deux navigateurs voient la même meilleure offre en moins de deux secondes | 5.4, 5.5 |
-| [ ] | 5.7 `gateway` et `web` : page d'administration pour créer une enchère et remettre une carte en vente | Une enchère créée dans le navigateur va jusqu'à la commande confirmée | 5.6 |
+| [ ] | 5.7 `gateway` et `web` : encart `admin` sur la fiche, pour créer une enchère et remettre une carte en vente | Une enchère créée dans le navigateur va jusqu'à la commande confirmée | 5.6 |
 
 ### Lot C : tout ensemble, sur le cluster
 

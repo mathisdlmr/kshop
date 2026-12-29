@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr" style="--primary:#4A1FD1;--accent:#FFD52E;--ink:#170A3D;--muted:#51457A;--soft:#EFEAFF;--line:#D9D0F7">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kshop enchères</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400..800&display=swap">
+<!-- The real styles of the shop: this page only adds what is new. -->
+<link rel="stylesheet" href="../../apps/web/app/globals.css">
+<style>
+/* New rules, to copy to globals.css */
+.left{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-weight:600;color:var(--muted)}
+.left.low{color:#8a4b00}
+.left small{font-weight:400}
+.card .status{align-self:start;margin-top:4px}
+header .wrap > .nav{margin-right:auto}
+@media (max-width:1400px){.email{display:none}}
+@media (max-width:820px){header .wrap{gap:8px 4px}}
+.offer{display:grid;gap:10px}
+.offer label{font-weight:600}
+.offer span{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700}
+.offer :is(input,select){width:100%;height:50px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:inherit}
+.buy .status{justify-self:start}
+.buy.staff{margin-top:16px;border-color:var(--line)}
+.offers{margin-top:28px}
+.offers caption{font-size:20px}
+/* Only for this mockup */
+body{font-family:"Rethink Sans",system-ui,sans-serif}
+.note{padding-block:20px;background:var(--ink);color:#fff}
+.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:32px 24px;align-items:start}
+.states h3{margin-bottom:10px;font-size:17px}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <a class="logo" href="#">kshop</a>
+  <a class="nav" href="#liste"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8l5-5 6 6-5 5zM12 11l-8 8M13 21h8"/></svg><span class="text">Enchères</span></a>
+  <div class="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M16 16l5 5"/></svg><input type="search" placeholder="Nom ou numéro" aria-label="Chercher une carte"></div>
+  <nav aria-label="Compte">
+    <a class="nav" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/></svg><span class="text">Ventes</span></a>
+    <a class="nav" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11v14H4zM8 7V3h12v14h-5"/></svg><span class="text">Collection</span></a>
+    <a class="nav" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8.5 4.5v9L12 21l-8.5-4.5v-9zM3.5 7.5 12 12l8.5-4.5M12 12v9M7.7 5.3l8.5 4.5"/></svg><span class="text">Commandes</span></a>
+    <a class="nav basket" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-2 11H5zM8 9l3-6M16 9l-3-6M9.5 13v3.5M14.5 13v3.5"/></svg><span class="text">Panier</span></a>
+    <span class="email">admin@example.com</span>
+    <a class="nav" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg><span class="text">Se déconnecter</span></a>
+  </nav>
+</div></header>
+
+<main>
+  <div class="note" id="liste"><div class="wrap">1. La liste, /auctions</div></div>
+  <div class="wrap page">
+    <h1>Enchères</h1>
+      <div class="grid">
+        <article class="card">
+          <div class="tile"><a class="pic" href="#enchere" tabindex="-1" aria-hidden="true"><img src="cartes/mh-003.svg" width="600" height="825" alt=""></a></div>
+          <h3><a href="#enchere">Phare des abysses</a></h3>
+          <small>Abysses</small>
+          <div class="foot"><span><small>Meilleure offre</small><br><span class="price">12,00 €</span></span><span class="left low"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>42 s</span></div>
+        </article>
+        <article class="card">
+          <div class="tile"><a class="pic" href="#enchere" tabindex="-1" aria-hidden="true"><img src="cartes/tc-021.svg" width="600" height="825" alt=""></a></div>
+          <h3><a href="#enchere">Gardien de mousse</a></h3>
+          <small>Forêt</small>
+          <span class="status done"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>Vous êtes en tête</span>
+          <div class="foot"><span><small>Meilleure offre</small><br><span class="price">4,50 €</span></span><span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>2 h 14 min</span></div>
+        </article>
+        <article class="card">
+          <div class="tile"><a class="pic" href="#enchere" tabindex="-1" aria-hidden="true"><img src="cartes/ne-009.svg" width="600" height="825" alt=""></a></div>
+          <h3><a href="#enchere">Boussole fleurie</a></h3>
+          <small>Forêt</small>
+          <div class="foot"><span><small>Mise à prix</small><br><span class="price">1,00 €</span></span><span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>1 jour 3 h</span></div>
+        </article>
+        <article class="card">
+          <div class="tile"><a class="pic" href="#enchere" tabindex="-1" aria-hidden="true"><img src="cartes/mh-027.svg" width="600" height="825" alt=""></a></div>
+          <h3><a href="#enchere">Baleine des dunes</a></h3>
+          <small>Désert</small>
+          <div class="foot"><span><small>Mise à prix</small><br><span class="price">8,00 €</span></span><span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>6 jours</span></div>
+        </article>
+      </div>
+    <h2 style="margin:48px 0 18px">Terminées</h2>
+      <div class="grid">
+        <article class="card">
+          <div class="tile"><a class="pic" href="#enchere" tabindex="-1" aria-hidden="true"><img src="cartes/tc-040.svg" width="600" height="825" alt=""></a></div>
+          <h3><a href="#enchere">Lanterne des marais</a></h3>
+          <small>Marais</small>
+          <div class="foot"><span><small>Vendue</small><br><span class="price">23,10 €</span></span><span class="left">Terminée hier</span></div>
+        </article>
+        <article class="card">
+          <div class="tile"><a class="pic" href="#enchere" tabindex="-1" aria-hidden="true"><img src="cartes/ne-018.svg" width="600" height="825" alt=""></a></div>
+          <h3><a href="#enchere">Corbeau de verre</a></h3>
+          <small>Glace</small>
+          <div class="foot"><span><small>Mise à prix</small><br><span class="price">3,00 €</span></span><span class="left">Sans offre</span></div>
+        </article>
+      </div>
+  </div>
+
+  <div class="note" id="enchere"><div class="wrap">2. Une enchère, /auctions/:id</div></div>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Fil d’Ariane"><a href="#liste">Toutes les enchères</a><a href="#fiche">Fiche de la carte</a></nav>
+    <div class="sheet">
+      <div class="pic"><img src="cartes/tc-021.svg" width="600" height="825" alt="Carte Gardien de mousse"></div>
+      <div>
+        <h1>Gardien de mousse</h1>
+        <p>Forêt</p>
+        <table class="offers">
+          <caption>Les meilleures offres</caption>
+          <thead><tr><th scope="col">Offre</th><th scope="col">Date</th></tr></thead>
+          <tbody>
+            <tr><td><b>5,00 €</b></td><td>29 décembre à 15:42</td></tr>
+            <tr><td><b>4,50 €</b> (vous)</td><td>29 décembre à 15:40</td></tr>
+            <tr><td><b>3,00 €</b></td><td>29 décembre à 14:10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="buy">
+        <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>2 h 14 min<small>le 30 décembre à 18:00</small></span>
+        <div><small>Meilleure offre</small><br><span class="price">5,00 €</span></div>
+        <p class="status wait" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21.5 20h-19zM12 10v4M12 17v.2"/></svg>Votre offre a été dépassée</p>
+        <form class="offer">
+              <label for="o0">Votre offre, au moins 5,01 €</label>
+              <span><input id="o0" type="number" inputmode="decimal" step="0.01" value="" required> €</span>
+              <button class="btn" type="button">Offrir</button>
+            </form>
+        <small>Si vous gagnez, la commande est créée et payée automatiquement.</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="note"><div class="wrap">3. Tous les états de l’encart</div></div>
+  <div class="wrap page"><div class="states">
+        <div>
+          <h3>Aucune offre</h3>
+          <div class="buy">
+            <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>2 h 14 min<small>le 30 décembre à 18:00</small></span>
+            <div><small>Mise à prix</small><br><span class="price">1,00 €</span></div>
+            <form class="offer">
+              <label for="o1">Votre offre, au moins 1,00 €</label>
+              <span><input id="o1" type="number" inputmode="decimal" step="0.01" value="" required> €</span>
+              <button class="btn" type="button">Offrir</button>
+            </form>
+          </div>
+        </div>
+        <div>
+          <h3>En tête</h3>
+          <div class="buy">
+            <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>2 h 14 min<small>le 30 décembre à 18:00</small></span>
+            <div><small>Meilleure offre</small><br><span class="price">4,50 €</span></div>
+            <p class="status done" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>Vous êtes en tête</p>
+            <form class="offer">
+              <label for="o2">Votre offre, au moins 4,51 €</label>
+              <span><input id="o2" type="number" inputmode="decimal" step="0.01" value="" required> €</span>
+              <button class="btn" type="button">Offrir</button>
+            </form>
+          </div>
+        </div>
+        <div>
+          <h3>Dépassé</h3>
+          <div class="buy">
+            <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>2 h 14 min<small>le 30 décembre à 18:00</small></span>
+            <div><small>Meilleure offre</small><br><span class="price">5,00 €</span></div>
+            <p class="status wait" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21.5 20h-19zM12 10v4M12 17v.2"/></svg>Votre offre a été dépassée</p>
+            <form class="offer">
+              <label for="o3">Votre offre, au moins 5,01 €</label>
+              <span><input id="o3" type="number" inputmode="decimal" step="0.01" value="" required> €</span>
+              <button class="btn" type="button">Offrir</button>
+            </form>
+          </div>
+        </div>
+        <div>
+          <h3>Offre refusée</h3>
+          <div class="buy">
+            <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>2 h 14 min<small>le 30 décembre à 18:00</small></span>
+            <div><small>Meilleure offre</small><br><span class="price">5,20 €</span></div>
+            <form class="offer">
+              <label for="o4">Votre offre, au moins 5,21 €</label>
+              <span><input id="o4" type="number" inputmode="decimal" step="0.01" value="5.10" required> €</span>
+              <button class="btn" type="button">Offrir</button>
+            </form>
+            <p role="alert">Quelqu’un a offert davantage entre-temps. Votre offre n’est pas prise en compte.</p>
+          </div>
+        </div>
+        <div>
+          <h3>Sans connexion</h3>
+          <div class="buy">
+            <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>2 h 14 min<small>le 30 décembre à 18:00</small></span>
+            <div><small>Meilleure offre</small><br><span class="price">4,50 €</span></div>
+            <a class="btn" href="#">Se connecter pour offrir</a>
+          </div>
+        </div>
+        <div>
+          <h3>Dernière minute</h3>
+          <div class="buy">
+            <span class="left low"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>42 s<small>le 30 décembre à 18:00</small></span>
+            <div><small>Meilleure offre</small><br><span class="price">12,00 €</span></div>
+            <form class="offer">
+              <label for="o5">Votre offre, au moins 12,01 €</label>
+              <span><input id="o5" type="number" inputmode="decimal" step="0.01" value="" required> €</span>
+              <button class="btn" type="button">Offrir</button>
+            </form>
+          </div>
+        </div>
+        <div>
+          <h3>Terminée, gagnée</h3>
+          <div class="buy">
+            <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>Terminée le 30 décembre à 18:00</span>
+            <div><small>Vendue</small><br><span class="price">12,00 €</span></div>
+            <p class="status done" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>La carte est à vous</p>
+            <a class="btn" href="#">Voir ma commande</a>
+          </div>
+        </div>
+        <div>
+          <h3>Terminée, perdue</h3>
+          <div class="buy">
+            <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>Terminée le 30 décembre à 18:00</span>
+            <div><small>Vendue</small><br><span class="price">12,00 €</span></div>
+            <p class="status fail" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Quelqu’un a offert davantage</p>
+          </div>
+        </div>
+        <div>
+          <h3>Terminée sans offre</h3>
+          <div class="buy">
+            <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>Terminée le 30 décembre à 18:00</span>
+            <div><small>Mise à prix</small><br><span class="price">1,00 €</span></div>
+            <p>Personne n’a fait d’offre.</p>
+          </div>
+        </div>
+  </div></div>
+
+  <div class="note" id="fiche"><div class="wrap">4. La fiche d’une carte, /products/:id, et l’encart réservé au rôle admin</div></div>
+  <div class="wrap page"><div class="states">
+        <div>
+          <h3>Enchère ouverte</h3>
+          <div class="buy">
+            <span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3.5 2"/></svg>2 h 14 min</span>
+            <div><small>Meilleure offre</small><br><span class="price">5,00 €</span></div>
+            <a class="btn" href="#enchere">Voir l’enchère</a>
+          </div>
+        </div>
+        <div>
+          <h3>Enchère finie, carte pas remise en vente</h3>
+          <div class="buy"><p>Cette carte n’est pas en vente pour le moment.</p></div>
+        </div>
+        <div>
+          <h3>Admin, sans enchère ouverte</h3>
+          <div class="buy staff">
+            <form class="offer">
+              <b>Mettre aux enchères</b>
+              <label for="start">Mise à prix</label>
+              <span><input id="start" type="number" inputmode="decimal" step="0.01" min="0.01" value="1.00" required> €</span>
+              <label for="length">Durée</label>
+              <select id="length"><option>10 minutes</option><option>1 heure</option><option selected>1 jour</option><option>3 jours</option><option>7 jours</option></select>
+              <button class="btn" type="button">Ouvrir l’enchère</button>
+            </form>
+          </div>
+        </div>
+        <div>
+          <h3>Admin, carte restée en mode enchères</h3>
+          <div class="buy staff"><p>Cette carte ne peut plus être achetée directement.</p><button class="btn" type="button">Remettre en vente directe</button><small>Le formulaire « Mettre aux enchères » est affiché dessous.</small></div>
+        </div>
+  </div></div>
+
+  <div class="note"><div class="wrap">5. Dans la grille de la boutique</div></div>
+  <div class="wrap page"><div class="grid">
+        <article class="card">
+          <div class="tile"><a class="pic" href="#fiche"><img src="cartes/tc-021.svg" width="600" height="825" alt=""></a></div>
+          <h3><a href="#fiche">Gardien de mousse</a></h3>
+          <small>Forêt</small>
+          <div class="foot"><span class="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8l5-5 6 6-5 5zM12 11l-8 8M13 21h8"/></svg>Aux enchères</span></div>
+        </article>
+  </div></div>
+</main>
+
+<footer><div class="wrap">Maquette : cartes et offres fictives.</div></footer>
+</body>
+</html>
