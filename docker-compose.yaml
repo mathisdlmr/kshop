@@ -307,6 +307,39 @@ services:
       inventory-migrate: { condition: service_completed_successfully }
       rabbitmq: { condition: service_healthy }
 
+  auction-migrate:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-auction:${TAG:-dev}
+    build: { target: auction }
+    command: [node, node_modules/prisma/build/index.js, migrate, deploy]
+    environment: &auction-env
+      AUCTION_DATABASE_URL: postgresql://auction:auction@postgres:5432/auction
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  auction:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-auction:${TAG:-dev}
+    build: { target: auction }
+    environment:
+      <<: [*auction-env, *tracing]
+      CATALOG_GRPC_URL: catalog:50051
+    ports: ['127.0.0.1:50059:50059']
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://localhost:9059/healthz').then((r) => process.exit(r.ok ? 0 : 1))",
+        ]
+    depends_on:
+      auction-migrate: { condition: service_completed_successfully }
+      catalog: { condition: service_healthy }
+
   collection-migrate:
     <<: *restricted
     profiles: [shop]

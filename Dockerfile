@@ -17,13 +17,15 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
   pnpm --filter @kshop/order deploy --prod --legacy /out/order && \
   pnpm --filter @kshop/cart deploy --prod --legacy /out/cart && \
   pnpm --filter @kshop/notification deploy --prod --legacy /out/notification && \
+  pnpm --filter @kshop/auction deploy --prod --legacy /out/auction && \
   pnpm --filter @kshop/gateway deploy --prod --legacy /out/gateway && \
   pnpm --filter @kshop/importer-pokemon-tcg deploy --prod --legacy /out/importer
 # Prisma downloads its migration engine on first use, but the final image is read-only: do it now.
 RUN pnpm --filter @kshop/catalog exec prisma version && \
   cp /root/.cache/prisma/master/*/*/schema-engine /out/catalog/ && \
   cp /out/catalog/schema-engine /out/order/ && \
-  cp /out/catalog/schema-engine /out/notification/
+  cp /out/catalog/schema-engine /out/notification/ && \
+  cp /out/catalog/schema-engine /out/auction/
 
 FROM ${NODE_IMAGE} AS runtime
 # npm is never used at runtime, and its dependencies often have known vulnerabilities.
@@ -54,6 +56,13 @@ CMD ["node", "dist/main.js"]
 FROM runtime AS notification
 WORKDIR /app
 COPY --from=build /out/notification .
+ENV PRISMA_SCHEMA_ENGINE_BINARY=/app/schema-engine
+# Migrations: the same command as catalog
+CMD ["node", "dist/main.js"]
+
+FROM runtime AS auction
+WORKDIR /app
+COPY --from=build /out/auction .
 ENV PRISMA_SCHEMA_ENGINE_BINARY=/app/schema-engine
 # Migrations: the same command as catalog
 CMD ["node", "dist/main.js"]

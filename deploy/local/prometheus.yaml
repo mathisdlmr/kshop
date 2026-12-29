@@ -18,6 +18,7 @@ scrape_configs:
           - search:9056
           - collection:9057
           - analytics:9058
+          - auction:9059
           - notification:9060
           - order-relay:9061
           - inventory-relay:9062
