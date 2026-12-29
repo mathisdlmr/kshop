@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
-import { loginUrl, type ShopParams, shopUrl } from './format';
+import { collectionUrl, loginUrl, type ShopParams, shopUrl } from './format';
 
 export interface Product {
   id: string;
@@ -41,6 +41,20 @@ export function getValues(facets: Facet[], key: string, filters: string[]) {
 
 export type Shop = ProductPage & { facets: Facet[] };
 
+export interface OwnedProduct {
+  productId: string;
+  name: string;
+  imageUrl: string;
+  category: string;
+  quantity: number;
+}
+
+interface Collection {
+  products: OwnedProduct[];
+  total: number; // different products, not copies
+  categories: { name: string; ownedCount: number }[];
+}
+
 export interface Order {
   id: string;
   status: 'PENDING' | 'RESERVED' | 'CONFIRMED' | 'CANCELLED';
@@ -75,10 +89,7 @@ export async function getShop(params: ShopParams, facetKeys: string[]): Promise<
       `/api/search${query}&pageSize=${PAGE_SIZE}&facets=${facetKeys.join(',')}`,
     );
   if (isSearch(params)) {
-    const [found, { categories }] = await Promise.all([
-      search(),
-      get<ProductPage>('/api/products?pageSize=1'),
-    ]);
+    const [found, categories] = await Promise.all([search(), getCategories()]);
     return { ...found, categories };
   }
   const [page, { facets }] = await Promise.all([
@@ -99,6 +110,16 @@ export async function getProductsById(ids: string[]) {
 
 export function getProduct(id: string) {
   return get<Product>(`/api/products/${encodeURIComponent(id)}`);
+}
+
+// Every category of the shop, with its number of products.
+export async function getCategories() {
+  return (await get<ProductPage>('/api/products?pageSize=1')).categories;
+}
+
+export function getCollection(category: string, page: number) {
+  const query = new URLSearchParams({ category, page: String(page), pageSize: String(PAGE_SIZE) });
+  return get<Collection>(`/api/collection?${query}`, collectionUrl(category, page));
 }
 
 // The header and the page of the orders need the same list: ask for it once.

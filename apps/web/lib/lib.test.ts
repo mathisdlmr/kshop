@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { Order, Product } from './api';
 import { getProblem, maxQuantity, oneLess } from './cart';
-import { cards, date, euros, loginUrl, shopUrl } from './format';
+import { cards, collectionUrl, date, euros, loginUrl, shopUrl } from './format';
 import { getProgress, isOpen } from './order';
 import { getBadge, getDetails, type Theme } from './theme';
 
@@ -66,6 +66,8 @@ test('formats prices, counts and addresses', () => {
     '/?q=x&filter=a%3A1&filter=a%3A2&sort=name',
   );
   expect(shopUrl({ page: Number('abc') })).toBe('/?page=NaN');
+  expect(collectionUrl('')).toBe('/collection');
+  expect(collectionUrl('A', 2)).toBe('/collection?category=A&page=2');
   expect(loginUrl('/?page=2')).toBe('/api/auth/login?to=%2F%3Fpage%3D2');
 });
 

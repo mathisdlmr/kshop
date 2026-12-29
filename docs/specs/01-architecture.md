@@ -101,7 +101,8 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 | `PUT /api/admin/stock/:productId` | `inventory` | M2 |
 | `GET /api/cart`, `PUT /api/cart/items/:productId`, `DELETE /api/cart` | `cart` | M3 |
 | `GET /api/search` | `search`, puis `inventory` | M4 |
-| `GET /api/collection`, `GET /api/products/:id/recommendations`, `GET /api/admin/stats` | `collection`, `analytics` | M4 |
+| `GET /api/collection` : `category`, `page` et `pageSize` comme pour les produits | `collection` | M4 |
+| `GET /api/products/:id/recommendations`, `GET /api/admin/stats` | `analytics` | M4 |
 | `GET /api/auctions`, `GET /api/auctions/:id`, `POST /api/auctions/:id/bids`, `POST /api/admin/auctions` | `auction` | M5 |
 
 `GET /api/products` accepte `category`, `page` (1 par défaut) et `pageSize` (24 par défaut). Les réponses sont en camelCase, `attributes` y est un objet JSON et `saleMode` vaut `direct`, `auction` ou `hidden`.

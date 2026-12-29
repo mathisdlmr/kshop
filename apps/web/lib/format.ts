@@ -39,6 +39,10 @@ export function shopUrl({ q, category, filters = [], sort, page = 1 }: Partial<S
   return query.size ? `/?${query}` : '/';
 }
 
+export function collectionUrl(category: string, page = 1) {
+  return `/collection${shopUrl({ category, page }).slice(1)}`;
+}
+
 // Where to log in, then come back to this page.
 export function loginUrl(page: string) {
   return `/api/auth/login?to=${encodeURIComponent(page)}`;

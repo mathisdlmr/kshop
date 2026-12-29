@@ -72,6 +72,14 @@ test('a newcomer registers, fills the cart, buys it and receives an email', asyn
     totalCents: 500,
   });
   await waitForStock({ available: 3, reserved: 0 });
+
+  // Kafka brings the card to the collection a moment later. Another account does not get it.
+  await vi.waitFor(async () => {
+    const { products } = await call('GET', '/collection', undefined, cookie);
+    expect(products).toEqual([expect.objectContaining({ productId, quantity: 2 })]);
+  }, WAIT);
+  const others = await call('GET', '/collection?category=E2E&pageSize=100', undefined, admin);
+  expect(others.products).not.toContainEqual(expect.objectContaining({ productId }));
 });
 
 test('an accepted payment confirms the order and sells the cards', async () => {
