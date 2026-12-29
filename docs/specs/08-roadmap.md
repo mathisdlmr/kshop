@@ -15,7 +15,7 @@ Six jalons. Chacun introduit une grande notion et laisse une boutique qui foncti
 
 - Une tâche = une PR, avec un résultat visible et testable en local.
 - Le contrat (`.proto` ou exemple JSON) est écrit et relu avant le code qui l'utilise.
-- M1 à M4 sont détaillés. Les jalons suivants le seront au moment de les commencer, dans ce fichier.
+- M1 à M5 sont détaillés. Les jalons suivants le seront au moment de les commencer, dans ce fichier.
 - Chaque nouvelle notion donne un ADR court. Sa partie « Ce qu'on a appris » se remplit en fin de jalon.
 - Une tâche qui contredit les [règles de simplicité](05-regles-de-code.md) ou ajoute un outil [hors périmètre](00-produit.md) est refusée.
 
@@ -136,10 +136,32 @@ En parallèle : 4.9 avec 4.5 à 4.8, dans son dossier. Les commandes antérieure
 
 ## M5 : enchères
 
-- `auction` : création, offres, clôture à l'échéance même après un redémarrage.
-- `order.create` dans `order`, événements `bid.placed` et `auction.closed`.
-- Pages d'enchères, interrogation toutes les deux secondes.
-- Test de deux offres simultanées.
+### Lot A : une enchère de bout en bout, sans page
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 5.1 Contrats : `auction.proto`, `SetSaleMode` dans `catalog.proto`, exemple JSON de `order.create`. Tables de `auction` dans la spec 04 | `buf lint` et le test des exemples passent | [ADR 0016](../adr/0016-encheres.md) accepté |
+| [ ] | 5.2 `SetSaleMode` dans `catalog` : passer une carte aux enchères, la masquer ou la remettre en vente | Après l'appel, la carte n'est plus achetable directement, et la recherche connaît son nouvel état | 5.1 |
+| [ ] | 5.3 Service `auction` : créer, lire, lister, offrir | Deux offres identiques envoyées en même temps : une seule est acceptée. Une offre trop basse ou trop tardive est refusée | 5.2 |
+| [ ] | 5.4 Clôture : boucle d'une seconde, `order.create`, et sa réception dans `order` | `auction` arrêté pendant la fin d'une enchère : au redémarrage, la personne gagnante a sa commande, une seule fois | 5.3 |
+
+### Lot B : dans la boutique
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 5.5 Maquette des pages d'enchères, dans la spec 09 | Maquette validée | |
+| [ ] | 5.6 `gateway` et `web` : liste, page d'une enchère mise à jour toutes les deux secondes, offre, lien depuis la fiche | Deux navigateurs voient la même meilleure offre en moins de deux secondes | 5.4, 5.5 |
+| [ ] | 5.7 `gateway` et `web` : page d'administration pour créer une enchère et remettre une carte en vente | Une enchère créée dans le navigateur va jusqu'à la commande confirmée | 5.6 |
+
+### Lot C : tout ensemble, sur le cluster
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 5.8 Scénario d'enchère dans `tests/e2e` | `pnpm test:e2e` passe | 5.7 |
+| [ ] | 5.9 Déploiement : `auction`, son relais, nouveau tag dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 5.8 |
+| [ ] | 5.10 Bilan M5, « Ce qu'on a appris » de l'ADR 0016 | `docs/bilan.md` à jour | 5.9 |
+
+En parallèle : 5.5 avec tout le lot A.
 
 ## M6 : plateforme
 
