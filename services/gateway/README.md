@@ -15,6 +15,7 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 | `GET /api/cart` | `GetCart` de `cart` |
 | `PUT /api/cart/items/:productId` | `SetItem` de `cart` |
 | `DELETE /api/cart` | `ClearCart` de `cart` |
+| `GET /api/collection?category=&page=1&pageSize=24` | `GetCollection` de `collection` |
 | `POST /api/checkout` | `CreateOrder` d'`order`, puis `ClearCart` de `cart` |
 | `GET /api/orders?page=1&pageSize=24` | `ListOrders` d'`order` |
 | `GET /api/orders/:id` | `GetOrder` d'`order`, puis `GetPayment` de `payment` |
@@ -23,7 +24,7 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 
 Les corps et les réponses sont décrits dans la [spec 01](../../docs/specs/01-architecture.md#routes-rest-de-la-gateway).
 
-L'achat, le panier et les commandes demandent d'être connecté (401 sinon). La route `admin` demande le rôle `admin` (403 sinon). Les produits et les images sont ouverts à tous.
+L'achat, le panier, les commandes et la collection demandent d'être connecté (401 sinon). La route `admin` demande le rôle `admin` (403 sinon). Les produits et les images sont ouverts à tous.
 
 ## Connexion
 
@@ -73,7 +74,7 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 
 | Variable | Rôle |
 |---|---|
-| `CART_GRPC_URL`, `CATALOG_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL`, `SEARCH_GRPC_URL` | adresses gRPC des services |
+| `CART_GRPC_URL`, `CATALOG_GRPC_URL`, `COLLECTION_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL`, `SEARCH_GRPC_URL` | adresses gRPC des services |
 | `KEYCLOAK_URL` | adresse du realm pour le navigateur, écrite aussi dans les jetons |
 | `KEYCLOAK_INTERNAL_URL` | adresse du même realm pour la gateway |
 | `KEYCLOAK_CLIENT_SECRET` | mot de passe de la gateway auprès de Keycloak |

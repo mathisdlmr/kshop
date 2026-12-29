@@ -1,5 +1,6 @@
 import { CART_SERVICE_NAME } from '@kshop/contracts/cart';
 import { CATALOG_SERVICE_NAME } from '@kshop/contracts/catalog';
+import { COLLECTION_SERVICE_NAME } from '@kshop/contracts/collection';
 import { INVENTORY_SERVICE_NAME } from '@kshop/contracts/inventory';
 import { ORDER_SERVICE_NAME } from '@kshop/contracts/order';
 import { PAYMENT_SERVICE_NAME } from '@kshop/contracts/payment';
@@ -9,6 +10,7 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { AuthController } from './auth.controller.js';
 import { CartController } from './cart.controller.js';
+import { CollectionController } from './collection.controller.js';
 import { ErrorFilter } from './error.filter.js';
 import { ImagesController } from './images.controller.js';
 import { Keycloak } from './keycloak.js';
@@ -23,6 +25,7 @@ import { StockController } from './stock.controller.js';
     ProductsController,
     ImagesController,
     CartController,
+    CollectionController,
     OrdersController,
     StockController,
   ],
@@ -31,6 +34,7 @@ import { StockController } from './stock.controller.js';
     { provide: APP_FILTER, useClass: ErrorFilter },
     grpcClient('cart', CART_SERVICE_NAME),
     grpcClient('catalog', CATALOG_SERVICE_NAME),
+    grpcClient('collection', COLLECTION_SERVICE_NAME),
     grpcClient('inventory', INVENTORY_SERVICE_NAME),
     grpcClient('order', ORDER_SERVICE_NAME),
     grpcClient('payment', PAYMENT_SERVICE_NAME),

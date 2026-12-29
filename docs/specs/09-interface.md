@@ -10,8 +10,9 @@
 | Fiche | carte en grand, caractéristiques, encart d'achat, quatre cartes proches |
 | Panier | lignes modifiables, récapitulatif, choix du paiement de test |
 | Commandes | une commande par bloc, avec ses trois étapes |
+| Collection | cartes possédées, progression par extension |
 
-L'en-tête reste visible sur toutes les pages : recherche, commandes, panier. Sur téléphone, les filtres se replient et la grille passe à deux colonnes.
+L'en-tête reste visible sur toutes les pages : recherche, collection, commandes, panier. Sur téléphone, les filtres se replient et la grille passe à deux colonnes.
 
 ## Ce qui arrive à chaque jalon
 
@@ -27,7 +28,7 @@ Un élément dont le service n'existe pas encore est absent de la page. On n'aff
 
 Le filtre « En stock » de la maquette est abandonné : aucun événement Kafka ne transporte le stock, donc l'index de recherche ne le connaît pas.
 
-La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille. Les trois encarts d'extension de la maquette montrent la progression de la collection, donc ils arrivent en M4. La bannière montre les quatre premières cartes et n'apparaît que sur la première page, sans filtre.
+La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille. La bannière montre les quatre premières cartes et n'apparaît que sur la première page, sans filtre.
 
 ## Recherche et filtres
 
@@ -38,12 +39,21 @@ La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous 
 - Les filtres du thème sont au-dessus des extensions, qui peuvent être plus de 180.
 - Sans recherche, filtre ni tri, les cartes viennent de `catalog`. Si `search` ne répond pas, la boutique reste donc ouverte, sans les filtres.
 
+## Collection
+
+La maquette n'a pas de page pour la collection : elle la montre dans la boutique. La page reprend la mise en page de la boutique, avec la progression à gauche et les cartes à droite.
+
+- La progression compare les cartes différentes possédées à celles en vente. Seules les extensions où la personne possède une carte apparaissent.
+- Une carte possédée peut avoir été retirée de la vente. Elle compte quand même : la progression ne dépasse jamais 100 %, mais une extension peut alors s'afficher complète alors qu'il manque une carte.
+- Une commande confirmée arrive dans la collection un instant plus tard, par Kafka.
+- Trois éléments de la maquette sont absents : les encarts d'extension de l'accueil, remplacés par cette page, la coche « Dans votre collection » et le filtre « Celles qui me manquent ». Les deux derniers demanderaient à `collection` et `search` de croiser leurs données à chaque page.
+
 ## Connexion
 
-- Sans connexion, l'en-tête affiche « Se connecter » à la place de « Commandes », et la fiche « Se connecter pour acheter » à la place de l'achat. Depuis la fiche, on revient sur la fiche. Depuis l'en-tête, on revient à l'accueil.
+- Sans connexion, l'en-tête affiche « Se connecter » à la place de « Collection », « Commandes » et « Panier », et la fiche « Se connecter pour acheter » à la place de l'achat. Depuis la fiche, on revient sur la fiche. Depuis l'en-tête, on revient à l'accueil.
 - Sans connexion, la grille n'a pas de bouton « Ajouter » : il faut passer par la fiche.
-- Une fois connecté, l'en-tête affiche « Commandes », « Panier », l'adresse email (sauf sur téléphone) et « Se déconnecter ».
-- Les pages du panier et des commandes demandent une connexion si on les ouvre sans être connecté.
+- Une fois connecté, l'en-tête affiche « Collection », « Commandes », « Panier », l'adresse email (sauf sur téléphone) et « Se déconnecter ».
+- Les pages du panier, des commandes et de la collection demandent une connexion si on les ouvre sans être connecté.
 - La session dure tant qu'on navigue, et s'arrête après 30 minutes sans activité.
 
 ## Badges

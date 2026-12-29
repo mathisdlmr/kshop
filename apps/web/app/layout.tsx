@@ -52,6 +52,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
             <SearchBox />
             {user ? (
               <nav aria-label="Compte">
+                <Link className="nav" href="/collection">
+                  <Icon name="collection" />
+                  <span className="text">Collection</span>
+                </Link>
                 <Link className="nav" href="/orders">
                   <Icon name="orders" />
                   <span className="text">Commandes</span>
@@ -77,7 +81,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
                 </Link>
                 <span className="email">{user.email}</span>
                 <form action="/api/auth/logout" method="post">
-                  <button className="nav">Se déconnecter</button>
+                  <button className="nav">
+                    <Icon name="logout" />
+                    <span className="text">Se déconnecter</span>
+                  </button>
                 </form>
               </nav>
             ) : (

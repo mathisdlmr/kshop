@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { type Metadata, status } from '@grpc/grpc-js';
 import { CartServiceControllerMethods } from '@kshop/contracts/cart';
 import { CatalogServiceControllerMethods, SaleMode } from '@kshop/contracts/catalog';
+import { CollectionServiceControllerMethods } from '@kshop/contracts/collection';
 import { InventoryServiceControllerMethods } from '@kshop/contracts/inventory';
 import {
   type CreateOrderRequest,
@@ -179,6 +180,25 @@ class FakeSearch {
   }
 }
 
+const OWNED = {
+  products: [
+    { productId: 'known', name: 'Card', imageUrl: '/a.webp', category: 'first', quantity: 2 },
+  ],
+  total: 1,
+  categories: [{ name: 'first', ownedCount: 1 }],
+};
+
+@Controller()
+@CollectionServiceControllerMethods()
+class FakeCollection {
+  getCollection(request: object, metadata?: Metadata) {
+    keep(request, metadata);
+    return OWNED;
+  }
+}
+
+@Module({ controllers: [FakeCollection] })
+class FakeCollectionModule {}
 @Module({ controllers: [FakeSearch] })
 class FakeSearchModule {}
 @Module({ controllers: [FakeCart] })
@@ -234,6 +254,7 @@ beforeAll(async () => {
     PAYMENT_GRPC_URL: '127.0.0.1:50944',
     CART_GRPC_URL: '127.0.0.1:50945',
     SEARCH_GRPC_URL: '127.0.0.1:50946',
+    COLLECTION_GRPC_URL: '127.0.0.1:50947',
     S3_ENDPOINT: 'http://127.0.0.1:50941',
     S3_REGION: 'garage',
     S3_BUCKET: 'images',
@@ -247,6 +268,7 @@ beforeAll(async () => {
     await serve(FakePaymentModule, 'payment'),
     await serve(FakeCartModule, 'cart'),
     await serve(FakeSearchModule, 'search'),
+    await serve(FakeCollectionModule, 'collection'),
   ];
   app = await NestFactory.create(GatewayModule, { logger: false });
   await app.listen(0, '127.0.0.1');
@@ -381,12 +403,21 @@ test('without inventory, products are shown without their stock', async () => {
   });
 });
 
-test('buying, the cart and the orders need a login', async () => {
+test('returns the collection of the user', async () => {
+  const user = [CUSTOMER.sub, CUSTOMER.email];
+  expect(await get('/api/collection')).toEqual({ status: 200, body: OWNED });
+  expect(received).toEqual({ request: { category: '', page: 1, pageSize: 24 }, user });
+  await get('/api/collection?category=first&page=2&pageSize=10');
+  expect(received).toEqual({ request: { category: 'first', page: 2, pageSize: 10 }, user });
+});
+
+test('buying, the cart, the orders and the collection need a login', async () => {
   user = undefined;
   const refused = { status: 401, body: { error: { code: 'UNAUTHENTICATED' } } };
   expect(await send('POST', '/api/checkout', {})).toMatchObject(refused);
   expect(await get('/api/cart')).toMatchObject(refused);
   expect(await get('/api/orders')).toMatchObject(refused);
+  expect(await get('/api/collection')).toMatchObject(refused);
   expect(await get('/api/orders/paid')).toMatchObject(refused);
   expect(await send('PUT', '/api/admin/stock/known', { available: 7 })).toMatchObject(refused);
   expect((await get('/api/products')).status).toBe(200);
