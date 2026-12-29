@@ -131,6 +131,15 @@ test('an existing product can change its sale mode', async () => {
   }
 });
 
+test('changes only the sale mode, and announces it', async () => {
+  const product = await upsert({ attributesJson: '{"hp":60}' });
+  const saleMode = SaleMode.SALE_MODE_AUCTION;
+  const answer = await firstValueFrom(catalog.setSaleMode({ id: product.id, saleMode }));
+  expect(answer.product).toEqual({ ...product, saleMode });
+  const [, { payload }] = await events();
+  expect(payload).toMatchObject({ data: { product_id: product.id, sale_mode: 'auction' } });
+});
+
 test('hidden products are absent from lists but can be read by id', async () => {
   const hidden = await upsert({ saleMode: SaleMode.SALE_MODE_HIDDEN });
   expect(await list()).toEqual({ products: [], total: 0, categories: [] });
@@ -158,6 +167,10 @@ test('lists by page and category, with every category', async () => {
 });
 
 test('an unknown product is NOT_FOUND', async () => {
+  const change = { id: UNKNOWN_ID, saleMode: SaleMode.SALE_MODE_AUCTION };
+  await expect(firstValueFrom(catalog.setSaleMode(change))).rejects.toMatchObject({
+    code: status.NOT_FOUND,
+  });
   await expect(firstValueFrom(catalog.getProduct({ id: UNKNOWN_ID }))).rejects.toMatchObject({
     code: status.NOT_FOUND,
   });
@@ -175,6 +188,13 @@ test.each<[string, () => Promise<unknown>]>([
   ['missing image', () => upsert({ imageUrl: '' })],
   ['missing category', () => upsert({ category: '' })],
   ['unknown sale mode', () => upsert({ saleMode: 7 as SaleMode })],
+  [
+    'no sale mode to set',
+    () =>
+      firstValueFrom(
+        catalog.setSaleMode({ id: UNKNOWN_ID, saleMode: SaleMode.SALE_MODE_UNSPECIFIED }),
+      ),
+  ],
   ['price above 2^53', () => upsert({ priceCents: 2 ** 60 })],
   ['free product', () => upsert({ priceCents: 0 })],
   ['broken attributes', () => upsert({ attributesJson: '{' })],

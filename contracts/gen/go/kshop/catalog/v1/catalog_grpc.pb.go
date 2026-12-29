@@ -23,6 +23,7 @@ const (
 	CatalogService_GetProducts_FullMethodName   = "/kshop.catalog.v1.CatalogService/GetProducts"
 	CatalogService_ListProducts_FullMethodName  = "/kshop.catalog.v1.CatalogService/ListProducts"
 	CatalogService_UpsertProduct_FullMethodName = "/kshop.catalog.v1.CatalogService/UpsertProduct"
+	CatalogService_SetSaleMode_FullMethodName   = "/kshop.catalog.v1.CatalogService/SetSaleMode"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -40,6 +41,9 @@ type CatalogServiceClient interface {
 	ListProducts(ctx context.Context, in *ListProductsRequest, opts ...grpc.CallOption) (*ListProductsResponse, error)
 	// Creates the product, or updates the one with the same sku.
 	UpsertProduct(ctx context.Context, in *UpsertProductRequest, opts ...grpc.CallOption) (*UpsertProductResponse, error)
+	// Changes how a product is sold, and nothing else. A repeated call only announces the product again.
+	// Fails with NOT_FOUND if the product does not exist.
+	SetSaleMode(ctx context.Context, in *SetSaleModeRequest, opts ...grpc.CallOption) (*SetSaleModeResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -90,6 +94,16 @@ func (c *catalogServiceClient) UpsertProduct(ctx context.Context, in *UpsertProd
 	return out, nil
 }
 
+func (c *catalogServiceClient) SetSaleMode(ctx context.Context, in *SetSaleModeRequest, opts ...grpc.CallOption) (*SetSaleModeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetSaleModeResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SetSaleMode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -105,6 +119,9 @@ type CatalogServiceServer interface {
 	ListProducts(context.Context, *ListProductsRequest) (*ListProductsResponse, error)
 	// Creates the product, or updates the one with the same sku.
 	UpsertProduct(context.Context, *UpsertProductRequest) (*UpsertProductResponse, error)
+	// Changes how a product is sold, and nothing else. A repeated call only announces the product again.
+	// Fails with NOT_FOUND if the product does not exist.
+	SetSaleMode(context.Context, *SetSaleModeRequest) (*SetSaleModeResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -126,6 +143,9 @@ func (UnimplementedCatalogServiceServer) ListProducts(context.Context, *ListProd
 }
 func (UnimplementedCatalogServiceServer) UpsertProduct(context.Context, *UpsertProductRequest) (*UpsertProductResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpsertProduct not implemented")
+}
+func (UnimplementedCatalogServiceServer) SetSaleMode(context.Context, *SetSaleModeRequest) (*SetSaleModeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetSaleMode not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -220,6 +240,24 @@ func _CatalogService_UpsertProduct_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_SetSaleMode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetSaleModeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SetSaleMode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SetSaleMode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SetSaleMode(ctx, req.(*SetSaleModeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -242,6 +280,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpsertProduct",
 			Handler:    _CatalogService_UpsertProduct_Handler,
+		},
+		{
+			MethodName: "SetSaleMode",
+			Handler:    _CatalogService_SetSaleMode_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

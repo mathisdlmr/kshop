@@ -85,6 +85,16 @@ export class CatalogService implements OnApplicationShutdown {
     });
   }
 
+  setSaleMode(id: string, saleMode: SaleMode) {
+    checkIds([id]);
+    return this.prisma.$transaction(async (tx) => {
+      const [product] = await tx.product.updateManyAndReturn({ where: { id }, data: { saleMode } });
+      if (!product) throw refuse(status.NOT_FOUND, `no product ${id}`);
+      await announce(tx, product);
+      return product;
+    });
+  }
+
   async checkDatabase() {
     await this.prisma.$queryRaw`SELECT 1`;
   }

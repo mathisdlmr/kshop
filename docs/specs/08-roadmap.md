@@ -141,7 +141,7 @@ En parallèle : 4.9 avec 4.5 à 4.8, dans son dossier. Les commandes antérieure
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
 | [x] | 5.1 Contrats : `auction.proto`, exemple JSON de `order.create`. Tables de `auction` dans la spec 04 | `buf lint` et le test des exemples passent | [ADR 0016](../adr/0016-encheres.md) accepté |
-| [ ] | 5.2 `SetSaleMode` dans `catalog`, contrat et code : passer une carte aux enchères, la masquer ou la remettre en vente | Après l'appel, la carte n'est plus achetable directement, et la recherche connaît son nouvel état | 5.1 |
+| [x] | 5.2 `SetSaleMode` dans `catalog`, contrat et code : passer une carte aux enchères, la masquer ou la remettre en vente | Après l'appel, la carte n'est plus achetable directement, et la recherche connaît son nouvel état | 5.1 |
 | [ ] | 5.3 Service `auction` : créer, lire, lister, offrir | Deux offres identiques envoyées en même temps : une seule est acceptée. Une offre trop basse ou trop tardive est refusée | 5.2 |
 | [ ] | 5.4 Clôture : boucle d'une seconde, `order.create`, et sa réception dans `order` | `auction` arrêté pendant la fin d'une enchère : au redémarrage, la personne gagnante a sa commande, une seule fois | 5.3 |
 

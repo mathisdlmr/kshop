@@ -12,12 +12,13 @@ Contrat : [catalog.proto](../../contracts/proto/kshop/catalog/v1/catalog.proto).
 | `GetProducts` | les produits trouvés parmi 100 `id` au plus |
 | `ListProducts` | une page de produits visibles, le total et les catégories |
 | `UpsertProduct` | crée le produit, ou met à jour celui qui a le même `sku` |
+| `SetSaleMode` | vente directe, enchères ou masqué, sans toucher au reste |
 
 Une requête mal formée donne `INVALID_ARGUMENT`. Le service ne reçoit aucun message.
 
 ## Événement Kafka
 
-Chaque `UpsertProduct` annonce le produit entier, `product.upserted`, dans le topic `catalog.events`, même si rien n'a changé. Relancer l'importeur republie donc tout le catalogue. L'événement est écrit dans la table `outbox` avec le produit, puis publié par [outbox-relay](../outbox-relay/README.md). La clé est l'identifiant du produit : Kafka garde au moins le dernier message de chacun.
+Chaque `UpsertProduct` ou `SetSaleMode` annonce le produit entier, `product.upserted`, dans le topic `catalog.events`, même si rien n'a changé. Relancer l'importeur republie donc tout le catalogue. L'événement est écrit dans la table `outbox` avec le produit, puis publié par [outbox-relay](../outbox-relay/README.md). La clé est l'identifiant du produit : Kafka garde au moins le dernier message de chacun.
 
 ## Fichiers
 
