@@ -1,0 +1,43 @@
+// Reference: docs/specs/04-donnees.md. The CHECK constraints and the partial index of auctions are
+// in the SQL of the migration.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Auction {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  name          String
+  imageUrl      String   @map("image_url")
+  category      String
+  status        String
+  startCents    BigInt   @map("start_cents")
+  bestCents     BigInt?  @map("best_cents") // empty without any offer, like the next two
+  bestUserId    String?  @map("best_user_id")
+  bestUserEmail String?  @map("best_user_email")
+  endsAt        DateTime @map("ends_at") @db.Timestamptz
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  bids          Bid[]
+
+  @@map("auctions")
+}
+
+// Rows are added, never changed.
+model Bid {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  auction     Auction  @relation(fields: [auctionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  auctionId   String   @map("auction_id") @db.Uuid
+  userId      String   @map("user_id")
+  amountCents BigInt   @map("amount_cents")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([auctionId, amountCents])
+  @@map("bids")
+}

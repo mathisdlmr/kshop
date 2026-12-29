@@ -12,7 +12,7 @@ La ligne de l'enchère contient la meilleure offre. Une nouvelle offre la rempla
 
 ```sql
 UPDATE auctions SET best_cents = $2, best_user_id = $3, best_user_email = $4
-WHERE id = $1 AND status = 'OPEN' AND ends_at > now()
+WHERE id = $1 AND status = 'OPEN' AND ends_at > clock_timestamp()
   AND $2 >= start_cents AND (best_cents IS NULL OR $2 > best_cents);
 ```
 
@@ -20,7 +20,7 @@ WHERE id = $1 AND status = 'OPEN' AND ends_at > now()
 - La même transaction ajoute l'offre à la table `bids`, dont les lignes ne changent jamais.
 - Pour la clôture, chaque seconde, une requête passe à `CLOSED` les enchères `OPEN` dont l'heure est passée et renvoie leur meilleure offre (`UPDATE ... RETURNING`). La même transaction écrit `order.create` pour la personne gagnante. Au redémarrage, cette même requête trouve celles qui se sont terminées pendant l'arrêt : il n'y a pas de code spécial.
 - `catalog` gagne une opération, `SetSaleMode`, pour retirer la carte de la vente directe. `UpsertProduct` obligerait `auction` à renvoyer tout le produit.
-- L'heure est toujours celle de PostgreSQL, jamais celle du service ou du navigateur.
+- La fin se juge à l'heure de PostgreSQL, jamais à celle du service ou du navigateur. `clock_timestamp()` donne l'heure réelle, même si l'offre a attendu le verrou. `now()` donnerait celle du début de la transaction.
 - `order.create` contient le nom, l'image et l'extension de la carte. `order` crée donc la commande sans appeler personne, et un message reçu deux fois donne une seule commande.
 
 Options écartées :

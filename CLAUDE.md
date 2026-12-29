@@ -4,7 +4,7 @@ Boutique de cartes Pokémon en microservices, pour apprendre le back-end et le s
 
 **Règle prioritaire : chaque service doit être facile à lire pour quelqu'un qui fait de l'infra.** Entre deux solutions, prendre la plus simple à lire. Le projet sert à apprendre : expliquer les choix non évidents dans le compte rendu de tâche.
 
-État : M1, M2 et M3 terminés, sauf les bilans 1.11, 2.15 et 3.10 : l'utilisateur rédige lui-même `docs/bilan.md`. Prochaines tâches : 5.3 de la roadmap, et la vérification de 4.13 sur le cluster. Mettre cette ligne à jour en fin de tâche.
+État : M1, M2 et M3 terminés, sauf les bilans 1.11, 2.15 et 3.10 : l'utilisateur rédige lui-même `docs/bilan.md`. Prochaines tâches : 5.4 de la roadmap, et la vérification de 4.13 sur le cluster. Mettre cette ligne à jour en fin de tâche.
 
 ## Où trouver quoi
 
