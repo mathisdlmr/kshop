@@ -6,7 +6,8 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "generate": "buf generate && pnpm --filter @kshop/contracts build",
+    "generate": "buf generate && pnpm generate:python && pnpm --filter @kshop/contracts build",
+    "generate:python": "services/analytics/.venv/bin/python -m grpc_tools.protoc -I contracts/proto --python_out=contracts/gen/python --grpc_python_out=contracts/gen/python kshop/analytics/v1/analytics.proto",
     "lint": "eslint . && prettier --check . && buf lint",
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",

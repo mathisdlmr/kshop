@@ -318,6 +318,39 @@ services:
       collection-migrate: { condition: service_completed_successfully }
       kafka: { condition: service_healthy }
 
+  analytics-migrate:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-analytics:${TAG:-dev}
+    build: { target: analytics }
+    command: [python, main.py, migrate]
+    environment: &analytics-env
+      ANALYTICS_DATABASE_URL: postgresql://analytics:analytics@postgres:5432/analytics
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  analytics:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-analytics:${TAG:-dev}
+    build: { target: analytics }
+    environment:
+      <<: [*analytics-env, *tracing]
+      KAFKA_BROKER: kafka:19092
+    ports: ['127.0.0.1:50058:50058']
+    healthcheck:
+      <<: *healthcheck
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import urllib.request; urllib.request.urlopen('http://localhost:9058/healthz')",
+        ]
+    depends_on:
+      analytics-migrate: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+
   search:
     <<: *restricted
     profiles: [shop]

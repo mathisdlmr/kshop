@@ -3,6 +3,9 @@
 **/.next
 **/generated
 **/*.tsbuildinfo
+**/.venv
+**/__pycache__
+**/test_*.py
 .git
 .github
 .claude

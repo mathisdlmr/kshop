@@ -1,0 +1,9 @@
+[tool.pytest.ini_options]
+pythonpath = [".", "../../contracts/gen/python"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I", "B", "UP"] # sorted imports, likely bugs, old syntax
+ignore = ["BLE001"] # "except Exception": a service logs any error and goes on

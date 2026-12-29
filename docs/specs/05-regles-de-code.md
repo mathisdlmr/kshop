@@ -30,7 +30,7 @@ services/inventory/                services/order/
   README.md
 ```
 
-Un fichier inutile n'est pas créé : `catalog` n'a pas de consommateur. `analytics` (Python) suit le modèle Go : `main.py`, `grpc_server.py`, `consumer.py`, `service.py`, `store.py`.
+Un fichier inutile n'est pas créé : `catalog` n'a pas de consommateur. `analytics` (Python) suit le modèle Go : `main.py`, `grpc_server.py`, `consumer.py`, `store.py`.
 
 ## Langues
 
@@ -51,6 +51,14 @@ Le code, les commentaires, les logs, les branches et les commits sont en anglais
 - Une erreur est traitée ou renvoyée avec son contexte : `fmt.Errorf("reserve order %s: %w", id, err)`.
 - Pas d'interface déclarée uniquement pour simuler un composant dans un test.
 
+## Python
+
+- `analytics` est le seul service Python. Ce que `go-kit` et `nest-kit` donnent aux autres est donc dans son dossier : `reader.py` pour Kafka, `observability.py` pour les logs, les traces et `/healthz`. On en fera une bibliothèque au deuxième service.
+- Les bibliothèques sont installées par `pip` dans `services/analytics/.venv`, avec les versions de `requirements.txt`. `requirements-dev.txt` ajoute les outils de test.
+- Ruff vérifie et met en forme le code.
+- SQL écrit à la main avec psycopg, sans ORM. Du code synchrone, sans `asyncio` : il se lit de haut en bas.
+- `pnpm generate` a besoin du `.venv` pour écrire `contracts/gen/python`.
+
 ## Versions
 
 Les versions sont épinglées dans les fichiers du dépôt et suivies par Renovate. Celles relevées le 2026-12-23 servent de point de départ :
@@ -65,6 +73,7 @@ Les versions sont épinglées dans les fichiers du dépôt et suivies par Renova
 | pgx | 5.11 | buf | 1.76 |
 | amqplib | 2.4 | amqp091-go | 1.17 |
 | franz-go | 1.22 | goose | 3.30 |
+| Python | 3.15 | confluent-kafka | 2.16 |
 
 Prisma reste en 7.10. La version 8 remplace le client et les commandes de migration, et son guide de migration ne dit pas comment garder les contraintes `CHECK` écrites à la main. À revoir quand ce sera documenté.
 
