@@ -9,7 +9,7 @@ flowchart LR
   order <-->|RabbitMQ| inventory & payment
   order -->|RabbitMQ| notification
   auction -->|RabbitMQ| order & notification
-  catalog & order & auction -->|Kafka| k[(topics)]
+  catalog & order -->|Kafka| k[(topics)]
   k --> search & collection & analytics
 ```
 

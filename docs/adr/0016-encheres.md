@@ -1,6 +1,6 @@
 # 0016 : PostgreSQL arbitre les offres et la clôture des enchères
 
-Statut : proposé (2026-12-29)
+Statut : accepté (2026-12-29)
 
 ## Problème
 
