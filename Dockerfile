@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
-# Every image: one common build for TypeScript, one for Go, then one stage per image.
+# Every image: one common build per language, then one stage per image.
 #   docker build --target gateway .
 ARG NODE_IMAGE=node:22-trixie-slim
+ARG PYTHON_IMAGE=python:3.15-slim-trixie
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /repo
@@ -116,3 +117,20 @@ CMD ["search"]
 FROM go-runtime AS outbox-relay
 COPY --from=go-build /out/outbox-relay /usr/local/bin/
 CMD ["outbox-relay"]
+
+# Not Alpine: confluent-kafka is published without its C library for it.
+FROM ${PYTHON_IMAGE} AS python-build
+COPY services/analytics/requirements.txt .
+RUN pip install --no-cache-dir --only-binary :all: --target /out -r requirements.txt
+
+FROM ${PYTHON_IMAGE} AS analytics
+# pip is never used at runtime.
+RUN pip uninstall --yes --root-user-action ignore pip
+WORKDIR /app
+COPY --from=python-build /out /deps
+COPY contracts/gen/python /contracts
+COPY services/analytics .
+ENV PYTHONPATH=/deps:/contracts
+USER 1000
+# Migrations: python main.py migrate
+CMD ["python", "main.py"]

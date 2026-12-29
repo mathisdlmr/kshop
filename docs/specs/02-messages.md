@@ -121,7 +121,7 @@ commit
 ack
 ```
 
-Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cette séquence. Côté NestJS, c'est `handleAnswer`, dans `services/order/src/order.service.ts` : chaque service a son propre client Prisma, donc `nest-kit` ne peut pas s'en charger.
+Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cette séquence. Côté NestJS, c'est `handleAnswer`, dans `services/order/src/order.service.ts`, et côté Python `handle_event`, dans `services/analytics/consumer.py`. Chaque service NestJS a son propre client Prisma, donc `nest-kit` ne peut pas s'en charger.
 
 `notification` fait exception. Un email ne s'annule pas avec une transaction, donc il envoie puis enregistre l'`id`. Un arrêt entre les deux produit un email en double, ce qui est accepté : un email perdu gênerait davantage.
 
@@ -134,7 +134,7 @@ Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cett
 | `auctions.events` | `bid.placed`, `auction.closed` | identifiant de l'enchère | analytics | `retention.ms=-1` |
 
 - En local, `deploy/local/kafka-topics.sh` crée `catalog.events` et `orders.events` (`auctions.events` viendra en M5). Kafka refuse un topic inconnu : une faute dans un nom ne crée pas de topic vide.
-- Un lecteur avance seulement quand il a fini de traiter le message ([ADR 0015](../adr/0015-lecteurs-kafka.md)). Pour les services Go, c'est `Reader`, dans `packages/go-kit/kafka.go`.
+- Un lecteur avance seulement quand il a fini de traiter le message ([ADR 0015](../adr/0015-lecteurs-kafka.md)). Pour les services Go, c'est `Reader`, dans `packages/go-kit/kafka.go`. Pour `analytics`, c'est `read_topic`, dans `services/analytics/reader.py`.
 - La conservation illimitée permet de reconstruire `collection` et `analytics` en relisant Kafka. La valeur par défaut est de 7 jours.
 - Un événement contient toutes les données utiles : le lecteur ne rappelle jamais le service d'origine.
 - L'email de l'utilisateur n'est jamais écrit dans Kafka, où rien ne s'efface.

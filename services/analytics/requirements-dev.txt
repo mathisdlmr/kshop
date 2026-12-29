@@ -1,0 +1,5 @@
+-r requirements.txt
+grpcio-tools==1.86.1
+pytest==9.2.0
+ruff==0.17.8
+testcontainers==4.16.0

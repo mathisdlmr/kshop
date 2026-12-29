@@ -23,14 +23,27 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15'
       - run: pnpm install --frozen-lockfile
+      - name: Install the Python libraries
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --only-binary :all: -r requirements-dev.txt
+        working-directory: services/analytics
       - run: pnpm lint
+      - name: Lint Python
+        run: .venv/bin/ruff check . && .venv/bin/ruff format --check .
+        working-directory: services/analytics
       - name: Generated code matches the contracts
         run: pnpm generate && git add -N contracts/gen && git diff --exit-code HEAD -- contracts/gen
       - run: pnpm typecheck
       - run: go vet ./...
       - run: pnpm test
       - run: go test ./...
+      - run: .venv/bin/pytest
+        working-directory: services/analytics
       - run: ./scripts/check-simplicity.sh
 
   chart:
@@ -70,7 +83,7 @@ jobs:
           docker compose up -d --wait postgres garage kafka
           ./deploy/local/garage-init.sh
           ./deploy/local/kafka-topics.sh
-          docker compose up -d --wait web catalog-relay order order-relay inventory inventory-relay payment payment-relay cart search collection notification
+          docker compose up -d --wait web catalog-relay order order-relay inventory inventory-relay payment payment-relay cart search collection analytics notification
       - run: ./scripts/smoke-test.sh
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -84,7 +97,7 @@ jobs:
         run: docker compose logs
       - name: Scan with Trivy (fails on a serious vulnerability that has a fix)
         run: |
-          for image in catalog order inventory payment cart search collection notification outbox-relay gateway web importer; do
+          for image in catalog order inventory payment cart search collection analytics notification outbox-relay gateway web importer; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache "$TRIVY" \
               image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln \
               "ghcr.io/mathisdlmr/kshop-$image:$TAG"
@@ -95,6 +108,6 @@ jobs:
         if: github.event_name == 'push'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          for image in catalog order inventory payment cart search collection notification outbox-relay gateway web importer; do
+          for image in catalog order inventory payment cart search collection analytics notification outbox-relay gateway web importer; do
             docker push "ghcr.io/mathisdlmr/kshop-$image:$TAG"
           done

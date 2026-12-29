@@ -1,0 +1,9 @@
+confluent-kafka==2.16.2
+grpcio==1.86.1
+opentelemetry-exporter-otlp-proto-http==1.46.2
+opentelemetry-instrumentation-grpc==0.67b2
+opentelemetry-sdk==1.46.2
+prometheus-client==0.27.0
+protobuf==7.37.1
+psycopg[binary]==3.3.11
+psycopg-pool==3.3.4
