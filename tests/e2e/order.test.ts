@@ -2,49 +2,63 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import { saveCard } from './catalog.js';
 import { deleteAccount, login, register } from './login.js';
 
-// Buys a made-up card in the shop started by `docker compose --profile shop up -d --wait`.
+// Buys made-up cards in the shop started by `docker compose --profile shop up -d --wait`.
 const SHOP = 'http://localhost:4000/api';
 const MAILPIT = 'http://localhost:8026/api/v1';
 const DATABASES = ['order', 'inventory', 'payment']; // those with an outbox
 const WAIT = { timeout: 30_000, interval: 200 };
-const productId = randomUUID();
-const newcomer = `e2e-${productId}@example.com`; // the account that a test creates
+const run = randomUUID();
+const CARD = { sku: `e2e-${run}`, name: 'Zorglubine E2E' };
+const OTHER_CARD = { sku: `e2e-${run}-2`, name: 'Bulgroz E2E' };
+let productId: string;
+let otherId: string;
+const newcomer = `e2e-${run}@example.com`; // the account that a test creates
 let customer: string; // the cookies of each account
 let admin: string;
 
 beforeAll(async () => {
   customer = await login(SHOP, 'customer@example.com', 'customer');
   admin = await login(SHOP, 'admin@example.com', 'admin');
-  sql(
-    'catalog',
-    `INSERT INTO products (id, sku, name, price_cents, image_url, category, sale_mode)
-     VALUES ('${productId}', 'e2e-${productId}', 'E2E', 250, '/api/images/none.webp', 'E2E', 'direct')`,
-  );
+  productId = await saveCard(CARD.sku, CARD.name, 'DIRECT');
+  otherId = await saveCard(OTHER_CARD.sku, OTHER_CARD.name, 'DIRECT');
 });
 
-beforeEach(() => call('PUT', `/admin/stock/${productId}`, { available: 5 }, admin));
+beforeEach(async () => {
+  await call('PUT', `/admin/stock/${productId}`, { available: 5 }, admin);
+  await call('PUT', `/admin/stock/${otherId}`, { available: 5 }, admin);
+});
 
-// Deletes the card, its orders with their emails, and the new account. Only the ids in
-// processed_messages stay.
+// Deletes the cards, their orders with their emails, and the new account. The ids in
+// processed_messages stay, and the events in Kafka too.
 afterAll(async () => {
+  if (!otherId) return; // beforeAll failed: its error is the one to read
   const orders = sql('order', `SELECT order_id FROM order_lines WHERE product_id = '${productId}'`);
   const ids = orders.split('\n').map((id) => `'${id}'`);
+  const cards = `'${productId}', '${otherId}'`;
   for (const database of DATABASES) {
     sql(database, `DELETE FROM outbox WHERE payload->'data'->>'order_id' IN (${ids})`);
     // The email of an order names it one level deeper.
     sql(database, `DELETE FROM outbox WHERE payload#>>'{data,params,order_id}' IN (${ids})`);
   }
-  sql('order', `DELETE FROM order_lines WHERE product_id = '${productId}'`);
+  sql('order', `DELETE FROM order_lines WHERE product_id IN (${cards})`);
   sql('order', `DELETE FROM orders WHERE id::text IN (${ids})`);
   sql('payment', `DELETE FROM payments WHERE order_id::text IN (${ids})`);
-  sql('inventory', `DELETE FROM reservations WHERE product_id = '${productId}'`);
-  sql('inventory', `DELETE FROM stock WHERE product_id = '${productId}'`);
-  sql('collection', `DELETE FROM owned_products WHERE product_id = '${productId}'`);
-  sql('catalog', `DELETE FROM products WHERE id = '${productId}'`);
+  sql('inventory', `DELETE FROM reservations WHERE product_id IN (${cards})`);
+  sql('inventory', `DELETE FROM stock WHERE product_id IN (${cards})`);
+  sql('collection', `DELETE FROM owned_products WHERE product_id IN (${cards})`);
+  sql('analytics', `DELETE FROM sales WHERE product_id IN (${cards})`);
+  sql('analytics', `DELETE FROM orders WHERE id::text IN (${ids})`);
   await deleteAccount(newcomer);
-  await searchEmails('E2E', 'DELETE'); // the name of the card
+  await searchEmails('E2E', 'DELETE'); // the name of the cards
+  // Hidden first: this is how a card leaves the search.
+  await saveCard(CARD.sku, CARD.name, 'HIDDEN');
+  await saveCard(OTHER_CARD.sku, OTHER_CARD.name, 'HIDDEN');
+  await vi.waitFor(async () => expect(await search('E2E')).toEqual([]), WAIT);
+  sql('catalog', `DELETE FROM outbox WHERE payload->'data'->>'product_id' IN (${cards})`);
+  sql('catalog', `DELETE FROM products WHERE id IN (${cards})`);
 });
 
 test('a newcomer registers, fills the cart, buys it and receives an email', async () => {
@@ -69,7 +83,7 @@ test('a newcomer registers, fills the cart, buys it and receives an email', asyn
     return found;
   }, WAIT);
   expect(messages[0].Subject).toBe(`Commande ${id.slice(-8)} confirmée`);
-  expect(messages[0].Snippet).toContain('E2E × 2');
+  expect(messages[0].Snippet).toContain(`${CARD.name} × 2`);
   expect(await call('GET', `/orders/${id}`, undefined, cookie)).toMatchObject({
     status: 'CONFIRMED',
     totalCents: 500,
@@ -104,6 +118,38 @@ test('an accepted payment confirms the order and sells the cards', async () => {
   );
   expect(traces).toHaveLength(7);
   expect(new Set(traces)).toEqual(new Set([expect.stringMatching(/^[0-9a-f]{32}$/)]));
+});
+
+test('Kafka tells search, collection and analytics what happened', async () => {
+  // With a typing mistake.
+  await vi.waitFor(async () => expect(await search('zorgloubine')).toEqual([productId]), WAIT);
+
+  // The two cards in the same order.
+  const { id } = await call('POST', '/checkout', {
+    lines: [productId, otherId].map((bought) => ({ productId: bought, quantity: 1 })),
+    paymentMethod: 'test_success',
+  });
+  await vi.waitFor(async () => {
+    const { products } = await call('GET', '/collection?category=E2E&pageSize=100');
+    expect(products).toContainEqual(expect.objectContaining({ productId: otherId, quantity: 1 }));
+    expect(await recommendations()).toEqual([otherId]);
+    expect(sql('analytics', `SELECT status, total_cents FROM orders WHERE id = '${id}'`)).toBe(
+      'CONFIRMED|500',
+    );
+  }, WAIT);
+  const stats = await call('GET', '/admin/stats', undefined, admin);
+  expect(stats.confirmedOrders).toBeGreaterThan(0);
+  await expect(call('GET', '/admin/stats')).rejects.toThrow('403');
+
+  // A hidden card can no longer be found nor recommended.
+  await saveCard(OTHER_CARD.sku, OTHER_CARD.name, 'HIDDEN');
+  await vi.waitFor(async () => expect(await search('bulgroz')).toEqual([]), WAIT);
+  expect(await recommendations()).toEqual([]);
+
+  async function recommendations() {
+    const { products } = await call('GET', `/products/${productId}/recommendations`);
+    return products.map((product: { id: string }) => product.id);
+  }
 });
 
 test('a declined payment cancels the order and gives the cards back', async () => {
@@ -143,6 +189,7 @@ test('messages received twice change nothing', async () => {
         await call('GET', `/orders/${cancelled}`),
       ],
       stock: stock(),
+      owned: sql('collection', `SELECT * FROM owned_products WHERE product_id = '${productId}'`),
       messages: DATABASES.map((name) => sql(name, `SELECT count(*) FROM outbox WHERE ${mine}`)),
       queues: compose('rabbitmq', 'rabbitmqctl', '-s', 'list_queues', 'name', 'messages')
         .split('\n')
@@ -169,6 +216,13 @@ async function call(method: string, path: string, body?: object, cookie = custom
   const text = await response.text();
   if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${text}`);
   return JSON.parse(text);
+}
+
+// The ids of the cards of this test that the shop finds.
+async function search(text: string) {
+  const { products } = await call('GET', `/search?category=E2E&pageSize=100&q=${text}`);
+  const ids = products.map((product: { id: string }) => product.id);
+  return ids.filter((id: string) => id === productId || id === otherId);
 }
 
 // Mailpit keeps every email of the shop. DELETE removes those it finds.

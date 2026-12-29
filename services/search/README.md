@@ -55,12 +55,4 @@ grpcurl -plaintext -import-path contracts/proto -proto kshop/search/v1/search.pr
 
 ## Reconstruire l'index
 
-Kafka refuse de déplacer un groupe tant que son lecteur tourne, donc on arrête `search` d'abord. Avec la boutique en conteneurs :
-
-```sh
-docker compose --profile shop stop search
-curl -X DELETE -H 'Authorization: Bearer kshop-local-key' http://localhost:7700/indexes/products
-docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
-  --group search --topic catalog.events --reset-offsets --to-earliest --execute
-docker compose --profile shop start search
-```
+Kafka garde tous les produits : l'index peut être effacé, puis rempli à nouveau. La procédure est dans [relecture-kafka](../../docs/runbooks/relecture-kafka.md).

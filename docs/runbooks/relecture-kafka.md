@@ -1,0 +1,100 @@
+# Relire Kafka depuis le début
+
+`search`, `collection` et `analytics` remplissent leur index ou leurs tables en lisant Kafka. Kafka garde toutes les commandes, et au moins le dernier état de chaque produit : on peut donc effacer ce qu'un service a écrit, puis lui faire tout relire.
+
+## Quand le faire
+
+| Situation | Service |
+|---|---|
+| l'index de Meilisearch est perdu ou abîmé | `search` |
+| un log `message skipped: unreadable`, une fois le code corrigé | celui qui a écrit ce log |
+| une correction du code change ce que le service enregistre | ce service |
+
+Un service en retard n'en a pas besoin : il rattrape seul. Le retard est dans la colonne `LAG` de cette commande, une ligne par service :
+
+```sh
+docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --all-groups --describe
+```
+
+## Pendant la relecture
+
+La boutique reste ouverte, et les achats aussi. Seul ce que donne le service manque ou reste incomplet jusqu'à la fin.
+
+| Service | Ce qui manque | Durée |
+|---|---|---|
+| `search` | recherche, filtres et tri | 30 secondes pour 576 cartes, environ 20 minutes pour toutes les éditions |
+| `collection` | cartes possédées | quelques secondes pour 200 événements |
+| `analytics` | ventes et cartes achetées ensemble | quelques secondes pour 200 événements |
+
+## Reconstruire l'index de `search`
+
+Les commandes sont pour la boutique locale, lancée avec `docker compose --profile shop up -d --wait`. Elles se lancent depuis la racine du dépôt et demandent `jq`.
+
+1. **Arrêter le service.** Kafka refuse de déplacer un groupe tant que son lecteur tourne.
+
+   ```sh
+   docker compose --profile shop stop search
+   ```
+
+2. **Supprimer l'index.**
+
+   ```sh
+   curl -X DELETE -H 'Authorization: Bearer kshop-local-key' http://localhost:7700/indexes/products
+   ```
+
+3. **Remettre le groupe au début.** La colonne `NEW-OFFSET` doit afficher le premier message du topic, donc 0 en général.
+
+   ```sh
+   docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+     --group search --topic catalog.events --reset-offsets --to-earliest --execute
+   ```
+
+   Si Kafka répond que le groupe n'est pas inactif, attendre quelques secondes et recommencer.
+
+4. **Redémarrer**, puis attendre que `LAG` soit à 0.
+
+   ```sh
+   docker compose --profile shop start search      # si le code a changé : up -d --build search
+   docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+     --group search --describe
+   ```
+
+5. **Comparer** l'index avec les produits visibles de `catalog`. `diff` ne doit rien afficher.
+
+   ```sh
+   diff <(docker compose exec -T postgres psql -U catalog -qAt \
+            -c "SELECT id FROM products WHERE sale_mode <> 'hidden'" | sort) \
+        <(curl -s -H 'Authorization: Bearer kshop-local-key' \
+            'http://localhost:7700/indexes/products/documents?fields=product_id&limit=100000' |
+            jq -r '.results[].product_id' | sort) && echo identiques
+   ```
+
+## Reconstruire `collection` ou `analytics`
+
+Mêmes étapes, avec trois différences :
+
+- remplacer `search` par `collection` ou `analytics` dans les commandes, et `catalog.events` par `orders.events` ;
+- à l'étape 2, vider les tables du service au lieu de supprimer l'index ;
+- à l'étape 5, comparer les chiffres d'avant et d'après.
+
+`processed_messages` doit être vidée aussi : sinon le service croit avoir déjà traité chaque événement et les ignore tous. Si le groupe n'est pas remis au début, les tables restent vides.
+
+Pour `collection`, noter les chiffres, puis vider une fois le service arrêté :
+
+```sh
+docker compose exec postgres psql -U collection -c 'SELECT count(*), sum(quantity) FROM owned_products'
+docker compose exec postgres psql -U collection -c 'TRUNCATE owned_products, processed_messages'
+```
+
+Pour `analytics` :
+
+```sh
+docker compose exec postgres psql -U analytics -c 'SELECT status, count(*), sum(total_cents) FROM orders GROUP BY status'
+docker compose exec postgres psql -U analytics -c 'TRUNCATE orders, sales, processed_messages'
+```
+
+Les chiffres peuvent être plus élevés qu'avant si `pnpm test:e2e` a tourné. Il efface ses cartes des tables, pas de Kafka : la relecture les fait revenir.
+
+## Sur le cluster
+
+À écrire avec le déploiement de Kafka (tâche 4.13).

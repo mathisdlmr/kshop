@@ -129,7 +129,7 @@ En parallèle : 4.9 avec 4.5 à 4.8, dans son dossier. Les commandes antérieure
 
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
-| [ ] | 4.11 Scénario complet dans `tests/e2e`, et `docs/runbooks/relecture-kafka.md` : supprimer l'index, remettre le groupe au début, comparer | `pnpm test:e2e` passe. L'index reconstruit contient les mêmes produits | 4.6, 4.8, 4.10 |
+| [x] | 4.11 Scénario complet dans `tests/e2e`, et `docs/runbooks/relecture-kafka.md` : supprimer l'index, remettre le groupe au début, comparer | `pnpm test:e2e` passe. L'index reconstruit contient les mêmes produits | 4.6, 4.8, 4.10 |
 | [ ] | 4.12 Mesure et alerte sur le retard des lecteurs | Un lecteur arrêté rend l'alerte active | 4.11 |
 | [ ] | 4.13 Déploiement : Strimzi, `KafkaTopic`, Meilisearch, trois services, relais de `catalog`, PR dans `k3s-project`, nouvel import | Critère de fin du jalon, vérifié sur le cluster | 4.12 |
 | [ ] | 4.14 Bilan M4, « Ce qu'on a appris » des ADR 0002, 0008, 0011 et 0015 | `docs/bilan.md` à jour | 4.13 |

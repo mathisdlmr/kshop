@@ -95,7 +95,7 @@ Plusieurs de ces versions majeures sont récentes. Avant d'utiliser une de leurs
 |---|---|---|
 | Logique d'un service | Vitest, `go test`, pytest | transitions, calculs, refus |
 | Intégration | Testcontainers (PostgreSQL, RabbitMQ réels) | SQL, transactions, reprises, DLQ |
-| Scénario complet | Vitest dans `tests/e2e/`, contre la boutique lancée avec compose, en local et en CI | inscription, panier, achat et email, paiement refusé, message en double |
+| Scénario complet | Vitest dans `tests/e2e/`, contre la boutique lancée avec compose, en local et en CI | inscription, panier, achat et email, paiement refusé, message en double, recherche, collection et ventes |
 
 - Une logique non triviale arrive avec son test dans la même PR. Il n'y a pas d'objectif de couverture.
 - Un bug corrigé arrive avec le test qui le reproduit.
