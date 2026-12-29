@@ -293,6 +293,65 @@ test('stock reserved then payment accepted: CONFIRMED', async () => {
   expect(others).toEqual([]);
 });
 
+test('an auction won becomes an order at its price, once, even if it comes twice', async () => {
+  const message = readExample('order.create');
+  const { auction_id, user_id, user_email, product_id, name, image_url, price_cents } =
+    message.data;
+  const consumer = app.get(OrderConsumer);
+  await Promise.all([1, 2, 3].map(() => consumer.handle(message)));
+
+  const { orders: all } = await list(1, 10, user_id);
+  expect(all).toHaveLength(1);
+  const [{ id }] = all;
+  expect(all[0]).toMatchObject({
+    status: OrderStatus.ORDER_STATUS_PENDING,
+    totalCents: price_cents,
+    lines: [
+      {
+        productId: product_id,
+        name,
+        imageUrl: image_url,
+        unitPriceCents: price_cents,
+        quantity: 1,
+      },
+    ],
+  });
+  expect(catalog().getProducts).not.toHaveBeenCalled();
+  const [reserve, ...others] = await forRabbitMQ();
+  expect(others).toEqual([]);
+  expect(reserve.payload).toMatchObject({
+    type: 'inventory.reserve',
+    data: { order_id: id, lines: [{ product_id, quantity: 1 }] },
+  });
+  expect(await prisma.order.findUnique({ where: { id } })).toMatchObject({
+    idempotencyKey: `auction:${auction_id}`,
+    userEmail: user_email,
+  });
+
+  await answer(id, 'inventory.reserved');
+  await answer(id, 'payment.succeeded');
+  expect((await get(id, user_id)).status).toBe(ORDER_STATUS_CONFIRMED);
+});
+
+test.each(Object.keys(readExample('order.create').data))(
+  'an auction won without %s goes to the DLQ, and its values stay out of the logs',
+  async (field) => {
+    const { data, ...message } = readExample('order.create');
+    const call = app.get(OrderConsumer).handle({ ...message, data: { ...data, [field]: null } });
+    const error = await call.catch((reason) => reason);
+    expect(error).toBeInstanceOf(UnreadableError);
+    expect(error.message).toBe(`missing or malformed: ${field}`);
+    expect(await prisma.order.count()).toBe(0);
+  },
+);
+
+test('nobody can take the key of an auction before its end', async () => {
+  const idempotencyKey = `auction:${readExample('order.create').data.auction_id}`;
+  await expect(create({ idempotencyKey })).rejects.toMatchObject({
+    code: status.INVALID_ARGUMENT,
+  });
+});
+
 test('payment declined: CANCELLED, and the stock is released', async () => {
   const { id } = await create();
   await answer(id, 'inventory.reserved');

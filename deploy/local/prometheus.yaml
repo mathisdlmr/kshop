@@ -24,6 +24,7 @@ scrape_configs:
           - inventory-relay:9062
           - payment-relay:9063
           - catalog-relay:9064
+          - auction-relay:9065
 
   # /metrics adds up all the queues. This page gives each one, so that a DLQ can be seen.
   - job_name: rabbitmq

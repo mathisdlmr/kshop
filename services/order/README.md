@@ -16,11 +16,13 @@ Deux appels avec la même `idempotency_key` donnent la même commande : un doubl
 
 ## Messages RabbitMQ
 
+Une commande peut aussi venir d'une enchère : `auction` envoie `order.create`, et `order` crée une commande `PENDING` pour la personne gagnante, au prix de l'enchère. La suite est la même.
+
 `order` demande, `inventory` et `payment` répondent. Chaque réponse fait avancer la commande :
 
 | Message reçu | Statut attendu | Nouveau statut | Message envoyé |
 |---|---|---|---|
-| aucun : c'est la création | | `PENDING` | `inventory.reserve` |
+| aucun, ou `order.create` : c'est la création | | `PENDING` | `inventory.reserve` |
 | `inventory.reserved` | `PENDING` | `RESERVED` | `payment.charge` |
 | `inventory.rejected` | `PENDING` | `CANCELLED` (`out_of_stock`) | |
 | `payment.succeeded` | `RESERVED` | `CONFIRMED` | `inventory.confirm`, `notification.send` |
@@ -41,8 +43,8 @@ Les messages envoyés sont écrits dans la table `outbox`, dans la même transac
 | `src/main.ts` | démarrage, `/healthz`, `/metrics` |
 | `src/order.module.ts` | connexion à la base et à `catalog` |
 | `src/order.controller.ts` | traduit les messages gRPC |
-| `src/order.consumer.ts` | reçoit les réponses d'`inventory` et de `payment` |
-| `src/order.service.ts` | création (`createOrder`), suite du parcours (`handleAnswer`) et requêtes |
+| `src/order.consumer.ts` | reçoit les réponses d'`inventory` et de `payment`, et les enchères gagnées |
+| `src/order.service.ts` | création (`createOrder`, `createAuctionOrder`), suite du parcours (`handleAnswer`) et requêtes |
 | `src/metrics.ts` | mesures : commandes en attente, commandes annulées |
 | `prisma/` | tables `orders`, `order_lines`, `outbox` et `processed_messages`, et leurs migrations |
 

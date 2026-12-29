@@ -87,7 +87,7 @@ Un refus métier est une réponse normale, pas une erreur. Il ne va jamais en DL
 
 ### DLQ
 
-Un message en DLQ bloque la commande concernée dans son état : il n'y a pas d'annulation automatique. Si c'est `inventory.confirm` ou `inventory.release`, la commande est déjà terminée et c'est son stock qui reste réservé. Si c'est `notification.send`, seul l'email manque. Une alerte se déclenche dès qu'une DLQ n'est pas vide. On corrige la cause, puis on renvoie le message dans sa file avec « Move messages » dans l'interface RabbitMQ (plugins `rabbitmq_shovel` et `rabbitmq_shovel_management`). Son `id` ne change pas, donc le rejouer est sans danger. Il garde en revanche l'en-tête `x-delivery-count` de ses anciens essais (mesuré) : les bibliothèques ne le lisent que si RabbitMQ signale une relivraison. La procédure est dans [runbooks/dlq.md](../runbooks/dlq.md).
+Un message en DLQ bloque la commande concernée dans son état : il n'y a pas d'annulation automatique. Si c'est `inventory.confirm` ou `inventory.release`, la commande est déjà terminée et c'est son stock qui reste réservé. Si c'est `notification.send`, seul l'email manque. Si c'est `order.create`, la personne qui a gagné l'enchère n'a pas encore de commande. Une alerte se déclenche dès qu'une DLQ n'est pas vide. On corrige la cause, puis on renvoie le message dans sa file avec « Move messages » dans l'interface RabbitMQ (plugins `rabbitmq_shovel` et `rabbitmq_shovel_management`). Son `id` ne change pas, donc le rejouer est sans danger. Il garde en revanche l'en-tête `x-delivery-count` de ses anciens essais (mesuré) : les bibliothèques ne le lisent que si RabbitMQ signale une relivraison. La procédure est dans [runbooks/dlq.md](../runbooks/dlq.md).
 
 ## Outbox
 
@@ -121,7 +121,7 @@ commit
 ack
 ```
 
-Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cette séquence. Côté NestJS, c'est `handleAnswer`, dans `services/order/src/order.service.ts`, et côté Python `handle_event`, dans `services/analytics/consumer.py`. Chaque service NestJS a son propre client Prisma, donc `nest-kit` ne peut pas s'en charger.
+Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cette séquence. Côté NestJS, ce sont `alreadyHandled` et les deux fonctions qui l'appellent, dans `services/order/src/order.service.ts`, et côté Python `handle_event`, dans `services/analytics/consumer.py`. Chaque service NestJS a son propre client Prisma, donc `nest-kit` ne peut pas s'en charger.
 
 `notification` fait exception. Un email ne s'annule pas avec une transaction, donc il envoie puis enregistre l'`id`. Un arrêt entre les deux produit un email en double, ce qui est accepté : un email perdu gênerait davantage.
 

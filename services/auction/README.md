@@ -17,7 +17,11 @@ Contrat : [auction.proto](../../contracts/proto/kshop/auction/v1/auction.proto).
 
 Deux offres au même prix arrivent ensemble ? PostgreSQL les traite l'une après l'autre, et la seconde est refusée (`FAILED_PRECONDITION`). Tout tient dans la requête `UPDATE` de `placeBid`.
 
-La clôture n'existe pas encore (tâche 5.4) : une enchère dont l'heure est passée refuse les offres, mais reste `OPEN`.
+## Clôture
+
+Chaque seconde, le service passe à `CLOSED` les enchères dont l'heure est passée. S'il y a une offre, il écrit dans l'`outbox` un message `order.create`, avec la carte, le prix et la personne gagnante. [outbox-relay](../outbox-relay/README.md) le publie dans RabbitMQ, et `order` crée la commande. `auction` ne reçoit aucun message.
+
+Si le service était arrêté à la fin d'une enchère, il la ferme dès son redémarrage. Aucune offre n'a pu passer entre-temps, car `PlaceBid` compare aussi l'heure.
 
 ## Fichiers
 
@@ -26,8 +30,9 @@ La clôture n'existe pas encore (tâche 5.4) : une enchère dont l'heure est pas
 | `src/main.ts` | démarrage, `/healthz`, `/metrics` |
 | `src/auction.module.ts` | connexion à la base et à `catalog` |
 | `src/auction.controller.ts` | traduit les messages gRPC |
-| `src/auction.service.ts` | création, lecture et offres |
-| `prisma/` | tables `auctions` et `bids`, et leur migration |
+| `src/auction.service.ts` | création, lecture, offres et clôture (`closeEnded`) |
+| `src/auction.closer.ts` | appelle `closeEnded` chaque seconde |
+| `prisma/` | tables `auctions`, `bids` et `outbox`, et leurs migrations |
 
 ## Variables
 

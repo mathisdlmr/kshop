@@ -2,6 +2,7 @@ import { CATALOG_SERVICE_NAME } from '@kshop/contracts/catalog';
 import { env, grpcClient, tracing } from '@kshop/nest-kit';
 import { Module } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { AuctionCloser } from './auction.closer.js';
 import { AuctionController } from './auction.controller.js';
 import { AuctionService } from './auction.service.js';
 import { PrismaClient } from './generated/prisma/client.js';
@@ -11,6 +12,7 @@ import { PrismaClient } from './generated/prisma/client.js';
   controllers: [AuctionController],
   providers: [
     AuctionService,
+    AuctionCloser,
     grpcClient('catalog', CATALOG_SERVICE_NAME),
     {
       provide: PrismaClient,

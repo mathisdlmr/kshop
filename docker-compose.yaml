@@ -340,6 +340,22 @@ services:
       auction-migrate: { condition: service_completed_successfully }
       catalog: { condition: service_healthy }
 
+  auction-relay:
+    <<: *restricted
+    profiles: [shop]
+    image: ghcr.io/mathisdlmr/kshop-outbox-relay:${TAG:-dev}
+    build: { target: outbox-relay }
+    environment:
+      DATABASE_URL: postgresql://auction:auction@postgres:5432/auction
+      RABBITMQ_URL: amqp://kshop:kshop@rabbitmq:5672
+      HEALTH_PORT: 9065
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, wget, -qO-, 'http://localhost:9065/healthz']
+    depends_on:
+      auction-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
   collection-migrate:
     <<: *restricted
     profiles: [shop]

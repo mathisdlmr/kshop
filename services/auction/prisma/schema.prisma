@@ -1,5 +1,5 @@
-// Reference: docs/specs/04-donnees.md. The CHECK constraints and the partial index of auctions are
-// in the SQL of the migration.
+// Reference: docs/specs/04-donnees.md. The CHECK constraints and the partial indexes are in the
+// SQL of the migrations.
 
 generator client {
   provider     = "prisma-client"
@@ -40,4 +40,19 @@ model Bid {
 
   @@unique([auctionId, amountCents])
   @@map("bids")
+}
+
+// Read by outbox-relay (docs/specs/02-messages.md).
+model Outbox {
+  id          String    @id @db.Uuid
+  seq         BigInt    @default(autoincrement())
+  routingKey  String    @map("routing_key")
+  payload     Json
+  traceparent String?
+  topic       String? // always empty: this service only sends to RabbitMQ
+  key         String?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz
+
+  @@map("outbox")
 }

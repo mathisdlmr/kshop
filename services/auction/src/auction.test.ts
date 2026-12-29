@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { Metadata, status } from '@grpc/grpc-js';
 import { type AuctionServiceClient, AuctionStatus } from '@kshop/contracts/auction';
 import {
@@ -14,7 +15,9 @@ import { ClientGrpcProxy } from '@nestjs/microservices';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import { AuctionCloser } from './auction.closer.js';
 import { AuctionModule } from './auction.module.js';
+import { AuctionService } from './auction.service.js';
 import { PrismaClient } from './generated/prisma/client.js';
 
 // The whole service, called over gRPC, with a real PostgreSQL. The catalog is replaced.
@@ -37,6 +40,8 @@ beforeAll(async () => {
     ...grpcOptions('auction', URL),
     logger: false,
   });
+  // The tests close the auctions themselves, except one.
+  vi.spyOn(app.get(AuctionCloser), 'onApplicationBootstrap').mockImplementation(() => {});
   await app.listen();
   client = new ClientGrpcProxy(grpcOptions('auction', URL).options);
   prisma = app.get(PrismaClient);
@@ -51,7 +56,7 @@ afterAll(async () => {
 const catalog = () => app.get<CatalogServiceClient>(CATALOG_SERVICE_NAME);
 
 beforeEach(async () => {
-  await prisma.$executeRaw`TRUNCATE auctions, bids`;
+  await prisma.$executeRaw`TRUNCATE auctions, bids, outbox`;
   vi.restoreAllMocks();
   vi.spyOn(catalog(), 'setSaleMode').mockImplementation(({ id, saleMode }) =>
     of({
@@ -186,6 +191,91 @@ test.each<[string, number, (id: string) => Promise<unknown>]>([
   const before = await get(id);
   await expect(bid(id, amount, 'ash')).rejects.toMatchObject({ code: status.FAILED_PRECONDITION });
   expect(await get(id)).toEqual(before);
+});
+
+const closeEnded = () => app.get(AuctionService).closeEnded();
+
+test('closes an auction that is over, and asks for the order of the winner once', async () => {
+  const example = JSON.parse(readFileSync('../../contracts/events/order.create.json', 'utf8'));
+  const { product_id, name, image_url, category, user_id, user_email } = example.data;
+  const { id } = await create(product_id);
+  await prisma.auction.update({ where: { id }, data: { name, imageUrl: image_url, category } });
+  const winner = as(user_id);
+  winner.set('x-user-email', user_email);
+  await bid(id, 150, 'misty');
+  await firstValueFrom(auctions().placeBid({ auctionId: id, amountCents: 1200 }, winner));
+  const other = await create(OTHER_CARD);
+
+  await end(id);
+  await Promise.all([closeEnded(), closeEnded()]);
+  await closeEnded();
+
+  expect((await get(id)).auction!.status).toBe(AuctionStatus.AUCTION_STATUS_CLOSED);
+  expect((await get(other.id)).auction!.status).toBe(AuctionStatus.AUCTION_STATUS_OPEN);
+  const [message, ...others] = await prisma.outbox.findMany();
+  expect(others).toEqual([]);
+  expect(message).toMatchObject({ routingKey: 'order.create', topic: null, sentAt: null });
+  expect(message.payload).toEqual({
+    ...example,
+    id: message.id,
+    occurred_at: expect.any(String),
+    data: { ...example.data, auction_id: id },
+  });
+});
+
+test('an auction without any offer closes without an order', async () => {
+  const { id } = await create();
+  await end(id);
+  await closeEnded();
+  expect((await get(id)).auction!.status).toBe(AuctionStatus.AUCTION_STATUS_CLOSED);
+  expect(await prisma.outbox.count()).toBe(0);
+});
+
+test('an auction stays open if the message for the order cannot be written', async () => {
+  const { id } = await create();
+  await bid(id, 100, 'ash');
+  await end(id);
+  await prisma.$executeRaw`ALTER TABLE outbox ADD CONSTRAINT broken CHECK (false) NOT VALID`;
+  try {
+    await expect(closeEnded()).rejects.toThrow();
+  } finally {
+    await prisma.$executeRaw`ALTER TABLE outbox DROP CONSTRAINT broken`;
+  }
+  expect((await get(id)).auction!.status).toBe(AuctionStatus.AUCTION_STATUS_OPEN);
+});
+
+test('closing waits for an offer in progress, and gives the card to it', async () => {
+  const { id } = await create();
+  await bid(id, 100, 'ash');
+  await end(id);
+  let closing: Promise<void> | undefined;
+  await prisma.$transaction(async (tx) => {
+    // An offer accepted just before the end, not committed yet.
+    await tx.auction.update({
+      where: { id },
+      data: { bestCents: 200, bestUserId: 'misty', bestUserEmail: 'misty@example.com' },
+    });
+    closing = closeEnded();
+    await vi.waitFor(async () => {
+      const waiting = await prisma.$queryRaw<unknown[]>`
+        SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock'`;
+      expect(waiting).toHaveLength(1);
+    });
+  });
+  await closing;
+  const [{ payload }] = await prisma.outbox.findMany();
+  expect(payload).toMatchObject({ data: { user_id: 'misty', price_cents: 200 } });
+});
+
+test('the closer works by itself', async () => {
+  const { id } = await create();
+  await end(id);
+  const closer = new AuctionCloser(app.get(AuctionService));
+  closer.onApplicationBootstrap();
+  const isClosed = async () =>
+    expect((await get(id)).auction!.status).toBe(AuctionStatus.AUCTION_STATUS_CLOSED);
+  await vi.waitFor(isClosed, { timeout: 5_000 });
+  await closer.beforeApplicationShutdown();
 });
 
 test('lists the open auctions by end, then the closed ones, the last one first', async () => {
