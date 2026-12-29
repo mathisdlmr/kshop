@@ -14,7 +14,7 @@ spec:
       labels: { app.kubernetes.io/name: {{ $name }} }
     spec:
       {{- include "kshop.pod" $ | nindent 6 }}
-      {{- if $service.rabbitmq }}
+      {{- if or $service.rabbitmq $service.kafka }}
       terminationGracePeriodSeconds: 75 # measured in docs/specs/07-deploiement.md
       {{- end }}
       {{- with $service.migrate }}
@@ -36,6 +36,15 @@ spec:
             {{- end }}
             {{- if $service.rabbitmq }}
             {{- include "kshop.rabbitmqEnv" $ | nindent 12 }}
+            {{- end }}
+            {{- if $service.kafka }}
+            {{- include "kshop.kafkaEnv" $ | nindent 12 }}
+            {{- end }}
+            {{- if $service.meilisearch }}
+            - { name: MEILISEARCH_URL, value: http://meilisearch:7700 }
+            - name: MEILISEARCH_KEY
+              valueFrom:
+                secretKeyRef: { name: meilisearch, key: MASTER_KEY }
             {{- end }}
             {{- with $.Values.otlpEndpoint }}
             - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ . | quote }} }

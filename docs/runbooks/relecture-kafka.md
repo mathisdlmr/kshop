@@ -97,4 +97,24 @@ Les chiffres peuvent être plus élevés qu'avant si `pnpm test:e2e` a tourné. 
 
 ## Sur le cluster
 
-À écrire avec le déploiement de Kafka (tâche 4.13).
+Les étapes sont les mêmes, avec une de plus : Argo CD relance tout service qu'on arrête à la main. Il faut donc le mettre en pause d'abord, et le réactiver à la fin. L'exemple est `search`. Lancer les commandes une par une, et ne redémarrer le service que si Kafka a affiché `NEW-OFFSET` : sinon, le groupe n'a pas bougé et l'index resterait presque vide.
+
+```sh
+kubectl -n argocd annotate application kshop argocd.argoproj.io/skip-reconcile=true   # pause
+kubectl -n kshop scale deploy/search --replicas=0
+kubectl -n kshop wait --for=delete pod -l app.kubernetes.io/name=search --timeout=90s
+
+# search : supprimer l'index
+kubectl -n kshop exec deploy/meilisearch -- sh -c \
+  'curl -X DELETE -H "Authorization: Bearer $MEILI_MASTER_KEY" http://localhost:7700/indexes/products'
+# collection ou analytics : vider les tables à la place, avec les requêtes ci-dessus
+#   kubectl -n kshop exec postgres-1 -c postgres -- psql collection -c '...'
+
+kubectl -n kshop exec kafka-main-0 -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+  --group search --topic catalog.events --reset-offsets --to-earliest --execute
+
+kubectl -n kshop scale deploy/search --replicas=1
+kubectl -n kshop exec kafka-main-0 -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+  --group search --describe                                                           # LAG doit finir à 0
+kubectl -n argocd annotate application kshop argocd.argoproj.io/skip-reconcile-       # fin de la pause
+```
