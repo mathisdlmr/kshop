@@ -7,9 +7,10 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 | Adresse | Contenu |
 |---|---|
 | `/?q=&category=&filter=rarity:Rare&sort=&page=` | bannière, recherche, filtres, extensions, grille de 24 cartes |
-| `/products/:id` | fiche d'une carte, son stock et « Ajouter au panier » |
+| `/products/:id` | fiche d'une carte, son stock, « Ajouter au panier » et les cartes souvent achetées avec elle |
 | `/cart` | le panier de la personne connectée, le choix du paiement et l'achat |
 | `/collection?category=&page=` | les cartes de la personne connectée, et sa progression par extension |
+| `/admin` | les chiffres de vente, pour le rôle `admin` seulement |
 | `/orders?page=` | les commandes de la personne connectée, la plus récente d'abord |
 
 Six composants seulement s'exécutent dans le navigateur (`'use client'`) :

@@ -102,7 +102,8 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 | `GET /api/cart`, `PUT /api/cart/items/:productId`, `DELETE /api/cart` | `cart` | M3 |
 | `GET /api/search` | `search`, puis `inventory` | M4 |
 | `GET /api/collection` : `category`, `page` et `pageSize` comme pour les produits | `collection` | M4 |
-| `GET /api/products/:id/recommendations`, `GET /api/admin/stats` | `analytics` | M4 |
+| `GET /api/products/:id/recommendations` | `analytics`, `catalog`, puis `inventory` | M4 |
+| `GET /api/admin/stats` | `analytics` | M4 |
 | `GET /api/auctions`, `GET /api/auctions/:id`, `POST /api/auctions/:id/bids`, `POST /api/admin/auctions` | `auction` | M5 |
 
 `GET /api/products` accepte `category`, `page` (1 par défaut) et `pageSize` (24 par défaut). Les réponses sont en camelCase, `attributes` y est un objet JSON et `saleMode` vaut `direct`, `auction` ou `hidden`.
@@ -124,6 +125,8 @@ Une commande contient `id`, `status`, `cancelReason` (vide si elle n'est pas ann
 `GET /api/cart` répond `{ "items": [{ "productId": "…", "quantity": 2 }] }`, sans nom ni prix : la page les demande à `/api/products/by-ids`, qui répond `{ "products": [] }` sans les produits inconnus. `PUT /api/cart/items/:productId` reçoit `{ "quantity": 2 }`, la nouvelle quantité (0 retire le produit), et répond comme `GET`.
 
 `PUT /api/admin/stock/:productId` reçoit `{ "available": 5 }` et répond `{ "productId": "…", "available": 5, "reserved": 0 }`.
+
+`GET /api/products/:id/recommendations` répond `{ "products": [] }`, avec 4 produits au plus. Ceux qui ne sont plus en vente sont retirés. `GET /api/admin/stats` répond `createdOrders`, `confirmedOrders`, `cancelledOrders`, `revenueCents` et `topProducts` (`productId`, `name`, `quantity`, `revenueCents`).
 
 Une erreur a toujours la même forme : `{ "error": { "code": "NOT_FOUND", "message": "..." } }`.
 

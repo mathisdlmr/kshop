@@ -176,6 +176,9 @@ header button {
     flex-wrap: wrap;
     gap: 8px 20px;
   }
+  header nav {
+    gap: 0;
+  }
   /* Alone on the second line. */
   .search {
     order: 1;
@@ -589,6 +592,59 @@ dd {
 }
 .pay label:has(:checked) {
   border-color: var(--primary);
+}
+
+.more {
+  padding: 36px 0 48px;
+  background: var(--soft);
+}
+.more h2 {
+  margin-bottom: 18px;
+  font-size: 26px;
+}
+.more .pic {
+  background: #fff;
+}
+.more .badge.neutral {
+  background: var(--soft);
+}
+
+/* Sales */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 0 0 36px;
+}
+.figures div {
+  display: block;
+  padding: 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.figures dd {
+  font-size: 30px;
+  text-align: left;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+caption {
+  margin-bottom: 12px;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: left;
+}
+:is(th, td) {
+  padding: 12px 0 12px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+:is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
 }
 
 /* Cart */

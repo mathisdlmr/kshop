@@ -1,3 +1,4 @@
+import { ANALYTICS_SERVICE_NAME } from '@kshop/contracts/analytics';
 import { CART_SERVICE_NAME } from '@kshop/contracts/cart';
 import { CATALOG_SERVICE_NAME } from '@kshop/contracts/catalog';
 import { COLLECTION_SERVICE_NAME } from '@kshop/contracts/collection';
@@ -16,6 +17,7 @@ import { ImagesController } from './images.controller.js';
 import { Keycloak } from './keycloak.js';
 import { OrdersController } from './orders.controller.js';
 import { ProductsController } from './products.controller.js';
+import { StatsController } from './stats.controller.js';
 import { StockController } from './stock.controller.js';
 
 @Module({
@@ -27,11 +29,13 @@ import { StockController } from './stock.controller.js';
     CartController,
     CollectionController,
     OrdersController,
+    StatsController,
     StockController,
   ],
   providers: [
     Keycloak,
     { provide: APP_FILTER, useClass: ErrorFilter },
+    grpcClient('analytics', ANALYTICS_SERVICE_NAME),
     grpcClient('cart', CART_SERVICE_NAME),
     grpcClient('catalog', CATALOG_SERVICE_NAME),
     grpcClient('collection', COLLECTION_SERVICE_NAME),

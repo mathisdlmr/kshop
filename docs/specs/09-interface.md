@@ -7,10 +7,11 @@
 | Page | Contenu |
 |---|---|
 | Boutique | bannière, extensions, filtres à gauche, grille de cartes |
-| Fiche | carte en grand, caractéristiques, encart d'achat, quatre cartes proches |
+| Fiche | carte en grand, caractéristiques, encart d'achat, cartes souvent achetées avec elle |
 | Panier | lignes modifiables, récapitulatif, choix du paiement de test |
 | Commandes | une commande par bloc, avec ses trois étapes |
 | Collection | cartes possédées, progression par extension |
+| Ventes | chiffres et cartes les plus vendues, pour le rôle `admin` |
 
 L'en-tête reste visible sur toutes les pages : recherche, collection, commandes, panier. Sur téléphone, les filtres se replient et la grille passe à deux colonnes.
 
@@ -23,7 +24,7 @@ Un élément dont le service n'existe pas encore est absent de la page. On n'aff
 | M1 | grille paginée, filtre par extension, fiche, badge de rareté |
 | M2 | stock, quantité et choix du paiement sur la fiche, page des commandes |
 | M3 | connexion, panier et son compteur, « Ajouter » sur la grille, « Remettre dans le panier » |
-| M4 | recherche, tri, filtres du thème, cartes possédées et progression par extension, cartes proches |
+| M4 | recherche, tri, filtres du thème, cartes possédées et progression par extension, cartes achetées ensemble, page des ventes |
 | M5 | pages d'enchères, à dessiner au début du jalon |
 
 Le filtre « En stock » de la maquette est abandonné : aucun événement Kafka ne transporte le stock, donc l'index de recherche ne le connaît pas.
@@ -48,12 +49,22 @@ La maquette n'a pas de page pour la collection : elle la montre dans la boutique
 - Une commande confirmée arrive dans la collection un instant plus tard, par Kafka.
 - Trois éléments de la maquette sont absents : les encarts d'extension de l'accueil, remplacés par cette page, la coche « Dans votre collection » et le filtre « Celles qui me manquent ». Les deux derniers demanderaient à `collection` et `search` de croiser leurs données à chaque page.
 
+## Cartes achetées ensemble
+
+- La fiche montre jusqu'à quatre cartes, les plus souvent achetées dans la même commande que celle-ci. La maquette montre à la place quatre cartes de la même extension, sous le titre « Pour continuer la série ».
+- Si personne n'a acheté la carte avec une autre, la section est absente. C'est aussi le cas si `analytics` ne répond pas.
+- À l'ouverture de la fiche, la section arrive après le reste, qui ne l'attend pas. Un changement de quantité, lui, l'attend : si `analytics` ne répond pas, le clic prend 2 secondes.
+
+## Ventes
+
+La maquette n'a pas de page d'administration. Celle-ci affiche les chiffres d'`analytics` et les 10 cartes les plus vendues. Le lien « Ventes » n'apparaît dans l'en-tête que pour le rôle `admin`. Pour toute autre personne connectée, la page n'existe pas.
+
 ## Connexion
 
 - Sans connexion, l'en-tête affiche « Se connecter » à la place de « Collection », « Commandes » et « Panier », et la fiche « Se connecter pour acheter » à la place de l'achat. Depuis la fiche, on revient sur la fiche. Depuis l'en-tête, on revient à l'accueil.
 - Sans connexion, la grille n'a pas de bouton « Ajouter » : il faut passer par la fiche.
 - Une fois connecté, l'en-tête affiche « Collection », « Commandes », « Panier », l'adresse email (sauf sur téléphone) et « Se déconnecter ».
-- Les pages du panier, des commandes et de la collection demandent une connexion si on les ouvre sans être connecté.
+- Les pages du panier, des commandes, de la collection et des ventes demandent une connexion si on les ouvre sans être connecté.
 - La session dure tant qu'on navigue, et s'arrête après 30 minutes sans activité.
 
 ## Badges

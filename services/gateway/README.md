@@ -8,10 +8,11 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 |---|---|
 | `GET /api/products?category=&page=1&pageSize=24` | `ListProducts` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/products/:id` | `GetProduct` de `catalog`, puis `GetStock` d'`inventory` |
+| `GET /api/products/:id/recommendations` | `GetRecommendations` d'`analytics`, `GetProducts` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/products/by-ids?ids=a,b` | `GetProducts` de `catalog`, puis `GetStock` d'`inventory` |
 | `GET /api/search?q=&category=&filter=rarity:Rare&sort=price_asc&facets=rarity&page=1&pageSize=24` | `SearchProducts` de `search`, puis `GetStock` d'`inventory` |
 | `GET /api/auth/login`, `GET /api/auth/callback`, `POST /api/auth/logout` | Keycloak, voir plus bas |
-| `GET /api/auth/me` | aucun service : l'`email` de la personne connectée |
+| `GET /api/auth/me` | aucun service : `email` et `isAdmin` de la personne connectée |
 | `GET /api/cart` | `GetCart` de `cart` |
 | `PUT /api/cart/items/:productId` | `SetItem` de `cart` |
 | `DELETE /api/cart` | `ClearCart` de `cart` |
@@ -19,6 +20,7 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 | `POST /api/checkout` | `CreateOrder` d'`order`, puis `ClearCart` de `cart` |
 | `GET /api/orders?page=1&pageSize=24` | `ListOrders` d'`order` |
 | `GET /api/orders/:id` | `GetOrder` d'`order`, puis `GetPayment` de `payment` |
+| `GET /api/admin/stats` | `GetSalesStats` d'`analytics` |
 | `PUT /api/admin/stock/:productId` | `SetStock` d'`inventory` |
 | `GET /api/images/:key` | le bucket S3 ([ADR 0009](../../docs/adr/0009-images-servies-par-la-gateway.md)) |
 
@@ -66,6 +68,8 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 | `src/products.controller.ts` | routes des produits et de la recherche |
 | `src/cart.controller.ts` | routes du panier |
 | `src/orders.controller.ts` | achat et commandes |
+| `src/collection.controller.ts` | cartes possédées |
+| `src/stats.controller.ts` | chiffres de vente, pour les admins |
 | `src/stock.controller.ts` | modification du stock |
 | `src/images.controller.ts` | images des produits |
 | `src/error.filter.ts` | erreurs gRPC vers HTTP |
@@ -74,7 +78,7 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 
 | Variable | Rôle |
 |---|---|
-| `CART_GRPC_URL`, `CATALOG_GRPC_URL`, `COLLECTION_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL`, `SEARCH_GRPC_URL` | adresses gRPC des services |
+| `ANALYTICS_GRPC_URL`, `CART_GRPC_URL`, `CATALOG_GRPC_URL`, `COLLECTION_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL`, `SEARCH_GRPC_URL` | adresses gRPC des services |
 | `KEYCLOAK_URL` | adresse du realm pour le navigateur, écrite aussi dans les jetons |
 | `KEYCLOAK_INTERNAL_URL` | adresse du même realm pour la gateway |
 | `KEYCLOAK_CLIENT_SECRET` | mot de passe de la gateway auprès de Keycloak |

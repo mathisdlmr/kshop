@@ -105,7 +105,7 @@ test.each([
 
 test('a valid token gives the user, without calling Keycloak', async () => {
   const { response, set } = await call('/api/auth/me', { access_token: await keycloak.token() });
-  expect(await response.json()).toEqual({ email: CUSTOMER.email });
+  expect(await response.json()).toEqual({ email: CUSTOMER.email, isAdmin: false });
   expect(set).toEqual([]);
   expect(keycloak.calls).toEqual([]);
 });

@@ -121,7 +121,7 @@ En parallèle : 3.5 et 3.7 après 3.4, chacun dans son dossier.
 | [x] | 4.7 Service `collection` | Après un achat, `grpcurl` renvoie la carte. Relire le topic ne la compte pas deux fois | 4.5 |
 | [x] | 4.8 `gateway` et `web` : page collection, progression par extension | Deux comptes voient chacun leurs cartes | 4.7 |
 | [x] | 4.9 Service `analytics` en Python : ventes, produits populaires, cartes achetées ensemble | `grpcurl` renvoie les ventes et les recommandations | 4.4 |
-| [ ] | 4.10 `gateway` et `web` : cartes proches sur la fiche, chiffres dans l'administration | Les deux s'affichent. `analytics` arrêté, la fiche reste utilisable | 4.9 |
+| [x] | 4.10 `gateway` et `web` : cartes proches sur la fiche, chiffres dans l'administration | Les deux s'affichent. `analytics` arrêté, la fiche reste utilisable | 4.9 |
 
 En parallèle : 4.9 avec 4.5 à 4.8, dans son dossier. Les commandes antérieures à M4 n'apparaissent ni dans la collection ni dans les ventes, ce qui est accepté.
 

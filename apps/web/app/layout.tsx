@@ -52,6 +52,12 @@ export default async function Layout({ children }: { children: ReactNode }) {
             <SearchBox />
             {user ? (
               <nav aria-label="Compte">
+                {user.isAdmin && (
+                  <Link className="nav" href="/admin">
+                    <Icon name="sales" />
+                    <span className="text">Ventes</span>
+                  </Link>
+                )}
                 <Link className="nav" href="/collection">
                   <Icon name="collection" />
                   <span className="text">Collection</span>
