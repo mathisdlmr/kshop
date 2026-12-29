@@ -33,7 +33,7 @@ const (
 // The user comes from the x-user-id and x-user-email metadata.
 type AuctionServiceClient interface {
 	// Also gives the product the sale mode AUCTION in catalog: nobody can buy it directly any more.
-	// Does not look at the stock: without any, the order of the winner is cancelled.
+	// A hidden product becomes visible again. Does not look at the stock: without any, the order of the winner is cancelled.
 	// Fails with NOT_FOUND if the product does not exist, and with FAILED_PRECONDITION if it already
 	// has an open auction.
 	CreateAuction(ctx context.Context, in *CreateAuctionRequest, opts ...grpc.CallOption) (*CreateAuctionResponse, error)
@@ -104,7 +104,7 @@ func (c *auctionServiceClient) PlaceBid(ctx context.Context, in *PlaceBidRequest
 // The user comes from the x-user-id and x-user-email metadata.
 type AuctionServiceServer interface {
 	// Also gives the product the sale mode AUCTION in catalog: nobody can buy it directly any more.
-	// Does not look at the stock: without any, the order of the winner is cancelled.
+	// A hidden product becomes visible again. Does not look at the stock: without any, the order of the winner is cancelled.
 	// Fails with NOT_FOUND if the product does not exist, and with FAILED_PRECONDITION if it already
 	// has an open auction.
 	CreateAuction(context.Context, *CreateAuctionRequest) (*CreateAuctionResponse, error)

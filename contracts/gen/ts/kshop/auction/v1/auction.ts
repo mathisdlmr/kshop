@@ -76,11 +76,13 @@ export interface ListAuctionsRequest {
   page: number;
   /** Between 1 and 100. */
   pageSize: number;
+  /** Empty: the auctions of every product. */
+  productId: string;
 }
 
 export interface ListAuctionsResponse {
   auctions: Auction[];
-  /** Number of auctions over all pages. */
+  /** Number of auctions over all pages, for this product_id. */
   total: number;
 }
 
@@ -104,7 +106,7 @@ export const KSHOP_AUCTION_V1_PACKAGE_NAME = "kshop.auction.v1";
 export interface AuctionServiceClient {
   /**
    * Also gives the product the sale mode AUCTION in catalog: nobody can buy it directly any more.
-   * Does not look at the stock: without any, the order of the winner is cancelled.
+   * A hidden product becomes visible again. Does not look at the stock: without any, the order of the winner is cancelled.
    * Fails with NOT_FOUND if the product does not exist, and with FAILED_PRECONDITION if it already
    * has an open auction.
    */
@@ -139,7 +141,7 @@ export interface AuctionServiceClient {
 export interface AuctionServiceController {
   /**
    * Also gives the product the sale mode AUCTION in catalog: nobody can buy it directly any more.
-   * Does not look at the stock: without any, the order of the winner is cancelled.
+   * A hidden product becomes visible again. Does not look at the stock: without any, the order of the winner is cancelled.
    * Fails with NOT_FOUND if the product does not exist, and with FAILED_PRECONDITION if it already
    * has an open auction.
    */

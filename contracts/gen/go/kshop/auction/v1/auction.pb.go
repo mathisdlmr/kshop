@@ -462,7 +462,9 @@ type ListAuctionsRequest struct {
 	// Starts at 1.
 	Page int32 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
 	// Between 1 and 100.
-	PageSize      int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// Empty: the auctions of every product.
+	ProductId     string `protobuf:"bytes,3,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -511,10 +513,17 @@ func (x *ListAuctionsRequest) GetPageSize() int32 {
 	return 0
 }
 
+func (x *ListAuctionsRequest) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
 type ListAuctionsResponse struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Auctions []*Auction             `protobuf:"bytes,1,rep,name=auctions,proto3" json:"auctions,omitempty"`
-	// Number of auctions over all pages.
+	// Number of auctions over all pages, for this product_id.
 	Total         int32 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -698,10 +707,12 @@ const file_kshop_auction_v1_auction_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"t\n" +
 	"\x12GetAuctionResponse\x123\n" +
 	"\aauction\x18\x01 \x01(\v2\x19.kshop.auction.v1.AuctionR\aauction\x12)\n" +
-	"\x04bids\x18\x02 \x03(\v2\x15.kshop.auction.v1.BidR\x04bids\"F\n" +
+	"\x04bids\x18\x02 \x03(\v2\x15.kshop.auction.v1.BidR\x04bids\"e\n" +
 	"\x13ListAuctionsRequest\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"c\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x03 \x01(\tR\tproductId\"c\n" +
 	"\x14ListAuctionsResponse\x125\n" +
 	"\bauctions\x18\x01 \x03(\v2\x19.kshop.auction.v1.AuctionR\bauctions\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\"S\n" +
