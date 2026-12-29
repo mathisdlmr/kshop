@@ -72,6 +72,15 @@ export interface Order {
 
 export interface User {
   email: string;
+  isAdmin: boolean;
+}
+
+interface Stats {
+  createdOrders: number;
+  confirmedOrders: number;
+  cancelledOrders: number;
+  revenueCents: number;
+  topProducts: { productId: string; name: string; quantity: number; revenueCents: number }[];
 }
 
 export const PAGE_SIZE = 24;
@@ -110,6 +119,22 @@ export async function getProductsById(ids: string[]) {
 
 export function getProduct(id: string) {
   return get<Product>(`/api/products/${encodeURIComponent(id)}`);
+}
+
+// The products often bought with this one. Without analytics, the page is shown without them.
+export async function findRecommendations(id: string) {
+  try {
+    const path = `/api/products/${encodeURIComponent(id)}/recommendations`;
+    return (await get<{ products: Product[] }>(path)).products;
+  } catch (error) {
+    console.warn('page shown without the recommendations:', error);
+    return [];
+  }
+}
+
+// Only for an admin.
+export function getStats() {
+  return get<Stats>('/api/admin/stats', '/admin');
 }
 
 // Every category of the shop, with its number of products.
@@ -166,8 +191,8 @@ export const findCart = cache(async () => {
 // visitor then comes back to `page`.
 async function get<T>(path: string, page = '/'): Promise<T> {
   const response = await call(path);
-  // 400: the address was typed or cut by hand, there is no such page either.
-  if (response.status === 404 || response.status === 400) notFound();
+  // 400: the address was typed or cut by hand. 403: the page is not for this visitor.
+  if ([400, 403, 404].includes(response.status)) notFound();
   if (response.status === 401) redirect(loginUrl(page));
   // Next.js logs the error and shows app/error.tsx.
   if (!response.ok) throw new Error(`GET ${path}: HTTP ${response.status}`);

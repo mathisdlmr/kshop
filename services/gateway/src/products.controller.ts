@@ -1,3 +1,4 @@
+import { ANALYTICS_SERVICE_NAME, type AnalyticsServiceClient } from '@kshop/contracts/analytics';
 import {
   CATALOG_SERVICE_NAME,
   type CatalogServiceClient,
@@ -24,6 +25,7 @@ export class ProductsController {
   private readonly logger = new Logger('products');
 
   constructor(
+    @Inject(ANALYTICS_SERVICE_NAME) private readonly analytics: AnalyticsServiceClient,
     @Inject(CATALOG_SERVICE_NAME) private readonly catalog: CatalogServiceClient,
     @Inject(INVENTORY_SERVICE_NAME) private readonly inventory: InventoryServiceClient,
     @Inject(SEARCH_SERVICE_NAME) private readonly search: SearchServiceClient,
@@ -77,6 +79,18 @@ export class ProductsController {
   async get(@Param('id') id: string) {
     const { product } = await firstValueFrom(this.catalog.getProduct({ id }));
     return (await this.addStock([product!]))[0];
+  }
+
+  // The products often bought with this one, best first. Those no longer for sale are left out.
+  @Get('products/:id/recommendations')
+  async recommend(@Param('id') productId: string) {
+    const { productIds } = await firstValueFrom(this.analytics.getRecommendations({ productId }));
+    if (productIds.length === 0) return { products: [] };
+    const { products } = await firstValueFrom(this.catalog.getProducts({ ids: productIds }));
+    const visible = products
+      .filter(({ saleMode }) => saleMode !== SaleMode.SALE_MODE_HIDDEN)
+      .sort((a, b) => productIds.indexOf(a.id) - productIds.indexOf(b.id));
+    return { products: await this.addStock(visible) };
   }
 
   // `available` is null when the stock is unknown. Without inventory, the shop can still be visited.

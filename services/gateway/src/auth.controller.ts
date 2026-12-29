@@ -60,7 +60,7 @@ export class AuthController {
   @Get('me')
   @UseGuards(UserGuard)
   me(@Req() { user }: UserRequest) {
-    return { email: user.email };
+    return { email: user.email, isAdmin: user.isAdmin };
   }
 
   // A POST: a link on another site must not log the user out.

@@ -7,6 +7,7 @@
     "proto"
   ],
   "exports": {
+    "./analytics": "./dist/kshop/analytics/v1/analytics.js",
     "./cart": "./dist/kshop/cart/v1/cart.js",
     "./catalog": "./dist/kshop/catalog/v1/catalog.js",
     "./collection": "./dist/kshop/collection/v1/collection.js",

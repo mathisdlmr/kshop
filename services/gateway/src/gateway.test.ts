@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { type Metadata, status } from '@grpc/grpc-js';
+import { AnalyticsServiceControllerMethods } from '@kshop/contracts/analytics';
 import { CartServiceControllerMethods } from '@kshop/contracts/cart';
 import { CatalogServiceControllerMethods, SaleMode } from '@kshop/contracts/catalog';
 import { CollectionServiceControllerMethods } from '@kshop/contracts/collection';
@@ -50,8 +51,14 @@ class FakeCatalog {
   }
   getProducts({ ids }: { ids: string[] }) {
     const known = ids.filter((id) => id !== 'unknown');
-    const more = { saleMode: SaleMode.SALE_MODE_HIDDEN, attributesJson: '{}' };
-    return { products: known.map((id) => ({ ...PRODUCT, ...more, id })) };
+    // Hidden, except those whose id says it. Not in the order of the request.
+    const products = known.map((id) => ({
+      ...PRODUCT,
+      id,
+      saleMode: id.startsWith('sold') ? SaleMode.SALE_MODE_DIRECT : SaleMode.SALE_MODE_HIDDEN,
+      attributesJson: '{}',
+    }));
+    return { products: products.sort((a, b) => a.id.localeCompare(b.id)) };
   }
   upsertProduct() {}
   // Sends the request back, to check what the gateway asked for.
@@ -197,6 +204,28 @@ class FakeCollection {
   }
 }
 
+const STATS = {
+  createdOrders: 3,
+  confirmedOrders: 1,
+  cancelledOrders: 1,
+  revenueCents: 2 ** 40, // more than an int32
+  topProducts: [{ productId: 'known', name: 'Card', quantity: 2, revenueCents: 500 }],
+};
+
+@Controller()
+@AnalyticsServiceControllerMethods()
+class FakeAnalytics {
+  getSalesStats() {
+    return STATS;
+  }
+  getRecommendations({ productId }: { productId: string }) {
+    if (productId === 'down') throw new RpcException({ code: status.UNAVAILABLE, message: '' });
+    return { productIds: productId === 'alone' ? [] : ['sold-2', 'hidden', 'sold-1'] };
+  }
+}
+
+@Module({ controllers: [FakeAnalytics] })
+class FakeAnalyticsModule {}
 @Module({ controllers: [FakeCollection] })
 class FakeCollectionModule {}
 @Module({ controllers: [FakeSearch] })
@@ -255,6 +284,7 @@ beforeAll(async () => {
     CART_GRPC_URL: '127.0.0.1:50945',
     SEARCH_GRPC_URL: '127.0.0.1:50946',
     COLLECTION_GRPC_URL: '127.0.0.1:50947',
+    ANALYTICS_GRPC_URL: '127.0.0.1:50948',
     S3_ENDPOINT: 'http://127.0.0.1:50941',
     S3_REGION: 'garage',
     S3_BUCKET: 'images',
@@ -269,6 +299,7 @@ beforeAll(async () => {
     await serve(FakeCartModule, 'cart'),
     await serve(FakeSearchModule, 'search'),
     await serve(FakeCollectionModule, 'collection'),
+    await serve(FakeAnalyticsModule, 'analytics'),
   ];
   app = await NestFactory.create(GatewayModule, { logger: false });
   await app.listen(0, '127.0.0.1');
@@ -401,6 +432,26 @@ test('without inventory, products are shown without their stock', async () => {
     status: 200,
     body: { available: null },
   });
+});
+
+test('recommends the products bought together, best first, without the hidden ones', async () => {
+  const { status, body } = await get('/api/products/known/recommendations');
+  expect(status).toBe(200);
+  expect(body.products.map(({ id }: { id: string }) => id)).toEqual(['sold-2', 'sold-1']);
+  expect(body.products[0]).toMatchObject({ saleMode: 'direct', available: null });
+  expect(await get('/api/products/alone/recommendations')).toEqual({
+    status: 200,
+    body: { products: [] },
+  });
+  expect((await get('/api/products/down/recommendations')).status).toBe(503);
+});
+
+test('only an admin sees the sales', async () => {
+  expect((await get('/api/admin/stats')).status).toBe(403);
+  user = ADMIN;
+  expect(await get('/api/admin/stats')).toEqual({ status: 200, body: STATS });
+  user = undefined;
+  expect((await get('/api/admin/stats')).status).toBe(401);
 });
 
 test('returns the collection of the user', async () => {

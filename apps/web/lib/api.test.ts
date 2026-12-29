@@ -1,5 +1,14 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { findCart, getCart, getProduct, getProductsById, getShop, getUser, getValues } from './api';
+import {
+  findCart,
+  findRecommendations,
+  getCart,
+  getProduct,
+  getProductsById,
+  getShop,
+  getUser,
+  getValues,
+} from './api';
 
 // Next.js only gives the cookies while it renders a page.
 vi.mock('next/headers', () => ({
@@ -41,7 +50,7 @@ test('the visitor is unknown when the session is over or cannot be checked', asy
   expect(await getUser()).toBeUndefined();
 });
 
-test.each([400, 404])('a %i shows the "not found" page', async (status) => {
+test.each([400, 403, 404])('a %i shows the "not found" page', async (status) => {
   vi.stubGlobal('fetch', async () => new Response('', { status }));
   await expect(getProduct('1')).rejects.toMatchObject({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' });
 });
@@ -113,6 +122,13 @@ test('without search, the shop stays open until the visitor searches', async () 
   );
   expect(await getShop(NOTHING, [])).toMatchObject({ products: ['catalog'], facets: [] });
   await expect(getShop({ ...NOTHING, q: 'x' }, [])).rejects.toThrow('HTTP 503');
+});
+
+test('without analytics, the page is shown without recommendations', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ products: ['a'] }));
+  expect(await findRecommendations('1')).toEqual(['a']);
+  vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
+  expect(await findRecommendations('1')).toEqual([]);
 });
 
 test('an empty cart asks for no product', async () => {

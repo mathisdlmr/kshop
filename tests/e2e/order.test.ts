@@ -49,7 +49,10 @@ afterAll(async () => {
 
 test('a newcomer registers, fills the cart, buys it and receives an email', async () => {
   const cookie = await register(SHOP, newcomer, 'a password');
-  expect(await call('GET', '/auth/me', undefined, cookie)).toEqual({ email: newcomer });
+  expect(await call('GET', '/auth/me', undefined, cookie)).toEqual({
+    email: newcomer,
+    isAdmin: false,
+  });
   expect(await call('GET', '/cart', undefined, cookie)).toEqual({ items: [] });
 
   await call('PUT', `/cart/items/${productId}`, { quantity: 2 }, cookie);
