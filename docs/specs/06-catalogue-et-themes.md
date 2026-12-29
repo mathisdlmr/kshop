@@ -22,7 +22,7 @@ Extensions importées au départ, soit 576 cartes :
 | `me02` | Flammes Fantasmagoriques | 130 |
 | `sv01` | Écarlate et Violet | 258 |
 
-Sans argument, l'importeur prend ces trois extensions. Il accepte aussi une liste d'extensions, ou `--all` pour les 20 233 cartes papier disponibles en français. La procédure est dans son [README](../../importers/pokemon-tcg/README.md).
+Sans argument, l'importeur prend ces trois extensions. Il accepte aussi une liste d'extensions, ou `--all` pour les 127 extensions papier d'au moins 50 cartes, soit 18 932 cartes en français. Les 61 plus petites ne s'importent que par leur identifiant. La procédure est dans son [README](../../importers/pokemon-tcg/README.md).
 
 Ne pas prendre d'extension de la série `tcgp` (`B1`, `B2`, ...) : ce sont des cartes du jeu mobile Pocket, sans existence physique.
 
