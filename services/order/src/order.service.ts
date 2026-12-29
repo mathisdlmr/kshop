@@ -37,6 +37,27 @@ interface OrderInput {
   paymentMethod: PaymentMethod;
 }
 
+interface PricedOrder extends OrderInput {
+  lines: (LineInput & {
+    name: string;
+    imageUrl: string;
+    category: string;
+    unitPriceCents: number;
+  })[];
+}
+
+// The data of order.create, sent by auction (docs/specs/02-messages.md).
+export interface WonAuction {
+  auction_id: string;
+  user_id: string;
+  user_email: string;
+  product_id: string;
+  name: string;
+  image_url: string;
+  category: string;
+  price_cents: number;
+}
+
 const WITH_LINES = {
   lines: { orderBy: [{ name: 'asc' }, { productId: 'asc' }] },
 } satisfies Prisma.OrderInclude;
@@ -62,37 +83,40 @@ export class OrderService implements OnApplicationShutdown {
     if (existing) return existing;
 
     const lines = await this.addPrices(input);
-    const totalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
     try {
-      // The order and its first message are saved together, or not at all.
-      const order = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.order.create({
-          data: {
-            userId: user.id,
-            userEmail: user.email,
-            status: 'PENDING',
-            paymentMethod,
-            totalCents,
-            idempotencyKey,
-            lines: { create: lines },
-          },
-          include: WITH_LINES,
-        });
-        await send(tx, 'inventory.reserve', {
-          order_id: created.id,
-          lines: lines.map((line) => ({ product_id: line.productId, quantity: line.quantity })),
-        });
-        await announce(tx, 'order.created', created.id, describe(created));
-        return created;
-      });
-      setTraceAttribute('order.id', order.id);
-      logger.log('order created', { order_id: order.id });
-      return order;
+      return await this.prisma.$transaction((tx) =>
+        saveOrder(tx, user, { idempotencyKey, paymentMethod, lines }),
+      );
     } catch (error) {
       // Two calls with the same key at the same time: the database refused the second one.
       if (!isDuplicate(error)) throw error;
       return this.prisma.order.findUniqueOrThrow({ where: sameKey, include: WITH_LINES });
     }
+  }
+
+  // The order of the winner of an auction, at the price of the auction. The saga does the rest.
+  async createAuctionOrder(messageId: string, won: WonAuction) {
+    await this.prisma.$transaction(async (tx) => {
+      if (await alreadyHandled(tx, messageId)) return;
+      const line = {
+        productId: won.product_id,
+        name: won.name,
+        imageUrl: won.image_url,
+        category: won.category,
+        unitPriceCents: won.price_cents,
+        quantity: 1,
+      };
+      await saveOrder(
+        tx,
+        { id: won.user_id, email: won.user_email },
+        {
+          // A call to CreateOrder cannot use this key: it refuses the ":".
+          idempotencyKey: `auction:${won.auction_id}`,
+          paymentMethod: 'test_success',
+          lines: [line],
+        },
+      );
+    });
   }
 
   async getOrder(userId: string, id: string) {
@@ -124,15 +148,7 @@ export class OrderService implements OnApplicationShutdown {
     setTraceAttribute('order.id', orderId);
     let cancelled: CancelReason | undefined;
     await this.prisma.$transaction(async (tx) => {
-      // RabbitMQ can deliver a message twice: the second time, no row is added.
-      const { count } = await tx.processedMessage.createMany({
-        data: { id: messageId },
-        skipDuplicates: true,
-      });
-      if (count === 0) {
-        logger.log('message already handled', { message_id: messageId, order_id: orderId });
-        return;
-      }
+      if (await alreadyHandled(tx, messageId)) return;
       switch (type) {
         case 'inventory.reserved':
           if (await changeStatus(tx, orderId, 'PENDING', 'RESERVED')) {
@@ -201,6 +217,42 @@ export class OrderService implements OnApplicationShutdown {
       return { productId, name, imageUrl, category, unitPriceCents: priceCents, quantity };
     });
   }
+}
+
+// RabbitMQ can deliver a message twice: the second time, no row is added.
+async function alreadyHandled(tx: Prisma.TransactionClient, messageId: string) {
+  const { count } = await tx.processedMessage.createMany({
+    data: { id: messageId },
+    skipDuplicates: true,
+  });
+  if (count === 0) logger.log('message already handled', { message_id: messageId });
+  return count === 0;
+}
+
+// The order and its first messages are saved together, or not at all. The log comes before the commit,
+// like in changeStatus.
+async function saveOrder(tx: Prisma.TransactionClient, user: User, input: PricedOrder) {
+  const { idempotencyKey, paymentMethod, lines } = input;
+  const order = await tx.order.create({
+    data: {
+      userId: user.id,
+      userEmail: user.email,
+      status: 'PENDING',
+      paymentMethod,
+      totalCents: lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0),
+      idempotencyKey,
+      lines: { create: lines },
+    },
+    include: WITH_LINES,
+  });
+  await send(tx, 'inventory.reserve', {
+    order_id: order.id,
+    lines: lines.map((line) => ({ product_id: line.productId, quantity: line.quantity })),
+  });
+  await announce(tx, 'order.created', order.id, describe(order));
+  setTraceAttribute('order.id', order.id);
+  logger.log('order created', { order_id: order.id, idempotency_key: idempotencyKey });
+  return order;
 }
 
 // Asks notification to tell the user. The email contains only what is in the message.

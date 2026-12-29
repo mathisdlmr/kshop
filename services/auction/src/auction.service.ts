@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
 import {
   CATALOG_SERVICE_NAME,
@@ -7,7 +8,7 @@ import {
 import { checkIds, invalid, refuse } from '@kshop/nest-kit';
 import { Inject, Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
-import { Prisma, PrismaClient } from './generated/prisma/client.js';
+import { type Auction, Prisma, PrismaClient } from './generated/prisma/client.js';
 
 interface User {
   id: string;
@@ -105,6 +106,27 @@ export class AuctionService implements OnApplicationShutdown {
     throw refuse(status.FAILED_PRECONDITION, `auction ${auctionId}: ${reason}`);
   }
 
+  // Closes the auctions that are over, and asks order to create the order of each winner. Everything
+  // is saved together, or nothing is and the next turn does it again.
+  async closeEnded() {
+    const closed = await this.prisma.$transaction(async (tx) => {
+      // The status changes first: it waits for the offers in progress, and refuses the next ones.
+      const ended = await tx.$queryRaw<{ id: string }[]>`
+        UPDATE auctions SET status = 'CLOSED'
+        WHERE status = 'OPEN' AND ends_at <= now()
+        RETURNING id`;
+      if (ended.length === 0) return [];
+      const auctions = await tx.auction.findMany({
+        where: { id: { in: ended.map(({ id }) => id) } },
+      });
+      for (const auction of auctions) if (auction.bestUserId) await askForOrder(tx, auction);
+      return auctions;
+    });
+    for (const { id, bestCents } of closed) {
+      logger.log('auction closed', { auction_id: id, amount_cents: Number(bestCents ?? 0) });
+    }
+  }
+
   async checkDatabase() {
     await this.prisma.$queryRaw`SELECT 1`;
   }
@@ -131,6 +153,25 @@ export class AuctionService implements OnApplicationShutdown {
     });
     return product!;
   }
+}
+
+// Writes the message to the outbox: outbox-relay publishes it once the transaction is committed.
+// It contains the whole line of the order, so that order calls nobody.
+function askForOrder(tx: Prisma.TransactionClient, auction: Auction) {
+  const id = randomUUID();
+  const type = 'order.create';
+  const data = {
+    auction_id: auction.id,
+    user_id: auction.bestUserId,
+    user_email: auction.bestUserEmail,
+    product_id: auction.productId,
+    name: auction.name,
+    image_url: auction.imageUrl,
+    category: auction.category,
+    price_cents: Number(auction.bestCents),
+  };
+  const payload = { id, type, version: 1, occurred_at: new Date().toISOString(), data };
+  return tx.outbox.create({ data: { id, routingKey: type, payload } });
 }
 
 function checkAmount(cents: number) {

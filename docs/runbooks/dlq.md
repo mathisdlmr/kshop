@@ -6,6 +6,7 @@ Une DLQ est la file où RabbitMQ range un message après six essais ratés, ou t
 |---|---|
 | `inventory.confirm`, `inventory.release` | la commande est déjà `CONFIRMED` ou `CANCELLED`, mais ses cartes restent réservées. Il faut réparer quand même |
 | `notification.send` | la commande est `CONFIRMED`, mais son email n'est pas parti |
+| `order.create` | l'enchère est `CLOSED`, mais la personne gagnante n'a pas de commande |
 | les autres | la commande reste `PENDING` ou `RESERVED` |
 
 L'alerte `KshopMessageInDeadLetterQueue` se déclenche alors. En local, elle est sur http://localhost:4003, dans « Alerting », « Alert rules ». Elle s'éteint quand la DLQ est vide.

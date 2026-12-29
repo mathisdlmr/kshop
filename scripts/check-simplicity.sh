@@ -6,6 +6,7 @@ cd "${1:-$(dirname "$0")/..}"
 
 max_lines=500
 max_lines_gateway=900 # it has the routes of every service, and the login
+max_lines_order=600   # it leads every order to its end, bought or won
 status=0
 fail() { echo "FAIL $1"; status=1; }
 
@@ -22,6 +23,7 @@ for service in services/*/; do
   echo "$service $lines lines"
   limit=$max_lines
   [ "$service" != services/gateway/ ] || limit=$max_lines_gateway
+  [ "$service" != services/order/ ] || limit=$max_lines_order
   [ "$lines" -le "$limit" ] || fail "$service has $lines lines, the limit is $limit"
   [ -f "$service/README.md" ] || fail "$service has no README.md"
 done
