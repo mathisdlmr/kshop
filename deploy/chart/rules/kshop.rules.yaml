@@ -30,6 +30,6 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: '{{ $labels.consumergroup }} no longer reads {{ $labels.topic }}, {{ $value }} message(s) waiting'
+          summary: '{{ $labels.consumergroup }} no longer reads partition {{ $labels.partition }} of {{ $labels.topic }}, {{ $value }} message(s) waiting'
           description: The service is stopped, or it fails on the same message again and again.
           runbook_url: https://github.com/mathisdlmr/kshop/blob/main/docs/runbooks/lecteur-kafka-arrete.md

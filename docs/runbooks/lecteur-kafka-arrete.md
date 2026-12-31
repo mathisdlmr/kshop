@@ -1,6 +1,6 @@
 # Un lecteur Kafka n'avance plus
 
-L'alerte `KshopReaderStopped` se déclenche quand des messages attendent `search`, `collection` ou `analytics`, et que ce service n'en a traité aucun depuis 5 à 10 minutes. La boutique vend toujours, mais la recherche, la collection ou les ventes ne sont plus à jour.
+L'alerte `KshopReaderStopped` se déclenche quand des messages attendent `search`, `collection` ou `analytics`, et que ce service n'avance plus dans une partition depuis 5 à 10 minutes. La boutique vend toujours, mais la recherche, la collection ou les ventes ne sont plus à jour.
 
 En local, l'alerte est sur http://localhost:4003, dans « Alerting », « Alert rules ». Elle s'éteint quand le service avance à nouveau. Le retard de chaque service est aussi dans le tableau de bord `kshop`.
 
@@ -26,7 +26,7 @@ Les commandes sont pour la boutique locale et se lancent depuis la racine du dé
    |---|---|
    | `message failed, trying again` | lire `error` : le plus souvent, Meilisearch ou PostgreSQL ne répond pas. Le réparer |
    | `not reading messages, trying again` | le service ne joint pas Kafka |
-   | `Kafka did not get our position`, `position not saved` | le service traite les messages, mais Kafka n'enregistre pas où il en est |
+   | `Kafka did not get our position`, `position not saved` | le service traite les messages, mais Kafka n'enregistre pas où il en est. Il relit donc le même message. Vérifier que Kafka répond |
 
    Le service réessaie le même message toutes les 5 secondes. Une fois la panne finie, il repart seul. Si rien ne s'affiche, le redémarrer.
 
@@ -50,7 +50,7 @@ Les étapes sont les mêmes, avec ces commandes :
 
 ```sh
 kubectl -n kshop get pods                                  # un service en panne n'est pas « 1/1 »
-kubectl -n kshop logs deploy/search --since=15m | grep -E "trying again|position"
+kubectl -n kshop logs -l app.kubernetes.io/name=search --prefix --tail=-1 --since=15m | grep -E "trying again|position"
 kubectl -n kshop exec kafka-main-0 -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
   --group search --describe
 ```
