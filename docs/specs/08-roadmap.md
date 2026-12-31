@@ -10,6 +10,7 @@ Six jalons. Chacun introduit une grande notion et laisse une boutique qui foncti
 | M4 Lecteurs Kafka | Groupes de lecteurs, relecture, cohérence à terme | L'index de recherche, une fois supprimé, se reconstruit en relisant Kafka |
 | M5 Enchères | Concurrence et échéances | Deux offres identiques envoyées en même temps : une seule est acceptée |
 | M6 Plateforme | Exploitation et généricité | Un second catalogue fonctionne sans modifier un service |
+| M7 Dernières modifications | Donnée recalculable ou non | Les quatre issues ouvertes sont traitées |
 
 ## Règles
 
