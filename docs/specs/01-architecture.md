@@ -169,5 +169,6 @@ themes/              nom, couleurs, filtres, badges
 packages/            nest-kit et go-kit, petites bibliothèques partagées
 deploy/              chart Helm et fichiers de configuration de l'infrastructure
 tests/e2e/           scénario complet de commande
+tests/load/          tests de charge, à lancer à la main
 docs/                specs, ADR, maquette, bilan
 ```
