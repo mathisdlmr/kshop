@@ -1,0 +1,21 @@
+{
+  "name": "@kshop/importer-magic",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "pnpm build && node --env-file=../../.env dist/main.js"
+  },
+  "dependencies": {
+    "@kshop/importer-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "vitest": "^5.1.2"
+  }
+}

@@ -634,7 +634,7 @@ services:
     build: { target: web }
     environment:
       GATEWAY_URL: http://gateway:4001
-      THEME: pokemon
+      THEME: ${THEME:-pokemon}
     ports: ['127.0.0.1:4000:4000']
     healthcheck:
       <<: *healthcheck
@@ -648,6 +648,7 @@ services:
     profiles: [importer]
     image: ghcr.io/mathisdlmr/kshop-importer:${TAG:-dev}
     build: { target: importer }
+    working_dir: /app/importers/${IMPORTER:-pokemon-tcg}
     environment:
       <<: *s3
       CATALOG_GRPC_URL: catalog:50051

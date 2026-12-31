@@ -1,4 +1,4 @@
-# Catalogue Pokémon et changement de thème
+# Catalogues et thèmes
 
 ## Le produit
 
@@ -65,15 +65,31 @@ Une carte n'a pas de génération. On la déduit de `dexId[0]` avec `https://pok
 
 L'API pokemontcg.io, dont l'arrêt est annoncé pour le 1er mars 2027.
 
+## Importeur `importers/magic`
+
+Le second catalogue, avec les cartes Magic en français. Il montre que la boutique ne dépend pas du jeu : il n'a demandé aucun changement dans `services/`, `contracts/` ni `apps/`. Son [README](../../importers/magic/README.md) explique comment remplir une boutique vide.
+
+Source : `https://api.scryfall.com`, une recherche par extension et par langue, 175 cartes par page. L'importeur attend une demi-seconde avant chaque recherche, comme Scryfall le demande.
+
+| Champ | Valeur |
+|---|---|
+| `sku` | code de l'extension et numéro, par exemple `blb-122` |
+| `name`, `description` | `printed_name` et `printed_text`. Pour une carte à deux noms, ceux de ses deux parties |
+| `category` | nom de l'extension, en anglais dans Scryfall |
+| `price_cents` | prix en euros de la même carte en anglais, car Scryfall n'en a pas pour le français. 50 centimes au moins, un prix par rareté s'il manque |
+| `attributes` | `rarity`, `card_type`, `colors`, `strength`, `illustrator`, `number` |
+
+L'image vient de `image_uris.display` (webp, environ 60 Ko). Pour une carte à deux faces, seule la première est montrée.
+
 ## Droits
 
-La licence MIT de TCGdex ne couvre ni les illustrations ni la marque Pokémon. La boutique reste donc privée ([ADR 0010](../adr/0010-acces-prive.md)). Le dépôt est public : aucune image de carte ni donnée importée n'y est commitée.
+La licence MIT de TCGdex ne couvre ni les illustrations ni la marque Pokémon. Les images de Scryfall appartiennent aussi à leur éditeur. La boutique reste donc privée ([ADR 0010](../adr/0010-acces-prive.md)). Le dépôt est public : aucune image de carte ni donnée importée n'y est commitée.
 
 ## Thèmes
 
-Le thème pour l'instant défini pour le projet est Pokémon, mais doit être facilement modifiable pour adapter à un autre thème
+Deux thèmes existent, `pokemon` et `magic`. La boutique déployée utilise le premier.
 
-- Le mot « pokemon » est interdit dans `services/`, `packages/`, `contracts/` et `apps/`. La configuration peut nommer le thème (`THEME=pokemon`).
+- Le mot « pokemon » est interdit dans `services/`, `packages/`, `contracts/` et `apps/`. `web` et l'importeur le reçoivent de la configuration (`THEME=pokemon`).
 - Un thème est un dossier `themes/<nom>/` avec `theme.json` (nom et textes de la boutique, couleurs, badge, caractéristiques de la fiche, filtres) et `default.webp`.
 - Un filtre indique une clé d'`attributes` et son libellé, par exemple `{ "key": "rarity", "label": "Rareté" }`. `web` n'a aucune connaissance de ces clés. Les valeurs à proposer et leur nombre de cartes viennent de `search`.
 - Le badge indique une clé d'`attributes`, puis la forme et le ton de chaque valeur. `web` fournit les formes (`circle`, `diamond`, `star`) et les tons (`neutral`, `primary`, `accent`), décrits dans [09-interface](09-interface.md#badges).
@@ -100,4 +116,4 @@ Le thème pour l'instant défini pour le projet est Pokémon, mais doit être fa
 
 L'exemple est abrégé. La liste des couleurs est dans [09-interface](09-interface.md#couleurs-et-police).
 
-La preuve finale (M6) est un second importeur qui fonctionne sans modifier un seul service.
+La preuve est `importers/magic`, qui fonctionne sans modifier un seul service.

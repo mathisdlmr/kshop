@@ -18,6 +18,7 @@ spec:
           containers:
             - name: importer
               image: {{ .Values.registry }}/kshop-importer:{{ .Values.tag }}
+              workingDir: /app/importers/{{ .Values.importer.name }}
               args: {{ toJson .Values.importer.args }}
               env:
                 {{- include "kshop.env" .Values.importer.env | nindent 16 }}
