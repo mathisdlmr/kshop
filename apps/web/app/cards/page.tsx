@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { ClosingDetails } from '../../components/closing-details';
 import { Pagination } from '../../components/pagination';
 import { ProductTile } from '../../components/product-tile';
@@ -127,8 +128,11 @@ function Filters({ shop, params, labels }: FiltersProps) {
         const values = getValues(shop.facets, key, filters);
         if (values.length === 0) return null;
         return (
-          <nav key={key} aria-label={label}>
-            <h3>{label}</h3>
+          <Section
+            key={key}
+            label={label}
+            open={filters.some((filter) => filter.startsWith(`${key}:`))}
+          >
             <ul>
               {values.map(({ value, productCount }) => (
                 <li key={value}>
@@ -142,11 +146,10 @@ function Filters({ shop, params, labels }: FiltersProps) {
                 </li>
               ))}
             </ul>
-          </nav>
+          </Section>
         );
       })}
-      <nav aria-label="Extensions">
-        <h3>Extension</h3>
+      <Section label="Extension" open={!!category}>
         <Link href={url({ category: '' })} aria-current={category ? undefined : 'true'}>
           Toutes les extensions
         </Link>
@@ -164,7 +167,17 @@ function Filters({ shop, params, labels }: FiltersProps) {
             </li>
           ))}
         </ul>
-      </nav>
+      </Section>
     </ClosingDetails>
+  );
+}
+
+// Open when the page uses one of its values.
+function Section({ label, open, children }: { label: string; open: boolean; children: ReactNode }) {
+  return (
+    <details open={open}>
+      <summary>{label}</summary>
+      <nav aria-label={label}>{children}</nav>
+    </details>
   );
 }

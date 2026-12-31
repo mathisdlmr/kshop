@@ -16,7 +16,7 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 | `/admin` | les chiffres de vente, pour le rôle `admin` seulement |
 | `/orders?page=` | les commandes de la personne connectée, la plus récente d'abord |
 
-Neuf composants seulement s'exécutent dans le navigateur (`'use client'`) :
+Dix composants seulement s'exécutent dans le navigateur (`'use client'`) :
 
 | Composant | Rôle |
 |---|---|
@@ -28,6 +28,7 @@ Neuf composants seulement s'exécutent dans le navigateur (`'use client'`) :
 | `sale-form.tsx` | ouvrir une enchère ou remettre en vente, pour le rôle `admin` |
 | `closing-details.tsx` | la liste repliable des filtres |
 | `search-box.tsx` | le champ de recherche |
+| `nav-link.tsx` | un lien de l'en-tête, en couleur sur sa page |
 | `fan.tsx` | les quatre cartes de la bannière, gardées pendant les mises à jour de la page |
 
 La quantité n'est jamais gardée dans le navigateur. Un clic l'enregistre dans `cart`, puis redemande la page : la ligne, le total et le compteur de l'en-tête viennent donc de la même réponse.

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { AutoRefresh } from '../components/auto-refresh';
 import { Icon } from '../components/icon';
+import { NavLink } from '../components/nav-link';
 import { SearchBox } from '../components/search-box';
 import { findCart, getOrders, getUser } from '../lib/api';
 import { loginUrl } from '../lib/format';
@@ -49,35 +50,20 @@ export default async function Layout({ children }: { children: ReactNode }) {
             <Link className="logo" href="/">
               {name}
             </Link>
-            <Link className="nav" href="/auctions">
-              <Icon name="gavel" />
-              <span className="text">Enchères</span>
-            </Link>
+            <NavLink href="/auctions" icon="gavel" text="Enchères" />
             <SearchBox />
             {user ? (
               <nav aria-label="Compte">
-                {user.isAdmin && (
-                  <Link className="nav" href="/admin">
-                    <Icon name="sales" />
-                    <span className="text">Ventes</span>
-                  </Link>
-                )}
-                <Link className="nav" href="/collection">
-                  <Icon name="collection" />
-                  <span className="text">Collection</span>
-                </Link>
-                <Link className="nav" href="/orders">
-                  <Icon name="orders" />
-                  <span className="text">Commandes</span>
+                {user.isAdmin && <NavLink href="/admin" icon="sales" text="Ventes" />}
+                <NavLink href="/collection" icon="collection" text="Collection" />
+                <NavLink href="/orders" icon="orders" text="Commandes">
                   {!!openOrders && (
                     <b>
                       {openOrders} <span className="sr">en cours</span>
                     </b>
                   )}
-                </Link>
-                <Link className="nav basket" href="/cart">
-                  <Icon name="basket" />
-                  <span className="text">Panier</span>
+                </NavLink>
+                <NavLink href="/cart" icon="basket" text="Panier">
                   {/* Read aloud when it changes. */}
                   <span role="status">
                     {inCart > 0 ? (
@@ -88,14 +74,18 @@ export default async function Layout({ children }: { children: ReactNode }) {
                       cart && <span className="sr">vide</span>
                     )}
                   </span>
-                </Link>
-                <span className="email">{user.email}</span>
-                <form action="/api/auth/logout" method="post">
-                  <button className="nav">
-                    <Icon name="logout" />
-                    <span className="text">Se déconnecter</span>
-                  </button>
-                </form>
+                </NavLink>
+                {/* The browser opens and closes a "popover" on its own. */}
+                <button className="nav" popoverTarget="account">
+                  <Icon name="account" />
+                  <span className="text">Compte</span>
+                </button>
+                <div id="account" popover="auto">
+                  <p>{user.email}</p>
+                  <form action="/api/auth/logout" method="post">
+                    <button className="btn">Se déconnecter</button>
+                  </form>
+                </div>
               </nav>
             ) : (
               // Not a <Link>: Next.js would load it in advance, and start a login.
