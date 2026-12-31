@@ -178,7 +178,7 @@ La boutique est complète. Ce jalon la charge, la laisse s'agrandir seule, puis 
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
 | [x] | 6.3 Plusieurs `search` à la fois : ADR 0018, trois partitions pour `catalog.events`, `Reader` qui abandonne un message quand il perd sa partition | Un lecteur ajouté puis retiré pendant l'import : prix, mode de vente et attributs sont identiques dans l'index et `catalog`. Durées comparées avec un et trois lecteurs | |
-| [ ] | 6.4 KEDA dans le chart : `payment` selon la taille de sa file, `search` selon son retard. Les deux mesures viennent de Prometheus | Dans un cluster d'essai en Kubernetes 1.37, la charge ajoute des pods, puis ils repartent. Aucune commande perdue | 6.2, 6.3 |
+| [x] | 6.4 KEDA dans le chart : `payment` selon la taille de sa file, `search` selon son retard. Les deux mesures viennent de Prometheus | Dans un cluster d'essai en Kubernetes 1.37, la charge ajoute des pods, puis ils repartent. Aucune commande perdue | 6.2, 6.3 |
 
 Fusionner 6.3 ou 6.4 ne doit rien changer sur le cluster : Argo CD suit le chart de `main`. Le nombre de partitions et KEDA sont donc des valeurs du chart, activées seulement par 6.7.
 

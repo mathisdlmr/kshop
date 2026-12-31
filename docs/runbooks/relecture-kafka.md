@@ -97,11 +97,12 @@ Les chiffres peuvent être plus élevés qu'avant si `pnpm test:e2e` a tourné. 
 
 ## Sur le cluster
 
-Les étapes sont les mêmes, avec une de plus : Argo CD relance tout service qu'on arrête à la main. Il faut donc le mettre en pause d'abord, et le réactiver à la fin. L'exemple est `search`. Lancer les commandes une par une, et ne redémarrer le service que si Kafka a affiché `NEW-OFFSET` : sinon, le groupe n'a pas bougé et l'index resterait presque vide.
+Les étapes sont les mêmes, avec une de plus : Argo CD relance tout service qu'on arrête à la main. Il faut donc le mettre en pause d'abord, et le réactiver à la fin. Pour `search`, c'est KEDA qui choisit le nombre de pods : `scale` n'aurait pas d'effet durable, il faut une annotation. Avant l'activation de KEDA (M6), `search` s'arrête comme les autres, avec `scale`. L'exemple est `search`. Lancer les commandes une par une, et ne redémarrer le service que si Kafka a affiché `NEW-OFFSET` : sinon, le groupe n'a pas bougé et l'index resterait presque vide.
 
 ```sh
 kubectl -n argocd annotate application kshop argocd.argoproj.io/skip-reconcile=true   # pause
-kubectl -n kshop scale deploy/search --replicas=0
+kubectl -n kshop annotate scaledobject search autoscaling.keda.sh/paused-replicas=0   # search : KEDA l'arrête
+#   collection ou analytics : kubectl -n kshop scale deploy/collection --replicas=0
 kubectl -n kshop wait --for=delete pod -l app.kubernetes.io/name=search --timeout=90s
 
 # search : supprimer l'index
@@ -113,7 +114,8 @@ kubectl -n kshop exec deploy/meilisearch -- sh -c \
 kubectl -n kshop exec kafka-main-0 -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
   --group search --topic catalog.events --reset-offsets --to-earliest --execute
 
-kubectl -n kshop scale deploy/search --replicas=1
+kubectl -n kshop annotate scaledobject search autoscaling.keda.sh/paused-replicas-    # KEDA relance un pod
+#   collection ou analytics : kubectl -n kshop scale deploy/collection --replicas=1
 kubectl -n kshop exec kafka-main-0 -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
   --group search --describe                                                           # LAG doit finir à 0
 kubectl -n argocd annotate application kshop argocd.argoproj.io/skip-reconcile-       # fin de la pause

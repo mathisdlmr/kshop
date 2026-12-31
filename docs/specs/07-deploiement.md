@@ -8,7 +8,7 @@ Vérifié sur le cluster le 2026-12-23 : Argo CD, Cilium, Traefik, cert-manager,
 
 Le RabbitMQ Cluster Operator a été ajouté en M2, avec son manifeste officiel, car il n'a pas de chart Helm.
 
-Strimzi arrive en M4. KEDA sera installé en M6.
+Strimzi a été ajouté en M4 et KEDA en M6.
 
 ## Forme du déploiement
 
@@ -26,6 +26,13 @@ Strimzi arrive en M4. KEDA sera installé en M6.
 - Ordre pour M3 : Cloudflare Access sur l'adresse de Keycloak, les deux secrets dans Infisical, le chart, puis une PR dans `k3s-project` avec `authHostname` et le nouveau tag. Tant que `authHostname` manque, Argo CD refuse le nouveau chart et laisse tourner l'ancienne version.
 - Ordre pour M4 : installer Strimzi et attendre que son Application soit `Healthy`, ajouter `meilisearch/MASTER_KEY` dans Infisical, fusionner le chart, changer le tag, puis relancer l'import. Entre la fusion du chart et le nouveau tag, `catalog-relay` tourne avec l'ancienne image et cherche une table qui n'existe pas encore : il l'écrit dans ses logs, sans conséquence. Les produits créés avant M4 n'ont jamais été publiés dans Kafka : sans cet import, la recherche reste vide.
 - Ordre pour M5, une fois M4 en place : fusionner le chart, puis la PR de `k3s-project` avec le nouveau tag et le droit pour `auction` de joindre Alloy. Entre les deux, `auction` attend son image et la boutique continue avec l'ancienne version. `auction-relay` démarre et écrit dans ses logs que la table `outbox` manque, sans conséquence. Il n'y a ni opérateur ni secret à ajouter.
+- Ordre pour M6 :
+  1. Fusionner la première PR de `k3s-project` : KEDA, et le nouveau tag. Attendre que l'Application `keda` soit `Healthy` et que `search` tourne avec ce tag : l'ancien lecteur ne supporte pas plusieurs pods.
+  2. Mettre Argo CD en pause, arrêter `search` et supprimer le `KafkaTopic` `catalog.events`. Ses messages sont effacés, l'index de la recherche reste.
+  3. Fusionner la seconde PR, qui donne `prometheusUrl` et `kafka.catalogPartitions: 3`, puis enlever la pause. Strimzi recrée le topic.
+  4. Relancer l'import, qui publie à nouveau tous les produits.
+- Sans `prometheusUrl`, le chart ne demande rien à KEDA et chaque service garde un pod. Avec, KEDA doit déjà être installé, sinon Argo CD refuse toute la mise à jour.
+- Essai du 2026-12-31, avec KEDA 2.21.2 sur Kubernetes 1.37.4, une version que KEDA n'annonce pas encore : 30 paiements lents et 1 500 produits d'un coup. `payment` et `search` sont passés à 3 pods en une minute environ. Les 31 commandes ont été confirmées en 2 min 06, au lieu de 5 minutes avec un seul pod. Les pods en trop sont partis 5 minutes plus tard. Les règles réseau de Cilium n'ont pas été essayées.
 - Kafka a un seul nœud. Redémarré pendant l'arrivée de 10 produits, il les avait tous transmis à la recherche 30 secondes plus tard (mesuré le 2026-12-29 dans un cluster d'essai). Les événements attendent dans l'outbox.
 - Strimzi crée les règles réseau entre ses propres pods. Le chart lui donne seulement la liste des services qui peuvent utiliser Kafka.
 - Supprimer un `KafkaTopic` du chart supprime ses événements.
@@ -53,6 +60,7 @@ Un push sur ce dépôt déploie immédiatement. Ces changements sont donc prépa
 | Strimzi, et le droit pour le projet Argo CD `infra` d'écrire dans le namespace `kshop` (le chart de l'opérateur y crée ses permissions) | M4 |
 | Autoriser `search`, `collection` et `analytics` à joindre Alloy, `meilisearch/MASTER_KEY` dans Infisical, le nouveau tag | M4 |
 | Autoriser `auction` à joindre Alloy, le nouveau tag | M5 |
+| KEDA, le droit pour lui de lire Prometheus, `prometheusUrl` et `kafka.catalogPartitions` dans les values, le nouveau tag | M6 |
 
 Le nom `auth.kshop.mdlmr.fr` ne marcherait pas : le certificat ne couvre qu'un niveau de sous-domaine.
 
@@ -79,7 +87,8 @@ Le 2026-12-23, il reste environ 17 Gio non réservés, dont un peu plus de 6 sur
 | Kafka (1 nœud), Strimzi, topic operator, mesure du retard | 1 Gio + 3 × 256 Mio | M4 |
 | Meilisearch, search, collection, analytics, 1 relais | 256 + 4 × 64 Mio | M4 |
 | auction, 1 relais | 320 Mio | M5 |
-| Total | environ 7 Gio | |
+| KEDA (3 pods), et les pods ajoutés à `payment` et `search` | 300 Mio + 4 × 64 Mio au plus | M6 |
+| Total | environ 7,5 Gio | |
 
 RabbitMQ et Kafka n'ont qu'un nœud. Ils sont donc indisponibles pendant un redémarrage, ce que l'outbox et les files absorbent. Avec deux machines, un second nœud n'apporterait pas de majorité.
 

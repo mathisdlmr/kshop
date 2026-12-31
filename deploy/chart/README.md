@@ -12,12 +12,15 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 | `secretsPath` | dossier des secrets dans Infisical |
 | `s3Endpoint` | adresse de Garage |
 | `otlpEndpoint` | où envoyer les traces ; facultative |
+| `prometheusUrl` | où KEDA lit le travail en attente ; facultative, un pod par service sans elle |
+| `kafka.catalogPartitions` | nombre de `search` qui peuvent lire Kafka en même temps, 1 par défaut. Ne pas le changer sans supprimer le topic d'abord ([ADR 0018](../../docs/adr/0018-mise-a-l-echelle.md)) |
 
 ## Fichiers
 
 | Fichier de `templates/` | Contenu |
 |---|---|
 | `services.yaml` | un Deployment et un Service par entrée de `services` |
+| `scaling.yaml` | les règles de KEDA pour `payment` et `search` |
 | `relays.yaml` | un `outbox-relay` par service qui envoie des messages |
 | `rabbitmq.yaml` | RabbitMQ, géré par son opérateur |
 | `kafka.yaml` | Kafka et ses topics, gérés par Strimzi |
@@ -39,7 +42,7 @@ Ajouter un service revient à ajouter un bloc dans `values.yaml`, où chaque cha
 
 Retirer un service laisse sa base dans PostgreSQL : rien n'est perdu, et on la supprime à la main si elle ne sert plus.
 
-Le cluster doit déjà avoir CloudNativePG, External Secrets, Cilium, la pile Prometheus, le [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview) et [Strimzi](https://strimzi.io/), qui doit surveiller le namespace `kshop`. S'il manque un opérateur, Argo CD refuse toute la mise à jour et laisse tourner l'ancienne version.
+Le cluster doit déjà avoir CloudNativePG, External Secrets, Cilium, la pile Prometheus, le [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview) et [Strimzi](https://strimzi.io/), qui doit surveiller le namespace `kshop`. [KEDA](https://keda.sh/) n'est nécessaire qu'avec `prometheusUrl`. S'il manque un opérateur, Argo CD refuse toute la mise à jour et laisse tourner l'ancienne version.
 
 ## Secrets attendus dans Infisical
 

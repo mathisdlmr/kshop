@@ -5,7 +5,10 @@ kind: Deployment
 metadata:
   name: {{ $name }}
 spec:
+  {{- /* When KEDA decides, Argo CD must not put the number back. */}}
+  {{- if not (and $.Values.prometheusUrl $service.scale) }}
   replicas: 1
+  {{- end }}
   revisionHistoryLimit: 3
   selector:
     matchLabels: { app.kubernetes.io/name: {{ $name }} }

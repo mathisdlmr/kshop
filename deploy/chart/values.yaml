@@ -5,6 +5,7 @@ authHostname: '' # where the browser logs in
 secretsPath: '' # folder of the secrets in Infisical
 s3Endpoint: ''
 otlpEndpoint: '' # where to send the traces; empty: nowhere
+prometheusUrl: '' # where KEDA reads how much work is waiting; empty: one pod each, KEDA is not needed
 
 registry: ghcr.io/mathisdlmr
 
@@ -22,6 +23,7 @@ registry: ghcr.io/mathisdlmr
 #   s3           true: receives the S3_* variables, with its own key
 #   clients      services allowed to call it; nobody else can
 #   publicPath   path opened to the browser through the Ingress
+#   scale        KEDA adds pods, 3 at most: one for every "perPod" in the result of the query
 services:
   catalog:
     port: 50051
@@ -68,6 +70,9 @@ services:
     rabbitmq: true
     relay: rabbitmq
     clients: [gateway]
+    scale:
+      query: max(rabbitmq_detailed_queue_messages{queue="payment"})
+      perPod: 5
     resources:
       requests: { cpu: 50m, memory: 64Mi }
       limits: { memory: 256Mi }
@@ -100,6 +105,9 @@ services:
     kafka: true
     meilisearch: true
     clients: [gateway]
+    scale: # useful only with several partitions, see kafka.catalogPartitions
+      query: sum(kafka_consumergroup_lag{consumergroup="search"})
+      perPod: 100
     resources:
       requests: { cpu: 50m, memory: 64Mi }
       limits: { memory: 256Mi }
