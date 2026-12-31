@@ -57,13 +57,19 @@ test('a card with two sides joins their texts and shows the first one', () => {
     printed_text: undefined,
     printed_type_line: undefined,
     colors: undefined,
+    power: undefined,
+    toughness: undefined,
     image_uris: undefined,
-    card_faces: [side(1), side(2)],
+    card_faces: [side(1), { ...side(2), power: '2', toughness: '4' }],
   };
   const { product, image } = toCard(card);
   expect(product.name).toBe('Face 1 // Face 2');
   expect(product.description).toBe('Texte 1\n\nTexte 2');
-  expect(attributes(card)).toMatchObject({ card_type: 'Type 1 // Type 2', colors: ['Rouge'] });
+  expect(attributes(card)).toMatchObject({
+    card_type: 'Type 1 // Type 2',
+    colors: ['Rouge'],
+    strength: '2/4',
+  });
   expect(image).toBe('https://x.test/1.webp');
 });
 
@@ -104,9 +110,13 @@ test('reads every page, and takes the price of the English card', async () => {
   expect(products.map((product) => product.priceCents)).toEqual([320, 50]);
 });
 
-test('a set without French cards is empty, another error stops it', async () => {
-  vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
+test('a set without French cards is empty, an unknown one is an error', async () => {
+  vi.stubGlobal('fetch', async (url: string) =>
+    url.includes('lang%3Aen') ? Response.json({ data: [CARD] }) : new Response('', { status: 404 }),
+  );
   expect(await getCards('old')).toEqual([]);
+  vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
+  await expect(getCards('typo')).rejects.toThrow('no card in the set typo');
   vi.stubGlobal('fetch', async () => new Response('', { status: 500 }));
   await expect(getCards('xxx')).rejects.toThrow(/HTTP 500/);
 });
