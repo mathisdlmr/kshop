@@ -12,13 +12,13 @@ PostgreSQL, Garage, [catalog](../../services/catalog/README.md) et [inventory](.
 P=@kshop/importer-pokemon-tcg
 pnpm --filter $P start               # me01, me02 et sv01 : 576 cartes, moins d'une minute
 pnpm --filter $P start base1 neo1    # seulement ces extensions
-pnpm --filter $P start --all         # toutes les cartes papier
+pnpm --filter $P start --all         # les extensions papier d'au moins 50 cartes
 pnpm --filter $P test                # sans réseau
 ```
 
 ## Importer presque toutes les cartes
 
-Chiffres relevés le 2026-12-23 : 188 extensions papier en français, soit 20 233 cartes. Les 15 extensions du jeu mobile Pocket sont exclues.
+Chiffres relevés le 2026-12-23 : 188 extensions papier en français, soit 20 233 cartes. `--all` importe les 127 qui ont au moins 50 cartes sur TCGdex, soit 18 932 cartes. Les plus petites (promos, kits du dresseur) sont ignorées, mais on peut toujours les importer par leur identifiant. Les 15 extensions du jeu mobile Pocket sont exclues.
 
 1. Prévoir 2 Go de disque. Les images occupent environ 1,4 Go.
 2. Démarrer l'infrastructure, puis `catalog` dans un premier terminal et [inventory](../../services/inventory/README.md#lancer) dans un deuxième. Sur un poste neuf, suivre d'abord « Démarrer » dans le [README](../../README.md#démarrer) de la racine, pour le `.env` et les dépendances.
@@ -53,8 +53,7 @@ En cas d'interruption, relancer la même commande : elle repart du début, mais 
 
 ### Ce qui manquera
 
-- Les images d'environ 2 950 cartes, que TCGdex n'a pas en français. Elles reçoivent l'image par défaut. Cela touche 63 extensions entières, surtout des promos, des kits du dresseur et une partie de Diamant & Perle.
-- Trois extensions vides sur TCGdex : `wp`, `jumbo` et `rc`.
+- Les images d'environ 1 870 cartes, que TCGdex n'a pas en français (relevé le 2026-12-29). Elles reçoivent l'image par défaut. Cela touche 15 extensions entières.
 - Un prix Cardmarket pour environ 4 % des cartes. Elles reçoivent un prix fixe selon leur rareté.
 
 ### Choisir ses extensions

@@ -239,7 +239,7 @@ mailpit:
 
 # Never runs by itself, see README.md
 importer:
-  args: [--all] # set editions names, or --all
+  args: [--all] # ids of sets, or --all for the sets with 50 cards or more
   env:
     CATALOG_GRPC_URL: catalog:50051
     INVENTORY_GRPC_URL: inventory:50053

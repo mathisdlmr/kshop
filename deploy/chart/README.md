@@ -76,7 +76,7 @@ kubectl -n kshop logs -f job/import-2
 
 Attendre que `catalog` et `inventory` soient prêts (`kubectl -n kshop get pods`), sinon l'import s'arrête aussitôt. Changer le numéro à chaque import : un Job terminé garde son nom.
 
-Sans réglage, toutes les extensions sont importées. Pour en choisir, mettre leurs noms dans les values, par exemple `importer.args: [sv01, sv02]`.
+Sans réglage, toutes les extensions papier d'au moins 50 cartes sont importées. Pour en choisir, mettre leurs noms dans les values, par exemple `importer.args: [sv01, sv02]`.
 
 ## Comptes et emails
 

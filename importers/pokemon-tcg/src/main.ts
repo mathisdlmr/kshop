@@ -14,6 +14,8 @@ import { getAllSetIds, getCard, getCardIds, getGenerations, toProduct } from './
 
 // Usage: main.js [--all | set ids]
 const DEFAULT_SETS = ['me01', 'me02', 'sv01'];
+// --all skips the smaller sets: promos, trainer kits. A set given by its id is always imported.
+const MIN_CARDS = 50;
 const PARALLEL_CARDS = 8;
 
 const catalogClient = new ClientGrpcProxy(grpcOptions('catalog', env('CATALOG_GRPC_URL')).options);
@@ -31,7 +33,8 @@ await images.copyDefault();
 const generations = await getGenerations();
 
 const args = process.argv.slice(2);
-const setIds = args.includes('--all') ? await getAllSetIds() : args.length ? args : DEFAULT_SETS;
+const all = args.includes('--all');
+const setIds = all ? await getAllSetIds() : args.length ? args : DEFAULT_SETS;
 const failedSets: string[] = [];
 
 for (const [index, setId] of setIds.entries()) {
@@ -57,6 +60,10 @@ async function importSet(setId: string) {
   } catch (error) {
     console.error(`${setId}: ${reason(error)}`);
     failed++;
+  }
+  if (all && !failed && cardIds.length < MIN_CARDS) {
+    console.log(`${setId}: skipped, it has ${cardIds.length} cards`);
+    return { imported, failed };
   }
   // Each worker takes the next card until none is left.
   async function worker() {
