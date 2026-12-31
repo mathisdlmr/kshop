@@ -5,7 +5,7 @@ import { Pagination } from '../../components/pagination';
 import { ProductTile } from '../../components/product-tile';
 import { Section } from '../../components/section';
 import { findCart, getShop, getValues, isSearch, PAGE_SIZE, type Shop } from '../../lib/api';
-import { cards, type ShopParams, shopUrl } from '../../lib/format';
+import { cards, missingUrl, type ShopParams, shopUrl } from '../../lib/format';
 import { getTheme, type Theme } from '../../lib/theme';
 
 interface Props {
@@ -52,6 +52,11 @@ export default async function ShopPage(props: Props) {
           {cards(result.total)}
           {q && ` pour « ${q} »`}
         </h1>
+        {category && cart && (
+          <p className="missing">
+            <Link href={missingUrl(category)}>Voir seulement celles qui me manquent</Link>
+          </p>
+        )}
         <SortLinks params={params} />
         {result.products.length > 0 ? (
           <div className="grid">

@@ -17,7 +17,7 @@ export function AgainButton({ lines }: Pick<Order, 'lines'>) {
     setSaving(true);
     setError('');
     for (const { productId, quantity } of lines) {
-      const message = await saveQuantity(productId, quantity);
+      const message = await saveQuantity('cart', productId, quantity);
       if (message) {
         setError(message);
         setSaving(false);

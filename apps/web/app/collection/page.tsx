@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ClosingDetails } from '../../components/closing-details';
 import { Pagination } from '../../components/pagination';
 import { getCategories, getCollection, type OwnedProduct, PAGE_SIZE } from '../../lib/api';
-import { cards, collectionUrl, shopUrl } from '../../lib/format';
+import { cards, collectionUrl, missingUrl, shopUrl } from '../../lib/format';
 
 export const metadata: Metadata = { title: 'Collection' };
 
@@ -77,8 +77,8 @@ export default async function CollectionPage({ searchParams }: Props) {
           </>
         ) : (
           <p className="nothing">
-            Aucune carte ici. Elles arrivent quand une commande est confirmée.{' '}
-            <Link href={shopUrl({})}>Voir les cartes</Link>
+            Aucune carte ici. Elles arrivent quand une commande est confirmée, ou depuis leur fiche
+            avec « Je l’ai ». <Link href={shopUrl({})}>Voir les cartes</Link>
           </p>
         )}
       </div>
@@ -91,7 +91,7 @@ function Missing({ name, ownedCount, size }: { name: string; ownedCount: number;
   return (
     <p className="missing">
       Il vous manque {cards(size - ownedCount)}.{' '}
-      <Link href={shopUrl({ category: name })}>Voir toute l’extension</Link>
+      <Link href={missingUrl(name)}>Voir les cartes manquantes</Link>
     </p>
   );
 }

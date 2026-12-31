@@ -10,6 +10,7 @@ import { TimeLeft } from '../../../components/time-left';
 import {
   type Auction,
   findCart,
+  findCopies,
   findOpenAuction,
   findRecommendations,
   findSimilar,
@@ -19,7 +20,7 @@ import {
   type Product,
 } from '../../../lib/api';
 import { getPrice } from '../../../lib/auction';
-import { maxQuantity } from '../../../lib/cart';
+import { MAX_ADDED, maxQuantity } from '../../../lib/cart';
 import { euros, loginUrl, shopUrl } from '../../../lib/format';
 import { getDetails, getTheme } from '../../../lib/theme';
 
@@ -72,6 +73,7 @@ export default async function ProductPage({ params }: Props) {
               {product.saleMode === 'hidden' && <p>Cette carte n’est plus en vente.</p>}
               {product.saleMode === 'direct' && <Purchase product={product} />}
             </div>
+            <Copies product={product} />
             {(await getUser())?.isAdmin && (
               <SaleForm
                 productId={product.id}
@@ -87,6 +89,27 @@ export default async function ProductPage({ params }: Props) {
         <Suggestions product={product} />
       </Suspense>
     </>
+  );
+}
+
+// What the visitor already has, bought here or elsewhere.
+async function Copies({ product: { id, name } }: { product: Product }) {
+  const copies = await findCopies(id);
+  if (!copies) return null;
+  return (
+    <div className="buy staff">
+      <h2>Ma collection</h2>
+      {copies.bought > 0 && <p>Achetée ici : {copies.bought}</p>}
+      {copies.added > 0 && <p>Ajoutée à la main :</p>}
+      <Quantity
+        place="collection"
+        productId={id}
+        name={name}
+        quantity={copies.added}
+        max={MAX_ADDED}
+        label={copies.bought > 0 ? 'J’en ai d’autres' : 'Je l’ai'}
+      />
+    </div>
   );
 }
 

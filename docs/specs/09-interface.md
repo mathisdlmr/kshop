@@ -58,7 +58,9 @@ La maquette n'a pas de page pour la collection : elle la montre dans la boutique
 - La progression compare les cartes différentes possédées à celles en vente. Seules les extensions où la personne possède une carte apparaissent.
 - Une carte possédée peut avoir été retirée de la vente. Elle compte quand même : la progression ne dépasse jamais 100 %, mais une extension peut alors s'afficher complète alors qu'il manque une carte.
 - Une commande confirmée arrive dans la collection un instant plus tard, par Kafka.
-- Trois éléments de la maquette sont absents : la progression sur les extensions de l'accueil, remplacée par cette page, la coche « Dans votre collection » et le filtre « Celles qui me manquent ». Les deux derniers demanderaient à `collection` et `search` de croiser leurs données à chaque page.
+- Sur la fiche, « Je l'ai » ajoute une carte achetée ailleurs, puis « − » et « + » changent le nombre. Ces boutons ne touchent pas aux cartes achetées ici ([ADR 0019](../adr/0019-cartes-ajoutees-a-la-main.md)).
+- « Cartes manquantes » montre les cartes en vente d'une extension que la personne n'a pas, avec le même bouton : la carte quitte alors la page. On y vient de la collection, ou de la page des cartes une fois l'extension choisie. Toutes tiennent sur une page, soit 300 au plus.
+- Trois éléments de la maquette sont absents : la progression sur les extensions de l'accueil, remplacée par cette page, le filtre « Celles qui me manquent », remplacé par la page des cartes manquantes, et la coche « Dans votre collection » dans la grille. Celle-ci demanderait à `collection` et `search` de croiser leurs données à chaque page.
 
 ## Suggestions sur la fiche
 

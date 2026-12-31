@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
-import { collectionUrl, loginUrl, type ShopParams, shopQuery } from './format';
+import { collectionUrl, loginUrl, missingUrl, type ShopParams, shopQuery } from './format';
 
 export interface Product {
   id: string;
@@ -219,6 +219,39 @@ export async function getCategories() {
 export function getCollection(category: string, page: number) {
   const query = new URLSearchParams({ category, page: String(page), pageSize: String(PAGE_SIZE) });
   return get<Collection>(`/api/collection?${query}`, collectionUrl(category, page));
+}
+
+// The products of a category for sale that the user does not have.
+export async function getMissing(category: string) {
+  const address = missingUrl(category);
+  const query = new URLSearchParams({ category, pageSize: '100' });
+  const [products, owned] = await Promise.all([
+    getAll<Product>(`/api/products?${query}`, address),
+    getAll<OwnedProduct>(`/api/collection?${query}`, address),
+  ]);
+  if (products.length === 0) notFound();
+  const ids = new Set(owned.map(({ productId }) => productId));
+  return products.filter(({ id }) => !ids.has(id));
+}
+
+// Every page of a list of 100 products per page: 3 pages for the largest categories.
+async function getAll<T>(path: string, page: string) {
+  const load = (n: number) => get<{ products: T[]; total: number }>(`${path}&page=${n}`, page);
+  const { products, total } = await load(1);
+  for (let n = 2; n <= Math.ceil(total / 100); n++) products.push(...(await load(n)).products);
+  return products;
+}
+
+// How many copies the visitor has. Without collection, the page is shown without them.
+export async function findCopies(productId: string) {
+  if (!(await getUser())) return undefined;
+  try {
+    const path = `/api/collection/${encodeURIComponent(productId)}`;
+    return await get<{ bought: number; added: number }>(path, `/products/${productId}`);
+  } catch (error) {
+    console.warn('page shown without the collection:', error);
+    return undefined;
+  }
 }
 
 // The header and the page of the orders need the same list: ask for it once.

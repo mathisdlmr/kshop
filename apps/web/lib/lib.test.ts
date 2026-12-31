@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { type Auction, getSuggestions, type Order, type Product } from './api';
 import { duration, getMinimum, getPrice, getSecondsLeft, getStanding } from './auction';
 import { getProblem, maxQuantity, oneLess } from './cart';
-import { cards, collectionUrl, date, euros, loginUrl, shopUrl } from './format';
+import { cards, collectionUrl, date, euros, loginUrl, missingUrl, shopUrl } from './format';
 import { getProgress, isOpen } from './order';
 import { getBadge, getDetails, type Theme } from './theme';
 
@@ -68,6 +68,7 @@ test('formats prices, counts and addresses', () => {
   );
   expect(shopUrl({ page: Number('abc') })).toBe('/cards?page=NaN');
   expect(collectionUrl('')).toBe('/collection');
+  expect(missingUrl('A & B')).toBe('/collection/missing?category=A+%26+B');
   expect(collectionUrl('A', 2)).toBe('/collection?category=A&page=2');
   expect(loginUrl('/?page=2')).toBe('/api/auth/login?to=%2F%3Fpage%3D2');
 });

@@ -2,13 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
-import { oneLess, saveQuantity } from '../lib/cart';
+import { oneLess, type Place, saveQuantity } from '../lib/cart';
 import { Icon } from './icon';
 
 interface Props {
   productId: string;
   name: string;
-  quantity: number; // in the cart
+  place?: Place; // the cart by default
+  quantity: number;
   max: number;
   label?: string;
   withTrash?: boolean;
@@ -16,7 +17,8 @@ interface Props {
 
 // "Ajouter", then − X +. The quantity always comes from the server, like the total of the cart and
 // the counter of the header: a click saves it, then asks for the page again.
-export function Quantity({ productId, name, quantity, max, label, withTrash }: Props) {
+export function Quantity(props: Props) {
+  const { productId, name, place = 'cart', quantity, max, label, withTrash } = props;
   const router = useRouter();
   const addButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState('');
@@ -26,7 +28,7 @@ export function Quantity({ productId, name, quantity, max, label, withTrash }: P
   function change(next: number) {
     if (saving) return;
     startTransition(async () => {
-      const message = await saveQuantity(productId, next);
+      const message = await saveQuantity(place, productId, next);
       // React forgets the transition after an await.
       startTransition(() => {
         setError(message);
@@ -43,7 +45,11 @@ export function Quantity({ productId, name, quantity, max, label, withTrash }: P
   // aria-disabled and not disabled: a disabled button loses the keyboard focus.
   return (
     <>
-      <div className="qty" role="group" aria-label={`Quantité, ${name}`}>
+      <div
+        className={`qty ${place}`}
+        role="group"
+        aria-label={`${place === 'cart' ? 'Quantité' : 'Dans ma collection'}, ${name}`}
+      >
         {quantity > 0 && (
           <>
             <button
