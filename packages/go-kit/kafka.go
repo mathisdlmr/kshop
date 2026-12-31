@@ -105,22 +105,27 @@ func (r Reader) next(ctx context.Context) (*kgo.Record, error) {
 	return nil, r.client.Ping(pingCtx)
 }
 
-// process gives the message to the handler. If it fails, the same message will be read again: the next
-// ones of its partition wait, so their order is kept. If the partition went to another reader in the
+// process gives the message to the handler, then tells Kafka. If one of them fails, the same message
+// will be read again: the next ones of its partition wait, so their order is kept. If the partition went to another reader in the
 // meantime, that one reads it. Only an unreadable message is skipped. It stays in Kafka, to be read
 // again once the code is fixed.
 func (r Reader) process(ctx context.Context, record *kgo.Record) (done bool) {
+	defer func() {
+		if !done {
+			r.client.SetOffsets(map[string]map[int32]kgo.EpochOffset{
+				record.Topic: {record.Partition: {Epoch: record.LeaderEpoch, Offset: record.Offset}},
+			})
+		}
+	}()
 	if err := r.try(ctx, record); err != nil && !errors.Is(err, ErrUnreadable) {
-		r.client.SetOffsets(map[string]map[int32]kgo.EpochOffset{
-			record.Topic: {record.Partition: {Epoch: record.LeaderEpoch, Offset: record.Offset}},
-		})
 		return false
 	}
 	commitCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), connectTimeout)
 	defer cancel()
 	if err := r.client.CommitRecords(commitCtx, record); err != nil {
-		slog.Warn("Kafka did not get our position, a restart would read this message again",
+		slog.Warn("Kafka did not get our position, reading this message again",
 			"topic", r.topic, "partition", record.Partition, "offset", record.Offset, "error", err)
+		return false
 	}
 	return true
 }
