@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { getAllSetIds, getCard, getCardIds, type ScryfallCard, toCard } from './scryfall.js';
+import { getAllSetIds, getCards, type ScryfallCard, toCard } from './scryfall.js';
 
 // A made-up card with the shape of Scryfall: the repository contains no imported data.
 const CARD: ScryfallCard = {
@@ -97,10 +97,18 @@ test('reads every page, and takes the price of the English card', async () => {
     if (url === 'page2') return Response.json({ data: [{ ...CARD, collector_number: '8' }] });
     return Response.json({ data: [CARD], next_page: 'page2' });
   });
-  expect(await getCardIds('xxx')).toEqual(['xxx-7', 'xxx-8']);
+  const cards = await getCards('xxx');
+  expect(cards.map((card) => card.id)).toEqual(['xxx-7', 'xxx-8']);
   expect(calls).toHaveLength(3);
-  expect((await getCard('xxx-7')).product.priceCents).toBe(320);
-  expect((await getCard('xxx-8')).product.priceCents).toBe(50);
+  const products = await Promise.all(cards.map(async (card) => (await card.load()).product));
+  expect(products.map((product) => product.priceCents)).toEqual([320, 50]);
+});
+
+test('a set without French cards is empty, another error stops it', async () => {
+  vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
+  expect(await getCards('old')).toEqual([]);
+  vi.stubGlobal('fetch', async () => new Response('', { status: 500 }));
+  await expect(getCards('xxx')).rejects.toThrow(/HTTP 500/);
 });
 
 test('--all takes the main sets only', async () => {

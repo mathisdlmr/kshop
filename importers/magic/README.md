@@ -20,7 +20,7 @@ Remplit la boutique avec les cartes Magic en français : il lit [Scryfall](https
    ./deploy/local/garage-init.sh
    ./deploy/local/kafka-topics.sh
    docker compose --profile shop up -d --build --wait
-   docker compose run --rm --build importer            # blb et woe : 715 cartes, environ une minute
+   docker compose run --rm --build importer            # blb et woe : 715 cartes, environ 30 secondes
    docker compose run --rm importer dsk                # une autre extension
    ```
 
@@ -34,7 +34,7 @@ Remplit la boutique avec les cartes Magic en français : il lit [Scryfall](https
    docker compose --profile shop start
    ```
 
-`--all` prend toutes les extensions principales. Les plus anciennes n'existent pas en français : elles sont signalées en erreur (`HTTP 404`), et l'import continue.
+`--all` prend toutes les extensions principales. Les plus anciennes n'existent pas en français : elles sont ignorées, comme celles de moins de 50 cartes.
 
 ## Variables
 

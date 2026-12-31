@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { type Card, getJson } from '@kshop/importer-kit';
+import { type Card, type CardToLoad, getJson } from '@kshop/importer-kit';
 
 // The two sides of a card, when it has two. Its own texts are then missing.
 interface Face {
@@ -26,49 +26,48 @@ export interface ScryfallCard extends Face {
   prices: { eur?: string | null; eur_foil?: string | null };
 }
 
-const SCRYFALL = 'https://api.scryfall.com';
-// Scryfall refuses a request without these headers.
-const HEADERS = { 'User-Agent': 'card-importer/1.0', Accept: 'application/json' };
-const PAUSE_MS = 500; // it allows two searches per second
-
-// The French cards of the set being imported, and the price of the English ones by number:
-// Scryfall has no price for a French card.
-let cards = new Map<string, ScryfallCard>();
-let prices = new Map<string, number>();
-
-export async function getCardIds(setCode: string) {
-  const french = await search(`set:${setCode} lang:fr`);
-  const english = await search(`set:${setCode} lang:en`);
-  cards = new Map(french.map((card) => [sku(card), card]));
-  prices = new Map(english.map((card) => [sku(card), euros(card)]));
-  return [...cards.keys()];
+interface Page {
+  data: ScryfallCard[];
+  next_page?: string;
 }
 
-export async function getCard(id: string) {
-  return toCard(cards.get(id)!, prices.get(id));
+const SCRYFALL = 'https://api.scryfall.com';
+const PAUSE_MS = 500; // it allows two searches per second
+
+export async function getCards(setCode: string): Promise<CardToLoad[]> {
+  const french = await search(`set:${setCode} lang:fr`);
+  // Scryfall has no price for a French card: take the one of the same card in English.
+  const english = await search(`set:${setCode} lang:en`);
+  const prices = new Map(english.map((card) => [sku(card), euros(card)]));
+  return french.map((card) => ({
+    id: sku(card),
+    load: async () => toCard(card, prices.get(sku(card))),
+  }));
 }
 
 // The main sets. The others are reprints, promos and tokens.
 export async function getAllSetIds() {
   const { data } = await getJson<{ data: { code: string; set_type: string }[] }>(
     `${SCRYFALL}/sets`,
-    HEADERS,
   );
   return data.filter((set) => ['core', 'expansion'].includes(set.set_type)).map((set) => set.code);
 }
 
-// Reads every page. A set without any card in this language is an error 404.
+// Reads every page.
 async function search(query: string) {
-  const found: ScryfallCard[] = [];
-  let url: string | undefined =
-    `${SCRYFALL}/cards/search?unique=prints&q=${encodeURIComponent(query)}`;
-  while (url) {
+  const cards: ScryfallCard[] = [];
+  const first = `${SCRYFALL}/cards/search?unique=prints&q=${encodeURIComponent(query)}`;
+  for (let url: string | undefined = first; url;) {
     await sleep(PAUSE_MS);
-    const page: { data: ScryfallCard[]; next_page?: string } = await getJson(url, HEADERS);
-    found.push(...page.data);
+    const page: Page = await getJson<Page>(url).catch((error) => {
+      // Not a failure: there is no such card. The oldest sets do not exist in French.
+      if (String(error).endsWith('HTTP 404')) return { data: [] };
+      throw error;
+    });
+    cards.push(...page.data);
     url = page.next_page;
   }
-  return found;
+  return cards;
 }
 
 function sku(card: ScryfallCard) {
