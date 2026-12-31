@@ -73,7 +73,10 @@ export default async function ProductPage({ params }: Props) {
               {product.saleMode === 'hidden' && <p>Cette carte n’est plus en vente.</p>}
               {product.saleMode === 'direct' && <Purchase product={product} />}
             </div>
-            <Copies product={product} />
+            {/* The rest of the page does not wait for collection. */}
+            <Suspense>
+              <Copies product={product} />
+            </Suspense>
             {(await getUser())?.isAdmin && (
               <SaleForm
                 productId={product.id}

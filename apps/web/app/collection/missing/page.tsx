@@ -24,7 +24,8 @@ export default async function MissingPage({ searchParams }: Props) {
         <Link href={collectionUrl(category)}>{category}</Link>
       </nav>
       <h1>
-        {category} : {cards(missing.length)} à trouver
+        {/* Read aloud when it changes. */}
+        {category} : <span role="status">{cards(missing.length)} à trouver</span>
       </h1>
       {missing.length === 0 && <p className="nothing">Vous avez toutes les cartes en vente.</p>}
       <div className="grid">

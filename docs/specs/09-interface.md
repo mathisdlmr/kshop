@@ -67,7 +67,7 @@ La maquette n'a pas de page pour la collection : elle la montre dans la boutique
 - La fiche montre jusqu'à quatre cartes. D'abord les plus souvent achetées dans la même commande que celle-ci, d'après `analytics`. S'il en manque, `search` complète avec des cartes de la même extension et avec le même badge.
 - Le titre est « Souvent achetées avec cette carte » si c'est vrai de toutes, sinon « Pour continuer la série », comme sur la maquette.
 - Si `analytics` ou `search` ne répond pas, l'autre suffit. Sans aucune carte à montrer, la section est absente.
-- À l'ouverture de la fiche, la section arrive après le reste, qui ne l'attend pas. Un changement de quantité, lui, l'attend : si `analytics` ou `search` ne répond pas, le clic prend 2 secondes.
+- À l'ouverture de la fiche, la section arrive après le reste, qui ne l'attend pas. Un changement de quantité, lui, l'attend : si `analytics`, `search` ou `collection` ne répond pas, le clic prend 2 secondes.
 
 ## Enchères
 
