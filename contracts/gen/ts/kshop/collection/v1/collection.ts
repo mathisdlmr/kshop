@@ -30,12 +30,13 @@ export interface GetCollectionResponse {
   categories: OwnedCategory[];
 }
 
-/** Name, image and category are those of the last purchase. */
+/** Name, image and category are those of the last time it was added by hand, or else bought. */
 export interface OwnedProduct {
   productId: string;
   name: string;
   imageUrl: string;
   category: string;
+  /** Bought and added by hand. */
   quantity: number;
 }
 
@@ -45,10 +46,34 @@ export interface OwnedCategory {
   ownedCount: number;
 }
 
+export interface GetOwnedQuantityRequest {
+  productId: string;
+}
+
+export interface GetOwnedQuantityResponse {
+  bought: number;
+  added: number;
+}
+
+/** Name, image and category come from catalog, through the gateway. */
+export interface SetAddedQuantityRequest {
+  productId: string;
+  /** The three texts are required, unless the quantity is 0. */
+  name: string;
+  imageUrl: string;
+  category: string;
+  /** Between 0 and 999. */
+  quantity: number;
+}
+
+export interface SetAddedQuantityResponse {
+}
+
 export const KSHOP_COLLECTION_V1_PACKAGE_NAME = "kshop.collection.v1";
 
 /**
- * Knows which products each user owns, from the order.confirmed events of Kafka.
+ * Knows which products each user owns: those of the order.confirmed events of Kafka, and those that
+ * the user added by hand.
  * The user comes from the x-user-id metadata: a call without it fails with UNAUTHENTICATED.
  */
 
@@ -56,10 +81,19 @@ export interface CollectionServiceClient {
   /** Returns the products of the user, sorted by category then name. */
 
   getCollection(request: GetCollectionRequest, metadata?: Metadata): Observable<GetCollectionResponse>;
+
+  /** Returns how many copies of a product the user owns. An unknown product gives 0. */
+
+  getOwnedQuantity(request: GetOwnedQuantityRequest, metadata?: Metadata): Observable<GetOwnedQuantityResponse>;
+
+  /** Replaces the number of copies added by hand. 0 removes them. It never changes the bought ones. */
+
+  setAddedQuantity(request: SetAddedQuantityRequest, metadata?: Metadata): Observable<SetAddedQuantityResponse>;
 }
 
 /**
- * Knows which products each user owns, from the order.confirmed events of Kafka.
+ * Knows which products each user owns: those of the order.confirmed events of Kafka, and those that
+ * the user added by hand.
  * The user comes from the x-user-id metadata: a call without it fails with UNAUTHENTICATED.
  */
 
@@ -71,11 +105,27 @@ export interface CollectionServiceController {
     metadata?: Metadata,
     call?: ServerUnaryCall<GetCollectionRequest, GetCollectionResponse>,
   ): Promise<GetCollectionResponse> | Observable<GetCollectionResponse> | GetCollectionResponse;
+
+  /** Returns how many copies of a product the user owns. An unknown product gives 0. */
+
+  getOwnedQuantity(
+    request: GetOwnedQuantityRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<GetOwnedQuantityRequest, GetOwnedQuantityResponse>,
+  ): Promise<GetOwnedQuantityResponse> | Observable<GetOwnedQuantityResponse> | GetOwnedQuantityResponse;
+
+  /** Replaces the number of copies added by hand. 0 removes them. It never changes the bought ones. */
+
+  setAddedQuantity(
+    request: SetAddedQuantityRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<SetAddedQuantityRequest, SetAddedQuantityResponse>,
+  ): Promise<SetAddedQuantityResponse> | Observable<SetAddedQuantityResponse> | SetAddedQuantityResponse;
 }
 
 export function CollectionServiceControllerMethods() {
   return function (constructor: Function) {
-    const grpcMethods: string[] = ["getCollection"];
+    const grpcMethods: string[] = ["getCollection", "getOwnedQuantity", "setAddedQuantity"];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
       GrpcMethod("CollectionService", method)(constructor.prototype[method], method, descriptor);

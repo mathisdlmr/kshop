@@ -146,14 +146,15 @@ func (x *GetCollectionResponse) GetCategories() []*OwnedCategory {
 	return nil
 }
 
-// Name, image and category are those of the last purchase.
+// Name, image and category are those of the last time it was added by hand, or else bought.
 type OwnedProduct struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	ImageUrl      string                 `protobuf:"bytes,3,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
-	Category      string                 `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"`
-	Quantity      int32                  `protobuf:"varint,5,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ProductId string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	ImageUrl  string                 `protobuf:"bytes,3,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	Category  string                 `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"`
+	// Bought and added by hand.
+	Quantity      int32 `protobuf:"varint,5,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -276,6 +277,217 @@ func (x *OwnedCategory) GetOwnedCount() int32 {
 	return 0
 }
 
+type GetOwnedQuantityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProductId     string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOwnedQuantityRequest) Reset() {
+	*x = GetOwnedQuantityRequest{}
+	mi := &file_kshop_collection_v1_collection_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOwnedQuantityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOwnedQuantityRequest) ProtoMessage() {}
+
+func (x *GetOwnedQuantityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_kshop_collection_v1_collection_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOwnedQuantityRequest.ProtoReflect.Descriptor instead.
+func (*GetOwnedQuantityRequest) Descriptor() ([]byte, []int) {
+	return file_kshop_collection_v1_collection_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetOwnedQuantityRequest) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+type GetOwnedQuantityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bought        int32                  `protobuf:"varint,1,opt,name=bought,proto3" json:"bought,omitempty"`
+	Added         int32                  `protobuf:"varint,2,opt,name=added,proto3" json:"added,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOwnedQuantityResponse) Reset() {
+	*x = GetOwnedQuantityResponse{}
+	mi := &file_kshop_collection_v1_collection_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOwnedQuantityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOwnedQuantityResponse) ProtoMessage() {}
+
+func (x *GetOwnedQuantityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_kshop_collection_v1_collection_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOwnedQuantityResponse.ProtoReflect.Descriptor instead.
+func (*GetOwnedQuantityResponse) Descriptor() ([]byte, []int) {
+	return file_kshop_collection_v1_collection_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetOwnedQuantityResponse) GetBought() int32 {
+	if x != nil {
+		return x.Bought
+	}
+	return 0
+}
+
+func (x *GetOwnedQuantityResponse) GetAdded() int32 {
+	if x != nil {
+		return x.Added
+	}
+	return 0
+}
+
+// Name, image and category come from catalog, through the gateway.
+type SetAddedQuantityRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ProductId string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	// The three texts are required, unless the quantity is 0.
+	Name     string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	ImageUrl string `protobuf:"bytes,3,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	Category string `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"`
+	// Between 0 and 999.
+	Quantity      int32 `protobuf:"varint,5,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetAddedQuantityRequest) Reset() {
+	*x = SetAddedQuantityRequest{}
+	mi := &file_kshop_collection_v1_collection_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetAddedQuantityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetAddedQuantityRequest) ProtoMessage() {}
+
+func (x *SetAddedQuantityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_kshop_collection_v1_collection_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetAddedQuantityRequest.ProtoReflect.Descriptor instead.
+func (*SetAddedQuantityRequest) Descriptor() ([]byte, []int) {
+	return file_kshop_collection_v1_collection_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SetAddedQuantityRequest) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *SetAddedQuantityRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SetAddedQuantityRequest) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
+}
+
+func (x *SetAddedQuantityRequest) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *SetAddedQuantityRequest) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+type SetAddedQuantityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetAddedQuantityResponse) Reset() {
+	*x = SetAddedQuantityResponse{}
+	mi := &file_kshop_collection_v1_collection_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetAddedQuantityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetAddedQuantityResponse) ProtoMessage() {}
+
+func (x *SetAddedQuantityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_kshop_collection_v1_collection_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetAddedQuantityResponse.ProtoReflect.Descriptor instead.
+func (*SetAddedQuantityResponse) Descriptor() ([]byte, []int) {
+	return file_kshop_collection_v1_collection_proto_rawDescGZIP(), []int{7}
+}
+
 var File_kshop_collection_v1_collection_proto protoreflect.FileDescriptor
 
 const file_kshop_collection_v1_collection_proto_rawDesc = "" +
@@ -301,9 +513,25 @@ const file_kshop_collection_v1_collection_proto_rawDesc = "" +
 	"\rOwnedCategory\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1f\n" +
 	"\vowned_count\x18\x02 \x01(\x05R\n" +
-	"ownedCount2{\n" +
+	"ownedCount\"8\n" +
+	"\x17GetOwnedQuantityRequest\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\"H\n" +
+	"\x18GetOwnedQuantityResponse\x12\x16\n" +
+	"\x06bought\x18\x01 \x01(\x05R\x06bought\x12\x14\n" +
+	"\x05added\x18\x02 \x01(\x05R\x05added\"\xa1\x01\n" +
+	"\x17SetAddedQuantityRequest\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
+	"\timage_url\x18\x03 \x01(\tR\bimageUrl\x12\x1a\n" +
+	"\bcategory\x18\x04 \x01(\tR\bcategory\x12\x1a\n" +
+	"\bquantity\x18\x05 \x01(\x05R\bquantity\"\x1a\n" +
+	"\x18SetAddedQuantityResponse2\xdd\x02\n" +
 	"\x11CollectionService\x12f\n" +
-	"\rGetCollection\x12).kshop.collection.v1.GetCollectionRequest\x1a*.kshop.collection.v1.GetCollectionResponseB\xe7\x01\n" +
+	"\rGetCollection\x12).kshop.collection.v1.GetCollectionRequest\x1a*.kshop.collection.v1.GetCollectionResponse\x12o\n" +
+	"\x10GetOwnedQuantity\x12,.kshop.collection.v1.GetOwnedQuantityRequest\x1a-.kshop.collection.v1.GetOwnedQuantityResponse\x12o\n" +
+	"\x10SetAddedQuantity\x12,.kshop.collection.v1.SetAddedQuantityRequest\x1a-.kshop.collection.v1.SetAddedQuantityResponseB\xe7\x01\n" +
 	"\x17com.kshop.collection.v1B\x0fCollectionProtoP\x01ZMgithub.com/mathisdlmr/kshop/contracts/gen/go/kshop/collection/v1;collectionv1\xa2\x02\x03KCX\xaa\x02\x13Kshop.Collection.V1\xca\x02\x13Kshop\\Collection\\V1\xe2\x02\x1fKshop\\Collection\\V1\\GPBMetadata\xea\x02\x15Kshop::Collection::V1b\x06proto3"
 
 var (
@@ -318,20 +546,28 @@ func file_kshop_collection_v1_collection_proto_rawDescGZIP() []byte {
 	return file_kshop_collection_v1_collection_proto_rawDescData
 }
 
-var file_kshop_collection_v1_collection_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_kshop_collection_v1_collection_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_kshop_collection_v1_collection_proto_goTypes = []any{
-	(*GetCollectionRequest)(nil),  // 0: kshop.collection.v1.GetCollectionRequest
-	(*GetCollectionResponse)(nil), // 1: kshop.collection.v1.GetCollectionResponse
-	(*OwnedProduct)(nil),          // 2: kshop.collection.v1.OwnedProduct
-	(*OwnedCategory)(nil),         // 3: kshop.collection.v1.OwnedCategory
+	(*GetCollectionRequest)(nil),     // 0: kshop.collection.v1.GetCollectionRequest
+	(*GetCollectionResponse)(nil),    // 1: kshop.collection.v1.GetCollectionResponse
+	(*OwnedProduct)(nil),             // 2: kshop.collection.v1.OwnedProduct
+	(*OwnedCategory)(nil),            // 3: kshop.collection.v1.OwnedCategory
+	(*GetOwnedQuantityRequest)(nil),  // 4: kshop.collection.v1.GetOwnedQuantityRequest
+	(*GetOwnedQuantityResponse)(nil), // 5: kshop.collection.v1.GetOwnedQuantityResponse
+	(*SetAddedQuantityRequest)(nil),  // 6: kshop.collection.v1.SetAddedQuantityRequest
+	(*SetAddedQuantityResponse)(nil), // 7: kshop.collection.v1.SetAddedQuantityResponse
 }
 var file_kshop_collection_v1_collection_proto_depIdxs = []int32{
 	2, // 0: kshop.collection.v1.GetCollectionResponse.products:type_name -> kshop.collection.v1.OwnedProduct
 	3, // 1: kshop.collection.v1.GetCollectionResponse.categories:type_name -> kshop.collection.v1.OwnedCategory
 	0, // 2: kshop.collection.v1.CollectionService.GetCollection:input_type -> kshop.collection.v1.GetCollectionRequest
-	1, // 3: kshop.collection.v1.CollectionService.GetCollection:output_type -> kshop.collection.v1.GetCollectionResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
+	4, // 3: kshop.collection.v1.CollectionService.GetOwnedQuantity:input_type -> kshop.collection.v1.GetOwnedQuantityRequest
+	6, // 4: kshop.collection.v1.CollectionService.SetAddedQuantity:input_type -> kshop.collection.v1.SetAddedQuantityRequest
+	1, // 5: kshop.collection.v1.CollectionService.GetCollection:output_type -> kshop.collection.v1.GetCollectionResponse
+	5, // 6: kshop.collection.v1.CollectionService.GetOwnedQuantity:output_type -> kshop.collection.v1.GetOwnedQuantityResponse
+	7, // 7: kshop.collection.v1.CollectionService.SetAddedQuantity:output_type -> kshop.collection.v1.SetAddedQuantityResponse
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
@@ -348,7 +584,7 @@ func file_kshop_collection_v1_collection_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_kshop_collection_v1_collection_proto_rawDesc), len(file_kshop_collection_v1_collection_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

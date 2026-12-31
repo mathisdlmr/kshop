@@ -17,6 +17,8 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 | `PUT /api/cart/items/:productId` | `SetItem` de `cart` |
 | `DELETE /api/cart` | `ClearCart` de `cart` |
 | `GET /api/collection?category=&page=1&pageSize=24` | `GetCollection` de `collection` |
+| `GET /api/collection/:productId` | `GetOwnedQuantity` de `collection` |
+| `PUT /api/collection/:productId` | `GetProduct` de `catalog`, puis `SetAddedQuantity` de `collection` |
 | `POST /api/checkout` | `CreateOrder` d'`order`, puis `ClearCart` de `cart` |
 | `GET /api/orders?page=1&pageSize=24` | `ListOrders` d'`order` |
 | `GET /api/orders/:id` | `GetOrder` d'`order`, puis `GetPayment` de `payment` |

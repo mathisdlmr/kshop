@@ -1,12 +1,14 @@
 # collection
 
-Les cartes que chaque personne possède, d'après ses commandes confirmées. Le service les apprend par Kafka et n'appelle aucun autre service.
+Les cartes que chaque personne possède : celles de ses commandes confirmées, apprises par Kafka, et celles qu'elle ajoute à la main. Le service n'appelle aucun autre service.
 
-## Opération gRPC
+## Opérations gRPC
 
 Contrat : [collection.proto](../../contracts/proto/kshop/collection/v1/collection.proto).
 
 `GetCollection` renvoie une page des produits de la personne, leur nombre, et pour chaque extension le nombre de produits différents qu'elle possède. L'identifiant de la personne vient de la métadonnée `x-user-id`, écrite par la gateway : sans elle, l'appel échoue avec `UNAUTHENTICATED`. Une requête mal formée donne `INVALID_ARGUMENT`.
+
+`GetOwnedQuantity` donne le nombre d'exemplaires d'un produit, achetés et ajoutés à la main. `SetAddedQuantity` remplace le nombre d'exemplaires ajoutés à la main, sans changer les achats.
 
 ## Événements Kafka
 
@@ -27,7 +29,7 @@ Kafka peut donner deux fois le même événement. La table `processed_messages` 
 | `grpc.go` | vérifie et traduit les messages gRPC |
 | `consumer.go` | traite les événements Kafka |
 | `store.go` | tout le SQL |
-| `migrations/` | tables `owned_products` et `processed_messages` |
+| `migrations/` | tables `owned_products`, `added_products` et `processed_messages`, vue `all_products` |
 
 La lecture de Kafka, commune aux services Go, est dans `packages/go-kit/kafka.go`.
 
@@ -66,4 +68,4 @@ grpcurl -plaintext -import-path contracts/proto -proto kshop/collection/v1/colle
 
 ## Tout reconstruire
 
-Kafka garde toutes les commandes : les tables peuvent être vidées, puis remplies à nouveau. La procédure est dans [relecture-kafka](../../docs/runbooks/relecture-kafka.md).
+Kafka garde toutes les commandes : `owned_products` et `processed_messages` peuvent être vidées, puis remplies à nouveau. `added_products` ne doit jamais l'être. La procédure est dans [relecture-kafka](../../docs/runbooks/relecture-kafka.md).

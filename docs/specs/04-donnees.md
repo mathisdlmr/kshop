@@ -134,6 +134,12 @@ CREATE TABLE owned_products (
 
 Un second achat du même produit ajoute à `quantity`. Un message lu deux fois compterait donc double : `processed_messages` est indispensable ici.
 
+```sql
+CREATE TABLE added_products ( ... );  -- M7, mêmes colonnes que owned_products
+```
+
+`added_products` garde les cartes ajoutées à la main ([ADR 0019](../adr/0019-cartes-ajoutees-a-la-main.md)). Kafka ne les connaît pas : cette table ne se vide jamais pour une relecture. La vue `all_products` réunit les deux tables, avec les quantités `bought` et `added`.
+
 ## analytics (M4)
 
 ```sql

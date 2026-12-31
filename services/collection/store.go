@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -23,6 +24,7 @@ type category struct {
 	OwnedCount int32
 }
 
+// addProduct records a purchase.
 func addProduct(ctx context.Context, tx pgx.Tx, userID string, bought product) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO owned_products (user_id, product_id, name, image_url, category, quantity)
@@ -37,10 +39,39 @@ func addProduct(ctx context.Context, tx pgx.Tx, userID string, bought product) e
 	return nil
 }
 
+// setAdded replaces the number of copies that the user added by hand.
+func setAdded(ctx context.Context, pool *pgxpool.Pool, userID string, added product) error {
+	var err error
+	if added.Quantity == 0 {
+		_, err = pool.Exec(ctx, "DELETE FROM added_products WHERE user_id = $1 AND product_id = $2", userID, added.ProductID)
+	} else {
+		_, err = pool.Exec(ctx, `
+			INSERT INTO added_products (user_id, product_id, name, image_url, category, quantity)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (user_id, product_id) DO UPDATE SET
+			  name = excluded.name, image_url = excluded.image_url, category = excluded.category,
+			  quantity = excluded.quantity`,
+			userID, added.ProductID, added.Name, added.ImageURL, added.Category, added.Quantity)
+	}
+	if err != nil {
+		return fmt.Errorf("set added quantity of product %s: %w", added.ProductID, err)
+	}
+	return nil
+}
+
+func countCopies(ctx context.Context, pool *pgxpool.Pool, userID string, productID uuid.UUID) (bought, added int32, err error) {
+	err = pool.QueryRow(ctx, "SELECT bought, added FROM all_products WHERE user_id = $1 AND product_id = $2", userID, productID).
+		Scan(&bought, &added)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, 0, fmt.Errorf("count copies of product %s: %w", productID, err)
+	}
+	return bought, added, nil
+}
+
 // listProducts returns a page of what the user owns. An empty category means all of them.
 func listProducts(ctx context.Context, pool *pgxpool.Pool, userID, category string, page, pageSize int32) ([]product, error) {
 	rows, _ := pool.Query(ctx, `
-		SELECT product_id, name, image_url, category, quantity FROM owned_products
+		SELECT product_id, name, image_url, category, bought + added FROM all_products
 		WHERE user_id = $1 AND ($2 = '' OR category = $2)
 		ORDER BY category, name, product_id
 		LIMIT $3 OFFSET $4`,
@@ -54,7 +85,7 @@ func listProducts(ctx context.Context, pool *pgxpool.Pool, userID, category stri
 
 func countByCategory(ctx context.Context, pool *pgxpool.Pool, userID string) ([]category, error) {
 	rows, _ := pool.Query(ctx, `
-		SELECT category, count(*)::integer FROM owned_products
+		SELECT category, count(*)::integer FROM all_products
 		WHERE user_id = $1 GROUP BY category ORDER BY category`, userID)
 	categories, err := pgx.CollectRows(rows, pgx.RowToStructByPos[category])
 	if err != nil {

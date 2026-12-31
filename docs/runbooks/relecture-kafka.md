@@ -79,7 +79,7 @@ Mêmes étapes, avec trois différences :
 
 `processed_messages` doit être vidée aussi : sinon le service croit avoir déjà traité chaque événement et les ignore tous. Si le groupe n'est pas remis au début, les tables restent vides.
 
-Pour `collection`, noter les chiffres, puis vider une fois le service arrêté :
+Pour `collection`, noter les chiffres, puis vider une fois le service arrêté. Ne pas toucher à `added_products` : ces cartes ont été ajoutées à la main, et Kafka ne peut pas les rendre.
 
 ```sh
 docker compose exec postgres psql -U collection -c 'SELECT count(*), sum(quantity) FROM owned_products'

@@ -184,3 +184,75 @@ func TestInvalidRequests(t *testing.T) {
 		t.Errorf("got %v, want Unauthenticated", err)
 	}
 }
+
+const firstCard = "01a2a476-876e-70ac-b723-898c4ea0b00a" // in the example of order.confirmed
+
+func setCopies(t *testing.T, userID, productID, name string, quantity int32) {
+	t.Helper()
+	ctx := metadata.NewIncomingContext(t.Context(), metadata.Pairs("x-user-id", userID))
+	_, err := (&grpcServer{pool: pool}).SetAddedQuantity(ctx, &collectionv1.SetAddedQuantityRequest{
+		ProductId: productID, Name: name, ImageUrl: "/a.webp", Category: "First set", Quantity: quantity,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAddedByHand(t *testing.T) {
+	alice, bob, other := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	all := &collectionv1.GetCollectionRequest{}
+	setCopies(t, alice, other, "Other card", 3)
+	setCopies(t, alice, other, "Other card", 1) // replaces, does not add up
+	setCopies(t, alice, firstCard, "First card", 5)
+	handle(t, readExample(t, "order.confirmed", alice))
+	expect(t, alice, all, "3 | First card 7, Other card 1, Second card 1, | First set 2, Second set 1,")
+	expect(t, bob, all, "0 | |")
+
+	ctx := metadata.NewIncomingContext(t.Context(), metadata.Pairs("x-user-id", alice))
+	copies, err := (&grpcServer{pool: pool}).GetOwnedQuantity(ctx, &collectionv1.GetOwnedQuantityRequest{ProductId: firstCard})
+	if err != nil || copies.Bought != 2 || copies.Added != 5 {
+		t.Errorf("got %v, %v", copies, err)
+	}
+	copies, err = (&grpcServer{pool: pool}).GetOwnedQuantity(ctx, &collectionv1.GetOwnedQuantityRequest{ProductId: uuid.NewString()})
+	if err != nil || copies.Bought != 0 || copies.Added != 0 {
+		t.Errorf("unknown product: got %v, %v", copies, err)
+	}
+
+	// 0 removes what was added, never what was bought.
+	setCopies(t, alice, other, "", 0)
+	setCopies(t, alice, firstCard, "", 0)
+	expect(t, alice, all, "2 | First card 2, Second card 1, | First set 1, Second set 1,")
+}
+
+// What docs/runbooks/relecture-kafka.md does to repair the purchases of the service.
+func TestReadingKafkaAgainKeepsTheAddedProducts(t *testing.T) {
+	user := uuid.NewString()
+	order := readExample(t, "order.confirmed", user)
+	handle(t, order)
+	setCopies(t, user, firstCard, "First card", 5)
+	if _, err := pool.Exec(t.Context(), "TRUNCATE owned_products, processed_messages"); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, user, &collectionv1.GetCollectionRequest{}, "1 | First card 5, | First set 1,")
+	handle(t, order)
+	expect(t, user, &collectionv1.GetCollectionRequest{}, "2 | First card 7, Second card 1, | First set 1, Second set 1,")
+}
+
+func TestInvalidAddedQuantity(t *testing.T) {
+	for _, test := range []struct {
+		userID  string
+		request *collectionv1.SetAddedQuantityRequest
+		want    codes.Code
+	}{
+		{"", &collectionv1.SetAddedQuantityRequest{ProductId: firstCard}, codes.Unauthenticated},
+		{"a", &collectionv1.SetAddedQuantityRequest{ProductId: "x"}, codes.InvalidArgument},
+		{"a", &collectionv1.SetAddedQuantityRequest{ProductId: firstCard, Quantity: -1}, codes.InvalidArgument},
+		{"a", &collectionv1.SetAddedQuantityRequest{ProductId: firstCard, Quantity: 1000}, codes.InvalidArgument},
+		{"a", &collectionv1.SetAddedQuantityRequest{ProductId: firstCard, Quantity: 1}, codes.InvalidArgument},
+	} {
+		ctx := metadata.NewIncomingContext(t.Context(), metadata.Pairs("x-user-id", test.userID))
+		if _, err := (&grpcServer{pool: pool}).SetAddedQuantity(ctx, test.request); status.Code(err) != test.want {
+			t.Errorf("user %q, %v: got %v, want %s", test.userID, test.request, err, test.want)
+		}
+	}
+}

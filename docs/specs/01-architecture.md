@@ -73,6 +73,8 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 | | `ClearCart` | rien | rien |
 | `search` | `SearchProducts` | `text`, `category`, `filters[]` (attribut et valeurs acceptées), `sort`, `page`, `page_size` (100 au plus), `facet_keys[]` | produits visibles, `total`, et pour chaque attribut demandé ses valeurs avec leur nombre de produits, sans tenir compte du filtre sur ce même attribut |
 | `collection` | `GetCollection` | `category`, `page`, `page_size` (100 au plus) | produits possédés par l'utilisateur, `total`, et par catégorie le nombre de produits différents possédés |
+| | `GetOwnedQuantity` | `product_id` | nombre d'exemplaires achetés et ajoutés à la main |
+| | `SetAddedQuantity` | `product_id`, `name`, `image_url`, `category`, `quantity` (0 à 999) | rien. Remplace les exemplaires ajoutés à la main |
 | `analytics` | `GetSalesStats` | rien | nombre de commandes créées, confirmées et annulées, chiffre d'affaires, 10 produits les plus vendus |
 | | `GetRecommendations` | `product_id` | 4 `product_id` au plus, les plus souvent achetés avec lui |
 | `auction` | `CreateAuction` | `product_id`, `start_cents`, `ends_at` (dans le futur, 30 jours au plus) | l'enchère. Le produit passe en `auction` dans `catalog`. `FAILED_PRECONDITION` s'il a déjà une enchère ouverte |
@@ -107,6 +109,8 @@ Le navigateur voit une seule origine : `/api/*` va à la gateway, le reste à `w
 | `GET /api/cart`, `PUT /api/cart/items/:productId`, `DELETE /api/cart` | `cart` | M3 |
 | `GET /api/search` | `search`, puis `inventory` | M4 |
 | `GET /api/collection` : `category`, `page` et `pageSize` comme pour les produits | `collection` | M4 |
+| `GET /api/collection/:productId` : exemplaires achetés et ajoutés à la main | `collection` | M7 |
+| `PUT /api/collection/:productId` : `{ quantity }` remplace les exemplaires ajoutés à la main, 0 les retire | `catalog`, `collection` | M7 |
 | `GET /api/products/:id/recommendations` | `analytics`, `catalog`, puis `inventory` | M4 |
 | `GET /api/admin/stats` | `analytics` | M4 |
 | `GET /api/auctions`, `GET /api/auctions/:id`, `POST /api/auctions/:id/bids`, `POST /api/admin/auctions` | `auction` | M5 |
