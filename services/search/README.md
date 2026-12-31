@@ -16,6 +16,8 @@ Le service lit `product.upserted` dans le topic `catalog.events`, depuis le déb
 
 Meilisearch accepte une écriture, puis l'applique un peu plus tard. Le service attend qu'elle soit appliquée avant de passer au message suivant ([ADR 0015](../../docs/adr/0015-lecteurs-kafka.md)). Il traite ainsi une vingtaine de produits par seconde : 30 secondes pour l'import par défaut, environ 20 minutes pour toutes les éditions.
 
+Le topic a trois partitions, donc trois `search` au plus lisent en même temps. Pour 1 500 produits : 82 secondes avec un, 44 avec trois.
+
 ## Fichiers
 
 | Fichier | Rôle |

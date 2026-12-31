@@ -34,7 +34,7 @@ func startKafka(t *testing.T) kgo.Opt {
 		t.Fatal(err)
 	}
 	code, _, err := container.Exec(t.Context(), []string{"/opt/kafka/bin/kafka-topics.sh",
-		"--bootstrap-server", "localhost:9092", "--create", "--topic", "events"})
+		"--bootstrap-server", "localhost:9092", "--create", "--topic", "events", "--partitions", "3"})
 	if err != nil || code != 0 {
 		t.Fatalf("create the topic: code %d, %v", code, err)
 	}
@@ -92,7 +92,7 @@ func TestReader(t *testing.T) {
 	send := func(bodies ...string) {
 		t.Helper()
 		for _, body := range bodies {
-			if err := producer.ProduceSync(t.Context(), kgo.StringRecord(body)).FirstErr(); err != nil {
+			if err := producer.ProduceSync(t.Context(), kgo.KeyStringRecord("same", body)).FirstErr(); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -144,6 +144,89 @@ func TestReader(t *testing.T) {
 	eventually(t, "the logs mention the topic", func() bool {
 		return strings.Contains(logs.String(), "topic=evnets error=") && strings.Contains(logs.String(), "UNKNOWN_TOPIC")
 	})
+}
+
+// When a second reader arrives, Kafka gives it some of the partitions. A message that the first one was
+// still trying must not be written after the newer ones.
+func TestTwoReaders(t *testing.T) {
+	dialer := startKafka(t)
+	producer, err := kgo.NewClient(kgo.SeedBrokers("localhost:9092"), dialer,
+		kgo.DefaultProduceTopic("events"), kgo.RecordPartitioner(kgo.ManualPartitioner()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer producer.Close()
+	send := func(partition, version int) {
+		t.Helper()
+		body := fmt.Sprintf(`{"id":"0193f0a2-7c20-7000-8000-000000000001","type":"test","version":1,"data":{"partition":%d,"version":%d}}`, partition, version)
+		record := &kgo.Record{Partition: int32(partition), Value: []byte(body)}
+		if err := producer.ProduceSync(t.Context(), record).FirstErr(); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var mutex sync.Mutex
+	saved, savedBy := map[int]int{}, map[int]string{} // the version of each partition, and its reader
+	firstIsDown, firstTried := false, false
+	handler := func(reader string) func(context.Context, Message) error {
+		return func(_ context.Context, message Message) error {
+			var data struct{ Partition, Version int }
+			if err := ReadData(message, &data); err != nil {
+				return err
+			}
+			mutex.Lock()
+			defer mutex.Unlock()
+			if reader == "first" && firstIsDown {
+				firstTried = true
+				return errors.New("database is down")
+			}
+			if data.Version < saved[data.Partition] {
+				t.Errorf("%s writes version %d after version %d", reader, data.Version, saved[data.Partition])
+			}
+			saved[data.Partition], savedBy[data.Partition] = data.Version, reader
+			return nil
+		}
+	}
+	locked := func(check func() bool) func() bool {
+		return func() bool { mutex.Lock(); defer mutex.Unlock(); return check() }
+	}
+
+	// Find a partition that goes to the second reader.
+	startReader(t, "events", dialer, handler("first"))
+	send(0, 1)
+	eventually(t, "the first reader works", locked(func() bool { return len(saved) == 1 }))
+	stopSecond := startReader(t, "events", dialer, handler("second"))
+	moved, version := -1, 1
+	eventually(t, "the second reader has a partition", func() bool {
+		version++
+		for partition := range 3 {
+			send(partition, version)
+		}
+		return locked(func() bool {
+			for partition, reader := range savedBy {
+				if reader == "second" {
+					moved = partition
+				}
+			}
+			return moved >= 0
+		})()
+	})
+	stopSecond()
+	eventually(t, "nothing is left to read", locked(func() bool {
+		return saved[0] == version && saved[1] == version && saved[2] == version
+	}))
+
+	// Without the second reader, the first one gets a message of this partition and cannot write it.
+	locked(func() bool { firstIsDown = true; return true })()
+	send(moved, version+1)
+	eventually(t, "the first reader has the message", locked(func() bool { return firstTried }))
+	startReader(t, "events", dialer, handler("second"))
+	send(moved, version+2)
+	eventually(t, "the second reader has written both", locked(func() bool { return saved[moved] == version+2 }))
+
+	// The first one can write again: it must have forgotten the message.
+	locked(func() bool { firstIsDown = false; return true })()
+	time.Sleep(readerRetryDelay + time.Second)
 }
 
 // A message that fails during the stop is not lost: the next start reads it again.

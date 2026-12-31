@@ -188,6 +188,9 @@ rabbitmq:
 kafka:
   version: 4.4.0 # Strimzi chooses the image
   storage: 5Gi
+  # How many search pods can read catalog.events at once. Never change it on a topic that has messages:
+  # delete the topic first (docs/adr/0018-mise-a-l-echelle.md).
+  catalogPartitions: 1
   resources:
     requests: { cpu: 100m, memory: 1Gi }
     limits: { memory: 1536Mi }

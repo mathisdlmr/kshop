@@ -6,8 +6,8 @@ cd "$(dirname "$0")/../.."
 
 create() {
   docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 \
-    --create --if-not-exists --partitions 1 --topic "$1" --config "$2"
+    --create --if-not-exists --topic "$1" --partitions "$2" --config "$3"
 }
 
-create catalog.events cleanup.policy=compact # keeps the last message of each product
-create orders.events retention.ms=-1         # keeps everything
+create catalog.events 3 cleanup.policy=compact # keeps the last message of each product
+create orders.events 1 retention.ms=-1         # keeps everything

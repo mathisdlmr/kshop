@@ -11,10 +11,10 @@ RabbitMQ efface un message traité. Kafka garde tout, et chaque groupe de lecteu
 - Un groupe par service : `search`, `collection`, `analytics`. Chacun lit à son rythme, sans gêner les autres.
 - La position avance après l'écriture en base, jamais avant. Un arrêt entre les deux fait relire le message : le traitement doit donc supporter les doublons.
 - `collection` et `analytics` les ignorent avec `processed_messages`, comme pour RabbitMQ. `search` n'en a pas besoin : écrire deux fois le même produit donne le même index.
-- Si la base ou Meilisearch ne répond pas, le lecteur réessaie le même message et n'avance pas. L'ordre est conservé, et le retard se voit dans les mesures.
+- Si la base ou Meilisearch ne répond pas, le lecteur réessaie le même message et n'avance pas dans cette partition. L'ordre est conservé, et le retard se voit dans les mesures.
 - Un message illisible est journalisé en `error`, puis passé. Il reste dans Kafka : après correction du code, on relit. Il n'y a donc pas de DLQ.
 - Relire tout : arrêter le service, vider ses tables ou son index, remettre son groupe au début, redémarrer. `processed_messages` est vidée aussi, sinon tout serait ignoré.
-- Une seule partition par topic. L'ordre est alors total, et un seul lecteur par groupe suffit au volume de la boutique.
+- Une seule partition par topic. L'ordre est alors total, et un seul lecteur par groupe suffit au volume de la boutique. L'[ADR 0018](0018-mise-a-l-echelle.md) change ce point pour `catalog.events`.
 
 Options écartées :
 

@@ -59,7 +59,7 @@ metadata:
   name: catalog.events
   labels: { strimzi.io/cluster: kafka }
 spec:
-  partitions: 1
+  partitions: {{ .Values.kafka.catalogPartitions }}
   replicas: 1
   config: { cleanup.policy: compact } # keeps the last message of each product
 ---
