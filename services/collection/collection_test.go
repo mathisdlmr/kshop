@@ -203,9 +203,9 @@ func TestAddedByHand(t *testing.T) {
 	all := &collectionv1.GetCollectionRequest{}
 	setCopies(t, alice, other, "Other card", 3)
 	setCopies(t, alice, other, "Other card", 1) // replaces, does not add up
-	setCopies(t, alice, firstCard, "First card", 5)
+	setCopies(t, alice, firstCard, "First card, renamed", 5) // more recent than the purchase
 	handle(t, readExample(t, "order.confirmed", alice))
-	expect(t, alice, all, "3 | First card 7, Other card 1, Second card 1, | First set 2, Second set 1,")
+	expect(t, alice, all, "3 | First card, renamed 7, Other card 1, Second card 1, | First set 2, Second set 1,")
 	expect(t, bob, all, "0 | |")
 
 	ctx := metadata.NewIncomingContext(t.Context(), metadata.Pairs("x-user-id", alice))

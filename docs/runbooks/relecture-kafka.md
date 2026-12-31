@@ -1,6 +1,6 @@
 # Relire Kafka depuis le début
 
-`search`, `collection` et `analytics` remplissent leur index ou leurs tables en lisant Kafka. Kafka garde toutes les commandes, et au moins le dernier état de chaque produit : on peut donc effacer ce qu'un service a écrit, puis lui faire tout relire.
+`search`, `collection` et `analytics` remplissent leur index ou leurs tables en lisant Kafka. Kafka garde toutes les commandes, et au moins le dernier état de chaque produit : on peut donc effacer ce qu'un service a écrit, puis lui faire tout relire. Une seule exception : la table `added_products` de `collection`, que Kafka ne connaît pas.
 
 ## Quand le faire
 
@@ -23,7 +23,7 @@ La boutique reste ouverte, et les achats aussi. Seul ce que donne le service man
 | Service | Ce qui manque | Durée |
 |---|---|---|
 | `search` | recherche, filtres et tri | 30 secondes pour 576 cartes, environ 20 minutes pour toutes les éditions |
-| `collection` | cartes possédées | quelques secondes pour 200 événements |
+| `collection` | cartes achetées | quelques secondes pour 200 événements |
 | `analytics` | ventes et cartes achetées ensemble | quelques secondes pour 200 événements |
 
 ## Reconstruire l'index de `search`
@@ -74,7 +74,7 @@ Les commandes sont pour la boutique locale, lancée avec `docker compose --profi
 Mêmes étapes, avec trois différences :
 
 - remplacer `search` par `collection` ou `analytics` dans les commandes, et `catalog.events` par `orders.events` ;
-- à l'étape 2, vider les tables du service au lieu de supprimer l'index ;
+- à l'étape 2, vider les tables données ci-dessous, et seulement elles au lieu de supprimer l'index ;
 - à l'étape 5, comparer les chiffres d'avant et d'après.
 
 `processed_messages` doit être vidée aussi : sinon le service croit avoir déjà traité chaque événement et les ignore tous. Si le groupe n'est pas remis au début, les tables restent vides.

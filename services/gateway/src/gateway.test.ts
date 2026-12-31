@@ -117,6 +117,7 @@ const ORDER_JSON = {
 };
 // What the last call to order, collection or auction contained.
 let received: { request: object; user: unknown[] };
+let added: typeof received; // same, for setAddedQuantity
 const traceIds: Record<string, string> = {}; // by order id
 
 @Controller()
@@ -209,11 +210,13 @@ class FakeCollection {
     keep(request, metadata);
     return OWNED;
   }
-  getOwnedQuantity() {
+  getOwnedQuantity(request: object, metadata?: Metadata) {
+    keep(request, metadata);
     return { bought: 1, added: 2 };
   }
   setAddedQuantity(request: object, metadata?: Metadata) {
     keep(request, metadata);
+    added = received; // getOwnedQuantity comes next
     return {};
   }
 }
@@ -527,11 +530,12 @@ test('adds a product to the collection, with the name and the image of catalog',
   const user = [CUSTOMER.sub, CUSTOMER.email];
   const copies = { status: 200, body: { bought: 1, added: 2 } };
   expect(await get('/api/collection/known')).toEqual(copies);
+  expect(received).toEqual({ request: { productId: 'known' }, user });
   const body = { quantity: 2, name: 'chosen by the browser' };
   expect(await send('PUT', '/api/collection/known', body)).toEqual(copies);
   const { name, imageUrl, category } = PRODUCT;
   const request = { productId: 'known', name, imageUrl, category, quantity: 2 };
-  expect(received).toEqual({ request, user });
+  expect(added).toEqual({ request, user });
   expect((await send('PUT', '/api/collection/NOT_FOUND', { quantity: 1 })).status).toBe(404);
   expect((await send('PUT', '/api/collection/known', { quantity: '1' })).status).toBe(400);
 });
