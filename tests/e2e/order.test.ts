@@ -43,10 +43,10 @@ afterAll(async () => {
     // The email of an order names it one level deeper.
     sql(database, `DELETE FROM outbox WHERE payload#>>'{data,params,order_id}' IN (${ids})`);
   }
-  sql('auction', `DELETE FROM outbox WHERE payload->'data'->>'product_id' IN (${cards})`);
   const auctions = `SELECT id FROM auctions WHERE product_id IN (${cards})`;
   sql('auction', `DELETE FROM bids WHERE auction_id IN (${auctions})`);
   sql('auction', `DELETE FROM auctions WHERE product_id IN (${cards})`);
+  sql('auction', `DELETE FROM outbox WHERE payload->'data'->>'product_id' IN (${cards})`);
   sql('order', `DELETE FROM order_lines WHERE product_id IN (${cards})`);
   sql('order', `DELETE FROM orders WHERE id::text IN (${ids})`);
   sql('payment', `DELETE FROM payments WHERE order_id::text IN (${ids})`);
@@ -163,7 +163,7 @@ test('a declined payment cancels the order and gives the cards back', async () =
 });
 
 test('the best offer of an auction becomes one order', async () => {
-  const auction = { productId, startCents: 100, durationSeconds: 8 };
+  const auction = { productId, startCents: 100, durationSeconds: 3600 };
   await expect(call('POST', '/admin/auctions', auction)).rejects.toThrow('403');
   const { id } = await call('POST', '/admin/auctions', auction, admin);
   // Nobody can buy the card directly any more, nor put it back on sale.
@@ -178,9 +178,11 @@ test('the best offer of an auction becomes one order', async () => {
   await offer(150, customer);
   // The same price at the same time: only one is accepted.
   const offers = await Promise.allSettled([offer(300, customer), offer(300, admin)]);
-  expect(offers.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
+  const refused = offers.filter((result) => result.status === 'rejected');
+  expect(refused.map(({ reason }) => String(reason))).toEqual([expect.stringContaining('409')]);
   const [winner, loser] = offers[0].status === 'fulfilled' ? [customer, admin] : [admin, customer];
 
+  sql('auction', `UPDATE auctions SET ends_at = now() WHERE id = '${id}'`); // no need to wait an hour
   const order = await vi.waitFor(async () => {
     const [last] = await ordersOf(winner);
     expect(last).toMatchObject({ status: 'CONFIRMED', totalCents: 300 });
@@ -196,6 +198,7 @@ test('the best offer of an auction becomes one order', async () => {
 
   // As if the relay of auction had stopped before marking the message as sent.
   const mine = `payload->'data'->>'product_id' = '${productId}'`;
+  expect(sql('auction', `SELECT count(*) FROM outbox WHERE ${mine}`)).toBe('1');
   sql('auction', `UPDATE outbox SET sent_at = NULL WHERE ${mine}`);
   const unsent = `SELECT count(*) FROM outbox WHERE sent_at IS NULL AND ${mine}`;
   await vi.waitFor(() => expect(sql('auction', unsent)).toBe('0'), WAIT);
