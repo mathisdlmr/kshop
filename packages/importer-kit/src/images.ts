@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { env } from '@kshop/nest-kit';
+import { USER_AGENT } from './json.js';
 
 const DEFAULT_KEY = 'default.webp';
 
@@ -30,7 +31,8 @@ export class Images {
   // Copies the image of the card if the bucket does not have it, and returns its path in the shop.
   async copy(sku: string, url?: string) {
     const key = `${sku}.webp`;
-    // The gateway serves only these names (ADR 0009). Two old cards, "?" and "!", do not match.
+    // The gateway serves only these names (ADR 0009). A card whose number has another
+    // character gets the default image.
     if (!url || !/^[A-Za-z0-9.-]+$/.test(key)) return path(DEFAULT_KEY);
     if (await this.exists(key)) return path(key);
 
@@ -62,7 +64,8 @@ export class Images {
 // Returns nothing if the image does not exist. Checks the content: a bad file would stay in the
 // bucket for ever, since an image that is already there is not downloaded again.
 export async function download(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  const headers = { 'User-Agent': USER_AGENT };
+  const response = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`GET ${url}: HTTP ${response.status}`);
   const type = response.headers.get('content-type');
