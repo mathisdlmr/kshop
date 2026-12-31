@@ -16,8 +16,11 @@ export const options = {
       preAllocatedVUs: 50,
     },
   },
-  thresholds: { checks: ['rate>0.99'],
-    dropped_iterations: ['count==0'], // k6 gave up: every virtual user was busy 'http_req_duration{name:checkout}': ['p(95)<1000'] },
+  thresholds: {
+    checks: ['rate>0.99'],
+    dropped_iterations: ['count==0'], // k6 gave up: every virtual user was busy
+    'http_req_duration{name:checkout}': ['p(95)<1000'],
+  },
 };
 
 export function setup() {
