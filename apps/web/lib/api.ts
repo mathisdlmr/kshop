@@ -162,6 +162,26 @@ export async function findRecommendations(id: string) {
   }
 }
 
+// Some products of the same category, with the same badge if there is one. Without search, the page
+// is shown without them.
+export async function findSimilar({ category, attributes }: Product, badgeKey: string) {
+  const badge = attributes[badgeKey];
+  const query = shopQuery({ category, filters: badge ? [`${badgeKey}:${badge}`] : [] });
+  try {
+    // 8: enough for 4 suggestions, without the product itself and 3 others.
+    return (await get<{ products: Product[] }>(`/api/search${query}&pageSize=8`)).products;
+  } catch (error) {
+    console.warn('page shown without the similar products:', error);
+    return [];
+  }
+}
+
+// The products bought with this one, then similar ones, up to 4.
+export function getSuggestions(id: string, bought: Product[], similar: Product[]) {
+  const known = [id, ...bought.map((product) => product.id)];
+  return [...bought, ...similar.filter((product) => !known.includes(product.id))].slice(0, 4);
+}
+
 // The open auctions first, the next one to end on top.
 export function getAuctions(page: number) {
   return get<{ auctions: Auction[]; total: number }>(

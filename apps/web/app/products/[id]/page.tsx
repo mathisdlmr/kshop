@@ -12,7 +12,9 @@ import {
   findCart,
   findOpenAuction,
   findRecommendations,
+  findSimilar,
   getProduct,
+  getSuggestions,
   getUser,
   type Product,
 } from '../../../lib/api';
@@ -80,21 +82,29 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </div>
       </div>
-      {/* Sent after the rest of the page, which does not wait for analytics. */}
+      {/* Sent after the rest of the page, which does not wait for analytics and search. */}
       <Suspense>
-        <BoughtTogether id={product.id} />
+        <Suggestions product={product} />
       </Suspense>
     </>
   );
 }
 
-async function BoughtTogether({ id }: { id: string }) {
-  const [products, cart] = await Promise.all([findRecommendations(id), findCart()]);
+async function Suggestions({ product }: { product: Product }) {
+  const { badge } = await getTheme();
+  const [bought, similar, cart] = await Promise.all([
+    findRecommendations(product.id),
+    findSimilar(product, badge.key),
+    findCart(),
+  ]);
+  const products = getSuggestions(product.id, bought, similar);
   if (products.length === 0) return null;
+  // Never say that a card was bought with this one if it was not.
+  const onlyBought = products.length === bought.length;
   return (
     <section className="more">
       <div className="wrap">
-        <h2>Souvent achetées avec cette carte</h2>
+        <h2>{onlyBought ? 'Souvent achetées avec cette carte' : 'Pour continuer la série'}</h2>
         <div className="grid">
           {products.map((product) => (
             <ProductTile
