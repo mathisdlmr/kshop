@@ -34,7 +34,7 @@ L'achat envoie une clé créée à l'ouverture de la page : un double clic ou un
 
 Les pages sont écrites avec les cookies du visiteur, que le serveur transmet à la gateway. `proxy.ts` s'exécute avant chaque page et renouvelle la session quand le jeton de 5 minutes a expiré ([connexion](../../services/gateway/README.md#connexion)).
 
-L'apparence suit la [spec 09](../../docs/specs/09-interface.md). Le nom, l'accroche, les couleurs, les badges, les filtres et les caractéristiques viennent de [themes/](../../themes). Les mots « carte » et « extension » sont encore dans le code : ils iront dans le thème avec le second catalogue (M6).
+L'apparence suit la [spec 09](../../docs/specs/09-interface.md). Le nom, l'accroche, les couleurs, les badges, les filtres et les caractéristiques viennent de [themes/](../../themes). Les mots « carte » et « extension » sont dans le code : `web` sait vendre un autre jeu, tant que ce sont des cartes.
 
 ## Fichiers
 
