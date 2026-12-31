@@ -247,7 +247,7 @@ export async function findCopies(productId: string) {
   if (!(await getUser())) return undefined;
   try {
     const path = `/api/collection/${encodeURIComponent(productId)}`;
-    return await get<{ bought: number; added: number }>(path, `/products/${productId}`);
+    return await get<{ bought: number; added: number }>(path);
   } catch (error) {
     console.warn('page shown without the collection:', error);
     return undefined;

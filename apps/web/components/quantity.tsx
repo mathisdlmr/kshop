@@ -19,6 +19,8 @@ interface Props {
 // the counter of the header: a click saves it, then asks for the page again.
 export function Quantity(props: Props) {
   const { productId, name, place = 'cart', quantity, max, label, withTrash } = props;
+  // The page of a product has both: their buttons must not have the same names.
+  const which = place === 'cart' ? name : `${name}, dans ma collection`;
   const router = useRouter();
   const addButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState('');
@@ -54,7 +56,7 @@ export function Quantity(props: Props) {
           <>
             <button
               type="button"
-              aria-label={`Enlever un exemplaire, ${name}`}
+              aria-label={`Enlever un exemplaire, ${which}`}
               aria-disabled={saving}
               onClick={() => change(oneLess(quantity, max))}
             >
@@ -67,7 +69,7 @@ export function Quantity(props: Props) {
         <button
           type="button"
           ref={addButton}
-          aria-label={quantity > 0 ? `Ajouter un exemplaire, ${name}` : undefined}
+          aria-label={quantity > 0 ? `Ajouter un exemplaire, ${which}` : undefined}
           aria-disabled={full || saving}
           onClick={() => !full && change(quantity + 1)}
         >
