@@ -48,7 +48,7 @@ La maquette réunit la bannière et la grille sur une seule page. Elles sont sé
 - Une nouvelle recherche dans l'en-tête repart sans filtre.
 - Chaque filtre est un lien, qui l'ajoute ou le retire. La maquette a des cases à cocher et une liste pour le tri : elles demanderaient du code dans le navigateur.
 - Deux valeurs d'un même filtre s'additionnent (Rare ou Commune). Deux filtres différents se restreignent (Rare et Feu).
-- Chaque filtre du thème a son volet, et les extensions ont le leur en dessous. Un volet est fermé au départ, sauf si la page utilise une de ses valeurs.
+- Chaque filtre du thème a son volet, et les extensions ont le leur en dessous. Un volet est fermé au départ, sauf si la page s'ouvre avec une de ses valeurs. Ensuite, seul un clic l'ouvre ou le ferme.
 - Sans recherche, filtre ni tri, les cartes viennent de `catalog`. Si `search` ne répond pas, la boutique reste donc ouverte, sans les filtres.
 
 ## Collection

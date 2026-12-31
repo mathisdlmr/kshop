@@ -161,8 +161,6 @@ header button {
 }
 #account .btn {
   width: 100%;
-  background: var(--accent);
-  color: var(--ink);
 }
 .search {
   position: relative;
@@ -247,6 +245,9 @@ header button {
 }
 header :focus-visible {
   outline-color: var(--accent);
+}
+#account :focus-visible {
+  outline-color: var(--ink);
 }
 .logo {
   font-size: 30px;
@@ -357,14 +358,9 @@ footer {
   align-items: start;
   padding-block: 28px 64px;
 }
-.catalogue :is(h1, h2) {
+.catalogue h1 {
   margin-bottom: 18px;
   font-size: 30px;
-}
-.filters h3 {
-  margin: 18px 0 6px;
-  padding-inline: 10px;
-  font-size: 17px;
 }
 .filters details {
   border-bottom: 2px solid var(--line);
