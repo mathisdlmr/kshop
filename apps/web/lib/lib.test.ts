@@ -61,12 +61,12 @@ test('formats prices, counts and addresses', () => {
   expect(euros(43083)).toMatch(/^430,83\s€$/);
   expect([cards(0), cards(1), cards(2)]).toEqual(['0 carte', '1 carte', '2 cartes']);
   expect(date('2026-12-24T12:05:00.000Z')).toMatch(/^24 décembre 2026 à 13:05$/);
-  expect(shopUrl({})).toBe('/');
-  expect(shopUrl({ category: 'A & B', page: 2 })).toBe('/?category=A+%26+B&page=2');
+  expect(shopUrl({})).toBe('/cards');
+  expect(shopUrl({ category: 'A & B', page: 2 })).toBe('/cards?category=A+%26+B&page=2');
   expect(shopUrl({ q: 'x', filters: ['a:1', 'a:2'], sort: 'name', page: 1 })).toBe(
-    '/?q=x&filter=a%3A1&filter=a%3A2&sort=name',
+    '/cards?q=x&filter=a%3A1&filter=a%3A2&sort=name',
   );
-  expect(shopUrl({ page: Number('abc') })).toBe('/?page=NaN');
+  expect(shopUrl({ page: Number('abc') })).toBe('/cards?page=NaN');
   expect(collectionUrl('')).toBe('/collection');
   expect(collectionUrl('A', 2)).toBe('/collection?category=A&page=2');
   expect(loginUrl('/?page=2')).toBe('/api/auth/login?to=%2F%3Fpage%3D2');

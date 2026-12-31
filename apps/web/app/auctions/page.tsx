@@ -6,7 +6,7 @@ import { Pagination } from '../../components/pagination';
 import { TimeLeft } from '../../components/time-left';
 import { type Auction, getAuctions, PAGE_SIZE } from '../../lib/api';
 import { getPrice, getStanding } from '../../lib/auction';
-import { euros } from '../../lib/format';
+import { euros, shopUrl } from '../../lib/format';
 
 export const metadata: Metadata = { title: 'Enchères' };
 
@@ -31,7 +31,7 @@ export default async function AuctionsPage({ searchParams }: Props) {
       ) : (
         page === 1 && (
           <p className="nothing">
-            Aucune enchère en cours. <Link href="/">Voir les cartes</Link>
+            Aucune enchère en cours. <Link href={shopUrl({})}>Voir les cartes</Link>
           </p>
         )
       )}

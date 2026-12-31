@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
-import { collectionUrl, loginUrl, type ShopParams, shopUrl } from './format';
+import { collectionUrl, loginUrl, type ShopParams, shopQuery } from './format';
 
 export interface Product {
   id: string;
@@ -20,7 +20,7 @@ export interface Product {
 interface ProductPage {
   products: Product[];
   total: number;
-  categories: { name: string; productCount: number }[];
+  categories: { name: string; productCount: number; imageUrl: string }[];
 }
 
 // The values of an attribute, with their number of products.
@@ -108,10 +108,21 @@ export function isSearch({ q, filters, sort }: ShopParams) {
   return q !== '' || filters.length > 0 || sort !== '';
 }
 
+// Every category, and four products chosen at random.
+export async function getHome() {
+  const { total, categories } = await get<ProductPage>('/api/products?pageSize=1');
+  const pages = new Set<number>();
+  while (pages.size < Math.min(4, total)) pages.add(1 + Math.floor(Math.random() * total));
+  const found = await Promise.all(
+    [...pages].map((page) => get<ProductPage>(`/api/products?page=${page}&pageSize=1`)),
+  );
+  return { categories, products: found.flatMap(({ products }) => products) };
+}
+
 // The products come from catalog, or from search once the visitor asks for something. Without
 // search, the shop stays open, without its filters.
 export async function getShop(params: ShopParams, facetKeys: string[]): Promise<Shop> {
-  const query = shopUrl(params).slice(1) || '?';
+  const query = shopQuery(params) || '?';
   const search = () =>
     get<Omit<Shop, 'categories'>>(
       `/api/search${query}&pageSize=${PAGE_SIZE}&facets=${facetKeys.join(',')}`,

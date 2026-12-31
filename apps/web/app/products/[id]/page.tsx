@@ -40,7 +40,7 @@ export default async function ProductPage({ params }: Props) {
     <>
       <div className="wrap">
         <nav className="crumbs" aria-label="Fil d’Ariane">
-          <Link href="/">Toutes les cartes</Link>
+          <Link href={shopUrl({})}>Toutes les cartes</Link>
           <Link href={shopUrl({ category: product.category })}>{product.category}</Link>
         </nav>
         <div className="sheet">

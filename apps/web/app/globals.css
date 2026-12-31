@@ -290,6 +290,38 @@ footer {
   rotate: 24deg;
 }
 
+/* Extensions, on the home page */
+.sets {
+  padding-block: 28px 64px;
+}
+.sets h2 {
+  margin-bottom: 8px;
+  font-size: 30px;
+}
+.sets ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 24px 16px;
+  margin-top: 24px;
+}
+.sets li a {
+  display: block;
+  text-decoration: none;
+}
+.sets img {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.sets li a:hover img {
+  background: var(--line);
+}
+.sets h3 {
+  font-size: 16px;
+}
+
 /* Shop */
 /* Seen only with the keyboard: jumps over the list, which can have more than 180 links. */
 .skip:not(:focus) {

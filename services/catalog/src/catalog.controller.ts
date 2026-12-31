@@ -32,7 +32,7 @@ export class CatalogController implements CatalogServiceController {
     return {
       products: result.products.map(toMessage),
       total: result.total,
-      categories: result.categories.map((c) => ({ name: c.category, productCount: c._count })),
+      categories: result.categories,
     };
   }
 

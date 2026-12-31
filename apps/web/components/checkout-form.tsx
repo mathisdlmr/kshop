@@ -77,7 +77,7 @@ export function CheckoutForm({ cart, blocked, children }: Props) {
       <div className="empty">
         <Icon name="basket" />
         <p>Votre panier est vide.</p>
-        <Link className="btn" href="/">
+        <Link className="btn" href="/cards">
           Voir les cartes
         </Link>
       </div>

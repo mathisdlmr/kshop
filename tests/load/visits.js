@@ -34,7 +34,7 @@ export function setup() {
 
 export default function (ids) {
   get('home', '/');
-  get('search', `/?q=zorglubine+${Math.floor(Math.random() * CARDS)}`);
+  get('search', `/cards?q=zorglubine+${Math.floor(Math.random() * CARDS)}`);
   get('card', `/products/${pick(ids)}`);
 }
 

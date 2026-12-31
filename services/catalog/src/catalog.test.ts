@@ -149,7 +149,7 @@ test('hidden products are absent from lists but can be read by id', async () => 
 
 test('lists by page and category, with every category', async () => {
   await upsert({ sku: 'b-1', category: 'second' });
-  await upsert({ sku: 'a-2' });
+  await upsert({ sku: 'a-2', imageUrl: '/api/images/a-2.webp' });
   await upsert({ sku: 'a-1' });
   const skus = async (...args: Parameters<typeof list>) =>
     (await list(...args)).products.map((product) => product.sku);
@@ -160,7 +160,7 @@ test('lists by page and category, with every category', async () => {
   expect(await list('second')).toMatchObject({
     total: 1,
     categories: [
-      { name: 'first', productCount: 2 },
+      { name: 'first', productCount: 2, imageUrl: '/api/images/a-1.webp' },
       { name: 'second', productCount: 1 },
     ],
   });

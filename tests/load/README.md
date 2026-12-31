@@ -47,6 +47,8 @@ Le 2026-12-31, sur un portable de 12 cœurs qui fait aussi tourner k6. Les chiff
 | 20 commandes par seconde pendant 30 secondes | 601 acceptées, 601 confirmées. 95 % des réponses en moins de 203 ms. Une commande est confirmée en 8 secondes (médiane), contre 3,5 avec 50 commandes seulement |
 | 1 paiement lent par seconde pendant 30 secondes | 30 acceptées, 30 confirmées, mais une par une : la file de `payment` monte à 27, et la dernière attend 4 min 32 s |
 
+Ces visites datent d'avant la page d'accueil par extensions (M7), qui demande d'autres appels à `catalog`.
+
 ## Ce qu'on en retient
 
 - **Pages.** `web` sature en premier. Il écrit chaque page avec un seul processus Node.js, donc un seul cœur. Un second pod devrait augmenter ce débit, car `web` ne garde rien en mémoire. La gateway serait la limite suivante. Pas mesuré.

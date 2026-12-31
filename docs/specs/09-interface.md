@@ -6,7 +6,8 @@
 
 | Page | Contenu |
 |---|---|
-| Boutique | bannière, extensions, filtres à gauche, grille de cartes |
+| Accueil | bannière avec quatre cartes au hasard, puis toutes les extensions |
+| Cartes (`/cards`) | filtres à gauche, grille de cartes |
 | Fiche | carte en grand, caractéristiques, encart d'achat, cartes souvent achetées avec elle |
 | Panier | lignes modifiables, récapitulatif, choix du paiement de test |
 | Commandes | une commande par bloc, avec ses trois étapes |
@@ -31,7 +32,15 @@ Un élément dont le service n'existe pas encore est absent de la page. On n'aff
 
 Le filtre « En stock » de la maquette est abandonné : aucun événement Kafka ne transporte le stock, donc l'index de recherche ne le connaît pas.
 
-La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille. La bannière montre les quatre premières cartes et n'apparaît que sur la première page, sans filtre.
+La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous la grille.
+
+## Accueil
+
+La maquette réunit la bannière et la grille sur une seule page. Elles sont séparées depuis M7 : la bannière disparaissait dès qu'on triait les cartes.
+
+- Chaque extension est un lien vers ses cartes. Son image est celle de sa première carte, donnée par `catalog`.
+- Les quatre cartes de la bannière changent à chaque visite. Pendant le suivi d'une commande, la page se met à jour toutes les 1,5 seconde : `web` garde alors les quatre premières choisies.
+- Depuis l'en-tête, une recherche ouvre la page des cartes.
 
 ## Recherche et filtres
 
@@ -49,7 +58,7 @@ La maquette n'a pas de page pour la collection : elle la montre dans la boutique
 - La progression compare les cartes différentes possédées à celles en vente. Seules les extensions où la personne possède une carte apparaissent.
 - Une carte possédée peut avoir été retirée de la vente. Elle compte quand même : la progression ne dépasse jamais 100 %, mais une extension peut alors s'afficher complète alors qu'il manque une carte.
 - Une commande confirmée arrive dans la collection un instant plus tard, par Kafka.
-- Trois éléments de la maquette sont absents : les encarts d'extension de l'accueil, remplacés par cette page, la coche « Dans votre collection » et le filtre « Celles qui me manquent ». Les deux derniers demanderaient à `collection` et `search` de croiser leurs données à chaque page.
+- Trois éléments de la maquette sont absents : la progression sur les extensions de l'accueil, remplacée par cette page, la coche « Dans votre collection » et le filtre « Celles qui me manquent ». Les deux derniers demanderaient à `collection` et `search` de croiser leurs données à chaque page.
 
 ## Cartes achetées ensemble
 

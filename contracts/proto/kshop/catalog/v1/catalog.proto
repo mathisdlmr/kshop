@@ -86,6 +86,8 @@ message Category {
   string name = 1;
   // Number of visible products.
   int32 product_count = 2;
+  // The image of its first product.
+  string image_url = 3;
 }
 
 message UpsertProductRequest {

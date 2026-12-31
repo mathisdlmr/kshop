@@ -4,7 +4,7 @@ import { AgainButton } from '../../components/again-button';
 import { Icon, type IconName } from '../../components/icon';
 import { Pagination } from '../../components/pagination';
 import { getOrders, type Order, PAGE_SIZE } from '../../lib/api';
-import { date, euros } from '../../lib/format';
+import { date, euros, shopUrl } from '../../lib/format';
 import { getProgress, type Tone } from '../../lib/order';
 
 export const metadata: Metadata = { title: 'Commandes' };
@@ -31,7 +31,7 @@ export default async function OrdersPage({ searchParams }: Props) {
         />
       ) : (
         <p className="nothing">
-          Aucune commande ici. <Link href="/">Voir les cartes</Link>
+          Aucune commande ici. <Link href={shopUrl({})}>Voir les cartes</Link>
         </p>
       )}
     </div>

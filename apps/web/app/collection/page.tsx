@@ -78,7 +78,7 @@ export default async function CollectionPage({ searchParams }: Props) {
         ) : (
           <p className="nothing">
             Aucune carte ici. Elles arrivent quand une commande est confirmée.{' '}
-            <Link href="/">Voir les cartes</Link>
+            <Link href={shopUrl({})}>Voir les cartes</Link>
           </p>
         )}
       </div>

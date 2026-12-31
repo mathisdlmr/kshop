@@ -494,7 +494,9 @@ type Category struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Number of visible products.
-	ProductCount  int32 `protobuf:"varint,2,opt,name=product_count,json=productCount,proto3" json:"product_count,omitempty"`
+	ProductCount int32 `protobuf:"varint,2,opt,name=product_count,json=productCount,proto3" json:"product_count,omitempty"`
+	// The image of its first product.
+	ImageUrl      string `protobuf:"bytes,3,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -541,6 +543,13 @@ func (x *Category) GetProductCount() int32 {
 		return x.ProductCount
 	}
 	return 0
+}
+
+func (x *Category) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
 }
 
 type UpsertProductRequest struct {
@@ -821,10 +830,11 @@ const file_kshop_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\x12:\n" +
 	"\n" +
 	"categories\x18\x03 \x03(\v2\x1a.kshop.catalog.v1.CategoryR\n" +
-	"categories\"C\n" +
+	"categories\"`\n" +
 	"\bCategory\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12#\n" +
-	"\rproduct_count\x18\x02 \x01(\x05R\fproductCount\"\x9a\x02\n" +
+	"\rproduct_count\x18\x02 \x01(\x05R\fproductCount\x12\x1b\n" +
+	"\timage_url\x18\x03 \x01(\tR\bimageUrl\"\x9a\x02\n" +
 	"\x14UpsertProductRequest\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
