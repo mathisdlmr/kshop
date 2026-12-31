@@ -26,30 +26,29 @@ Deux scénarios [k6](https://grafana.com/docs/k6/latest/), lancés à la main da
 
 3. Suivre les files pendant ce temps dans le tableau de bord `kshop`, sur http://localhost:4003.
 
-4. Effacer la boutique d'essai et reprendre l'autre. Vérifier la variable d'abord : cette commande supprime toutes les données du projet qu'elle nomme.
+4. Effacer la boutique d'essai et reprendre l'autre. Garder `-p kshop-load` : sans lui, `down -v` effacerait la boutique habituelle.
 
    ```sh
-   echo "$COMPOSE_PROJECT_NAME"        # doit afficher kshop-load
-   docker compose --profile shop down -v
+   docker compose -p kshop-load --profile shop down -v
    unset COMPOSE_PROJECT_NAME
    docker compose --profile shop up -d --wait
    ```
 
-k6 affiche ✗ et rend une erreur si 1 % des réponses sont mauvaises, ou si 5 % des pages prennent plus d'une seconde.
+k6 affiche ✗ et rend une erreur si 1 % des réponses sont mauvaises, si 5 % des pages prennent plus d'une seconde, ou s'il a renoncé à des visites parce que 200 étaient déjà en cours (`dropped_iterations`). Il demande seulement le HTML, sans les images.
 
 ## Mesures
 
-Le 2026-12-31, sur un portable de 12 cœurs qui fait aussi tourner k6. Les chiffres du cluster seront différents, l'ordre des points de saturation sans doute pas.
+Le 2026-12-31, sur un portable de 12 cœurs qui fait aussi tourner k6. Les chiffres du cluster seront différents, et peut-être aussi ce qui sature en premier : son disque n'est pas le même.
 
 | Essai | Résultat |
 |---|---|
 | 6 visites par seconde (18 pages) | 95 % des pages en moins de 101 ms. `web` occupe déjà 87 % d'un cœur, la gateway 31 % |
-| 20 visites par seconde demandées (60 pages) | 26 pages par seconde servies. L'accueil prend 7 secondes en moyenne, et aucune page n'échoue |
+| 20 visites par seconde demandées (60 pages) | saturé : 26 pages par seconde servies en moyenne, 245 visites abandonnées. Les pages servies sont justes, mais il faut plusieurs secondes pour chacune |
 | 20 commandes par seconde pendant 30 secondes | 601 acceptées, 601 confirmées. 95 % des réponses en moins de 203 ms. Une commande est confirmée en 8 secondes (médiane), contre 3,5 avec 50 commandes seulement |
 | 1 paiement lent par seconde pendant 30 secondes | 30 acceptées, 30 confirmées, mais une par une : la file de `payment` monte à 27, et la dernière attend 4 min 32 s |
 
 ## Ce qu'on en retient
 
-- **Pages.** `web` sature en premier. Il écrit chaque page avec un seul processus Node.js, donc un seul cœur. Un second pod doublerait à peu près ce débit : `web` ne garde rien en mémoire.
-- **Commandes.** La personne qui achète n'attend pas : le retard se forme derrière, dans l'outbox (146 messages) et la file d'`order` (131). `order` reçoit deux messages par commande et les traite un par un. Rien n'est perdu, et tout est rattrapé 7 secondes après la fin.
+- **Pages.** `web` sature en premier. Il écrit chaque page avec un seul processus Node.js, donc un seul cœur. Un second pod devrait augmenter ce débit, car `web` ne garde rien en mémoire. La gateway serait la limite suivante. Pas mesuré.
+- **Commandes.** La personne qui achète n'attend pas : le retard se forme derrière, dans l'outbox d'`order` (146 messages) et dans sa file (131). Les deux suspects sont donc `order-relay`, qui envoie au moins quatre messages par commande avec une pause tous les 100, et `order`, qui en traite deux par commande, un par un. Rien n'est perdu, et tout est rattrapé 7 secondes après la fin.
 - **Paiements lents.** `payment` attend une réponse, sans calculer. Son processeur ne dit rien, seule la taille de sa file montre le retard. C'est le cas où KEDA sert vraiment.

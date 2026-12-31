@@ -8,7 +8,7 @@ const RATE = Number(__ENV.RATE || 50); // visits per second at the end
 export const options = {
   scenarios: {
     visits: {
-      executor: 'ramping-arrival-rate', // new visitors do not wait for the previous ones
+      executor: 'ramping-arrival-rate', // new visitors do not wait for the others, up to 200 at once
       startRate: 1,
       timeUnit: '1s',
       preAllocatedVUs: 200,
@@ -20,6 +20,7 @@ export const options = {
   },
   thresholds: {
     checks: ['rate>0.99'],
+    dropped_iterations: ['count==0'], // k6 gave up: every virtual user was busy
     // Naming the pages here also makes k6 show their figures separately.
     'http_req_duration{name:home}': ['p(95)<1000'],
     'http_req_duration{name:search}': ['p(95)<1000'],
