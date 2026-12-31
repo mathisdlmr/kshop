@@ -34,7 +34,7 @@ Remplit la boutique avec les cartes Magic en français : il lit [Scryfall](https
    docker compose --profile shop start
    ```
 
-`--all` prend toutes les extensions principales. Les plus anciennes n'existent pas en français : elles sont ignorées, comme celles de moins de 50 cartes.
+`--all` prend toutes les extensions principales. Celles qui n'existent pas en français, ou qui ont moins de 50 cartes, sont ignorées. Beaucoup d'extensions anciennes, par exemple `tmp` ou `8ed`, n'ont pas d'image en français : leurs cartes reçoivent l'image par défaut, et parfois aucune description.
 
 ## Variables
 

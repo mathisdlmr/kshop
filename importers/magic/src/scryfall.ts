@@ -7,6 +7,8 @@ interface Face {
   printed_text?: string;
   printed_type_line?: string;
   colors?: string[];
+  power?: string;
+  toughness?: string;
   image_uris?: { display: string };
 }
 
@@ -18,8 +20,6 @@ export interface ScryfallCard extends Face {
   name: string;
   type_line: string;
   rarity: string;
-  power?: string;
-  toughness?: string;
   artist?: string;
   image_status: string;
   card_faces?: Face[];
@@ -38,6 +38,8 @@ export async function getCards(setCode: string): Promise<CardToLoad[]> {
   const french = await search(`set:${setCode} lang:fr`);
   // Scryfall has no price for a French card: take the one of the same card in English.
   const english = await search(`set:${setCode} lang:en`);
+  // An old set without French cards is empty, not wrong. A mistyped one has no card at all.
+  if (!french.length && !english.length) throw new Error(`no card in the set ${setCode}`);
   const prices = new Map(english.map((card) => [sku(card), euros(card)]));
   return french.map((card) => ({
     id: sku(card),
@@ -102,6 +104,7 @@ export function toCard(card: ScryfallCard, price = 0): Card {
   const text = (key: 'printed_name' | 'printed_text' | 'printed_type_line', separator: string) =>
     faces.flatMap((face) => face[key] ?? []).join(separator);
   const rarity = RARITIES[card.rarity] ?? OTHER_RARITY;
+  const creature = [card, ...faces].find((face) => face.power);
   const colors = card.colors ?? faces[0]?.colors ?? [];
   const product = {
     sku: sku(card),
@@ -114,7 +117,7 @@ export function toCard(card: ScryfallCard, price = 0): Card {
       rarity: rarity.name,
       card_type: card.printed_type_line ?? (text('printed_type_line', ' // ') || card.type_line),
       colors: colors.length ? colors.map((color) => COLORS[color]) : ['Incolore'],
-      strength: card.power && `${card.power}/${card.toughness}`,
+      strength: creature && `${creature.power}/${creature.toughness}`,
       illustrator: card.artist,
       number: card.collector_number,
     }),
