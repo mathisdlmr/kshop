@@ -37,4 +37,8 @@ Conséquences acceptées :
 
 ## Ce qu'on a appris
 
-À compléter en fin de M5.
+- `now()` ne suffit pas pour refuser une offre tardive. C'est l'heure du début de la transaction : une offre qui attend le verrou pendant la clôture aurait gardé une heure trop ancienne. La relecture l'a trouvé avant les tests, d'où `clock_timestamp()`.
+- Dix offres identiques envoyées en même temps : une acceptée, neuf refusées, sans aucun verrou écrit dans le code.
+- `auction` arrêté pendant la fin d'une enchère : au redémarrage, la même requête l'a clôturée, et la personne gagnante a eu une seule commande. Le même message envoyé une seconde fois n'en a pas créé d'autre.
+- Le refus est facile à garantir et difficile à expliquer. La requête dit « aucune ligne modifiée », pas pourquoi : la page affiche donc les deux raisons possibles, trop basse ou trop tardive.
+- Interroger la gateway suffit à suivre une enchère. Avec 1,5 seconde entre deux demandes, une offre est vue ailleurs en 1,24 seconde au plus (12 mesures). Un WebSocket n'aurait rien apporté ici.
