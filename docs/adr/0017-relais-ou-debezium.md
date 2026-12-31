@@ -17,8 +17,9 @@ La table `outbox` et `processed_messages` restent nécessaires. Debezium annonce
 | | `outbox-relay` | Debezium |
 |---|---|---|
 | Lecture | une requête SQL toutes les 500 ms | le journal de PostgreSQL, en continu |
-| Délai | jusqu'à 500 ms par message | plus court, pas mesuré |
-| Travail pour la base | une requête par tour, même sans message | aucune requête, mais `wal_level=logical` et un slot de réplication par base |
+| Délai | jusqu'à 500 ms par passage, 5 secondes si un message n'a pas de file. Une commande passe par quatre relais | plus court, pas mesuré |
+| Débit | moins de 200 messages par seconde : 100 au plus, puis une pause de 500 ms | bien plus élevé, pas mesuré |
+| Travail pour la base | une requête par tour, même sans message | aucune requête, mais `wal_level=logical` (déjà le réglage de CloudNativePG) et un slot de réplication par base |
 | Broker arrêté | les lignes attendent dans la table | le slot garde le journal sur le disque, sans limite par défaut (`max_slot_wal_keep_size = -1`) |
 | RabbitMQ | `mandatory` : un message sans file est retourné, puis réessayé | attend la confirmation. Sa documentation ne parle pas des messages retournés |
 | Kafka et RabbitMQ depuis la même table | oui, selon la colonne `topic` | un connecteur et un slot par destination |
@@ -29,6 +30,8 @@ Deux lignes demandent une explication.
 
 **Le slot de réplication.** PostgreSQL garde tout ce que le slot n'a pas encore lu. Si Debezium reste arrêté, le disque se remplit et la base finit par s'arrêter : une panne de l'envoi des messages devient une panne de la boutique. Avec une limite, PostgreSQL efface le journal, et Debezium perd des messages. Avec le relais, il s'agit de quelques lignes de plus dans une table.
 
+Le problème existe aussi sans panne. Toutes nos bases partagent un seul serveur, donc un seul journal. Le slot d'`auction`, un jour sans enchère, retiendrait ce qu'un import écrit dans `catalog`. Debezium a un réglage pour cela, le « heartbeat », qu'il faut penser à activer.
+
 **Les messages retournés.** RabbitMQ confirme un message dont la file n'existe pas, puis le jette ([ADR 0004](0004-outbox-et-idempotence.md)). Le relais demande `mandatory` pour le savoir. Avec Debezium, il faudrait que chaque file existe avant le premier message.
 
 ## Choix
@@ -37,15 +40,15 @@ Garder `outbox-relay`.
 
 - Son code se lit en entier. C'est le but du projet.
 - Quatre services écrivent dans leur `outbox` pour RabbitMQ. Debezium est surtout fait pour Kafka.
-- Le délai de 500 ms ne gêne personne : la page d'une commande attend déjà 1,5 seconde entre deux mises à jour.
+- Une commande est confirmée en 3,5 secondes environ, dont une bonne part à attendre les relais. C'est acceptable : la réponse à l'achat est immédiate, et la page suit l'avancement.
 
 ## Quand choisir Debezium
 
-- Des milliers de messages par seconde, ou un délai sous 100 ms.
+- Plus de messages par seconde que le relais n'en envoie, même amélioré, ou un délai sous 100 ms.
 - Une base dont on ne peut pas modifier le code. Debezium publie alors les tables elles-mêmes, sans outbox.
 - Une équipe qui exploite déjà Kafka Connect.
 
-Entre les deux, `LISTEN` et `NOTIFY` de PostgreSQL réveilleraient le relais dès qu'une ligne arrive. L'interrogation resterait en secours. C'est le premier changement à essayer si le délai devenait gênant.
+Avant d'en arriver là, le relais a deux améliorations simples. Pour le débit : ne pas faire de pause quand les 100 lignes lues étaient toutes prises, car il en reste sans doute. Pour le délai : `LISTEN` et `NOTIFY` de PostgreSQL le réveilleraient dès qu'une ligne arrive, et l'interrogation resterait en secours.
 
 ## Sources
 
