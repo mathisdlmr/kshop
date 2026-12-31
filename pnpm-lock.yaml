@@ -257,6 +257,19 @@ importers:
 
   importers/pokemon-tcg:
     dependencies:
+      '@kshop/importer-kit':
+        specifier: workspace:*
+        version: link:../../packages/importer-kit
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(vite@8.4.5(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/importer-kit:
+    dependencies:
       '@aws-sdk/client-s3':
         specifier: ^3.1196.0
         version: 3.1196.0
@@ -271,7 +284,7 @@ importers:
         version: link:../../contracts
       '@kshop/nest-kit':
         specifier: workspace:*
-        version: link:../../packages/nest-kit
+        version: link:../nest-kit
       '@nestjs/common':
         specifier: ^12.7.6
         version: 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)

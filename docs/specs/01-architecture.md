@@ -166,7 +166,7 @@ contracts/gen/       code généré (TypeScript, Go, Python), commité
 contracts/events/    un exemple JSON par message
 importers/           pokemon-tcg, puis un second thème
 themes/              nom, couleurs, filtres, badges
-packages/            nest-kit et go-kit, petites bibliothèques partagées
+packages/            nest-kit et go-kit pour les services, importer-kit pour les importeurs
 deploy/              chart Helm et fichiers de configuration de l'infrastructure
 tests/e2e/           scénario complet de commande
 tests/load/          tests de charge, à lancer à la main
