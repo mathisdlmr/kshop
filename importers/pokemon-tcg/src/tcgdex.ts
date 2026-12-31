@@ -1,4 +1,4 @@
-import { type Card, getJson } from '@kshop/importer-kit';
+import { type Card, type CardToLoad, getJson } from '@kshop/importer-kit';
 
 // The fields we read. Everything but the first four can be missing.
 export interface TcgdexCard {
@@ -20,14 +20,20 @@ export interface TcgdexCard {
 const TCGDEX = 'https://api.tcgdex.net/v2/fr';
 const POKEAPI = 'https://pokeapi.co/api/v2';
 
-export async function getCardIds(setId: string) {
+export async function getCards(
+  setId: string,
+  generations: Map<number, number>,
+): Promise<CardToLoad[]> {
   const set = await getJson<{ cards: { id: string }[] }>(
     `${TCGDEX}/sets/${encodeURIComponent(setId)}`,
   );
-  return set.cards.map((card) => card.id);
+  return set.cards.map(({ id }) => ({
+    id,
+    load: async () => toCard(await getCard(id), generations),
+  }));
 }
 
-export function getCard(id: string) {
+function getCard(id: string) {
   return getJson<TcgdexCard>(`${TCGDEX}/cards/${encodeURIComponent(id)}`);
 }
 

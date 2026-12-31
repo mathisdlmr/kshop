@@ -17,8 +17,13 @@ export interface Source {
   defaultSets: string[]; // imported without argument
   defaultImage: URL; // the file for the cards without image
   getAllSetIds(): Promise<string[]>;
-  getCardIds(setId: string): Promise<string[]>;
-  getCard(id: string): Promise<Card>;
+  getCards(setId: string): Promise<CardToLoad[]>;
+}
+
+// A card is loaded at the last moment: with some sources, it is one more request.
+export interface CardToLoad {
+  id: string; // for the logs
+  load(): Promise<Card>;
 }
 
 export interface Card {
@@ -26,7 +31,7 @@ export interface Card {
   image?: string; // where to download it, in webp
 }
 
-// --all skips the smaller sets: promos, trainer kits. A set given by its id is always imported.
+// --all skips the smaller sets: promos and other small products. A set given by its id is always imported.
 const MIN_CARDS = 50;
 const PARALLEL_CARDS = 8;
 
@@ -69,25 +74,25 @@ export async function runImport(source: Source) {
   async function importSet(setId: string) {
     let imported = 0;
     let failed = 0;
-    let cardIds: string[] = [];
+    let cards: CardToLoad[] = [];
     try {
-      cardIds = await source.getCardIds(setId);
+      cards = await source.getCards(setId);
     } catch (error) {
       console.error(`${setId}: ${reason(error)}`);
       failed++;
     }
-    if (all && !failed && cardIds.length < MIN_CARDS) {
-      console.log(`${setId}: skipped, it has ${cardIds.length} cards`);
+    if (all && !failed && cards.length < MIN_CARDS) {
+      console.log(`${setId}: skipped, it has ${cards.length} cards`);
       return { imported, failed };
     }
     // Each worker takes the next card until none is left.
     async function worker() {
-      for (let id = cardIds.shift(); id; id = cardIds.shift()) {
+      for (let card = cards.shift(); card; card = cards.shift()) {
         try {
-          await importCard(id);
+          await importCard(await card.load());
           imported++;
         } catch (error) {
-          console.error(`${id}: ${reason(error)}`);
+          console.error(`${card.id}: ${reason(error)}`);
           failed++;
         }
       }
@@ -96,8 +101,7 @@ export async function runImport(source: Source) {
     return { imported, failed };
   }
 
-  async function importCard(id: string) {
-    const { product, image } = await source.getCard(id);
+  async function importCard({ product, image }: Card) {
     const imageUrl = await images.copy(product.sku, image);
     // No sale mode: a hidden product stays hidden (ADR 0011).
     const response = await firstValueFrom(
