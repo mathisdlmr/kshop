@@ -29,7 +29,7 @@ services:
     database: CATALOG_DATABASE_URL
     migrate: [node, node_modules/prisma/build/index.js, migrate, deploy]
     relay: kafka
-    clients: [gateway, order, importer]
+    clients: [gateway, order, auction, importer]
     resources:
       requests: { cpu: 50m, memory: 256Mi }
       limits: { memory: 512Mi }
@@ -126,11 +126,25 @@ services:
       requests: { cpu: 50m, memory: 64Mi }
       limits: { memory: 256Mi }
 
+  auction:
+    port: 50059
+    healthPort: 9059
+    env:
+      CATALOG_GRPC_URL: catalog:50051
+    database: AUCTION_DATABASE_URL
+    migrate: [node, node_modules/prisma/build/index.js, migrate, deploy]
+    relay: rabbitmq
+    clients: [gateway]
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { memory: 512Mi }
+
   gateway:
     port: 4001
     healthPort: 9040
     env:
       ANALYTICS_GRPC_URL: analytics:50058
+      AUCTION_GRPC_URL: auction:50059
       CART_GRPC_URL: cart:50055
       CATALOG_GRPC_URL: catalog:50051
       COLLECTION_GRPC_URL: collection:50057
