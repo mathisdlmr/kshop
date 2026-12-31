@@ -15,7 +15,7 @@ Six jalons. Chacun introduit une grande notion et laisse une boutique qui foncti
 
 - Une tâche = une PR, avec un résultat visible et testable en local.
 - Le contrat (`.proto` ou exemple JSON) est écrit et relu avant le code qui l'utilise.
-- M1 à M5 sont détaillés. Les jalons suivants le seront au moment de les commencer, dans ce fichier.
+- Un jalon est détaillé au moment de le commencer, dans ce fichier.
 - Chaque nouvelle notion donne un ADR court. Sa partie « Ce qu'on a appris » se remplit en fin de jalon.
 - Une tâche qui contredit les [règles de simplicité](05-regles-de-code.md) ou ajoute un outil [hors périmètre](00-produit.md) est refusée.
 
@@ -159,17 +159,44 @@ En parallèle : 4.9 avec 4.5 à 4.8, dans son dossier. Les commandes antérieure
 |---|---|---|---|
 | [x] | 5.8 Scénario d'enchère dans `tests/e2e` | `pnpm test:e2e` passe | 5.7 |
 | [ ] | 5.9 Déploiement : `auction`, son relais, nouveau tag dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 5.8 |
-| [ ] | 5.10 Bilan M5, « Ce qu'on a appris » de l'ADR 0016 | `docs/bilan.md` à jour | 5.9 |
 
 En parallèle : 5.5 avec tout le lot A.
 
 ## M6 : plateforme
 
-- KEDA sur la taille des files et le retard Kafka.
-- Debezium à la place du relais, avec un ADR qui compare les deux.
-- Tests de charge k6.
-- Second thème et second importeur, sans modifier un service. Sortir de `web` les mots « carte » et « extension ».
-- Bilan final.
+La boutique est complète. Ce jalon la charge, la laisse s'agrandir seule, puis lui donne un autre catalogue.
+
+### Lot A : mesurer et comparer
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 6.1 ADR 0017 : ce qu'aurait changé Debezium à la place d'`outbox-relay`. Comparaison seulement, rien n'est installé | ADR relu, l'ADR 0004 n'annonce plus de remplacement | |
+| [ ] | 6.2 Tests de charge k6 dans `tests/load` : visites et recherches, puis commandes | Le README donne les chiffres mesurés et nomme ce qui sature en premier | |
+
+### Lot B : KEDA
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 6.3 ADR 0018 et trois partitions pour `catalog.events`, lues par plusieurs `search` à la fois | Avec trois lecteurs, l'index est identique à `catalog`. Durées comparées avec un et trois lecteurs | |
+| [ ] | 6.4 KEDA dans le chart : taille des files RabbitMQ et retard de `search` | Dans un cluster d'essai, la charge ajoute des pods, puis ils repartent. Aucune commande perdue | 6.2, 6.3 |
+
+### Lot C : un autre jeu de cartes
+
+Les mots « carte » et « extension » restent dans `web` : le second catalogue est aussi un jeu de cartes.
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 6.5 Sortir de l'importeur ce qui ne dépend pas du jeu : images, premier stock, boucle d'import | L'import de `me01` donne les mêmes produits qu'avant | |
+| [ ] | 6.6 Importeur `magic` (Scryfall, cartes en français) et `themes/magic` | Sur des bases vides, la boutique vend des cartes Magic. Aucun fichier modifié dans `services/`, `contracts/` et `apps/` | 6.5 |
+
+### Lot D : fin du projet
+
+| | Tâche | Résultat visible | Dépend de |
+|---|---|---|---|
+| [ ] | 6.7 Déploiement : opérateur KEDA, topic recréé, nouveau tag dans `k3s-project` | Sur le cluster, un import complet ajoute des pods `search`, puis les retire | 6.4, 6.6 |
+| [ ] | 6.8 Bilan final : diagrammes, et ce qu'un développeur back-end doit retenir (outbox, relais, KEDA, saga, ...) | `docs/bilan.md` à jour | 6.7 |
+
+En parallèle : 6.1, 6.2, 6.3 et 6.5.
 
 ## Bilan
 
