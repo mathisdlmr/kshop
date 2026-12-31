@@ -4,9 +4,11 @@ import { cache, Suspense } from 'react';
 import { Badge } from '../../../components/badge';
 import { ProductTile } from '../../../components/product-tile';
 import { Quantity } from '../../../components/quantity';
+import { SaleForm } from '../../../components/sale-form';
 import { Stock } from '../../../components/stock';
 import { TimeLeft } from '../../../components/time-left';
 import {
+  type Auction,
   findCart,
   findOpenAuction,
   findRecommendations,
@@ -32,6 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const product = await loadProduct((await params).id);
+  const auction = product.saleMode === 'auction' ? await findOpenAuction(product.id) : undefined;
   const details = getDetails(await getTheme(), product.attributes);
   return (
     <>
@@ -57,14 +60,23 @@ export default async function ProductPage({ params }: Props) {
               ))}
             </dl>
           </div>
-          <div className="buy">
-            {product.saleMode === 'auction' ? (
-              <AuctionLink productId={product.id} />
-            ) : (
-              <span className="price">{euros(product.priceCents)}</span>
+          <div className="side">
+            <div className="buy">
+              {product.saleMode === 'auction' ? (
+                <AuctionLink auction={auction} />
+              ) : (
+                <span className="price">{euros(product.priceCents)}</span>
+              )}
+              {product.saleMode === 'hidden' && <p>Cette carte n’est plus en vente.</p>}
+              {product.saleMode === 'direct' && <Purchase product={product} />}
+            </div>
+            {(await getUser())?.isAdmin && (
+              <SaleForm
+                productId={product.id}
+                isDirect={product.saleMode === 'direct'}
+                hasAuction={!!auction}
+              />
             )}
-            {product.saleMode === 'hidden' && <p>Cette carte n’est plus en vente.</p>}
-            {product.saleMode === 'direct' && <Purchase product={product} />}
           </div>
         </div>
       </div>
@@ -98,8 +110,7 @@ async function BoughtTogether({ id }: { id: string }) {
 }
 
 // After its auction, a card is not for sale until an admin decides.
-async function AuctionLink({ productId }: { productId: string }) {
-  const auction = await findOpenAuction(productId);
+function AuctionLink({ auction }: { auction?: Auction }) {
   // Also when auction does not answer: this must stay true.
   if (!auction) {
     return (
