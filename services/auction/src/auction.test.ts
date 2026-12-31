@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Metadata, status } from '@grpc/grpc-js';
 import { type AuctionServiceClient, AuctionStatus } from '@kshop/contracts/auction';
 import {
@@ -191,6 +192,20 @@ test.each<[string, number, (id: string) => Promise<unknown>]>([
   const before = await get(id);
   await expect(bid(id, amount, 'ash')).rejects.toMatchObject({ code: status.FAILED_PRECONDITION });
   expect(await get(id)).toEqual(before);
+});
+
+test('refuses an offer that waited behind another one until the end', async () => {
+  const { id } = await create();
+  let late: Promise<unknown> | undefined;
+  await prisma.$transaction(async (other) => {
+    // The row stays locked until the end of this transaction, as during another offer.
+    await other.$executeRaw`UPDATE auctions SET best_cents = 100,
+      ends_at = clock_timestamp() + interval '1 second' WHERE id = ${id}::uuid`;
+    late = bid(id, 500, 'ash');
+    late.catch(() => {}); // it can fail before the "expect" below
+    await sleep(1_500);
+  });
+  await expect(late).rejects.toMatchObject({ code: status.FAILED_PRECONDITION });
 });
 
 const closeEnded = () => app.get(AuctionService).closeEnded();
