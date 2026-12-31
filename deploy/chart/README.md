@@ -104,10 +104,25 @@ Pour envoyer de vrais emails :
 
 1. Vérifier le domaine de l'expéditeur dans Resend, et créer une clé limitée à l'envoi.
 2. L'enregistrer dans Infisical, sous `resend/API_KEY`.
-3. Supprimer de Keycloak les comptes dont l'adresse n'existe pas, comme ceux en `@example.com` : trop d'emails refusés font bloquer le domaine.
+3. Supprimer de Keycloak les comptes dont l'adresse n'existe pas, avec les commandes ci-dessous. Trop d'emails refusés font bloquer le domaine.
 4. Donner `emailFrom` dans les values, puis passer une commande avec une adresse à soi.
 
-Si l'email n'arrive pas, `kubectl -n kshop logs deploy/notification` donne le code d'erreur de Resend.
+Si l'email n'arrive pas, `kubectl -n kshop logs deploy/notification` donne le code d'erreur de Resend. S'il dit `email sent`, Resend a accepté l'email : la suite se lit dans son tableau de bord.
+
+Lister les comptes, puis en supprimer un, sans retour possible :
+
+```sh
+kubectl -n kshop exec -i deploy/keycloak -- bash -s adresse@a-supprimer.com <<'EOF'
+kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
+kcadm config credentials --server http://localhost:8080 --realm master --user kshop --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
+kcadm get users -r kshop -q max=1000 --fields email --format csv --noquotes
+id=$(kcadm get users -r kshop -q "email=$1" -q exact=true --fields id --format csv --noquotes)
+[ -n "$id" ] && kcadm delete "users/$id" -r kshop
+rm /tmp/kcadm.config
+EOF
+```
+
+Une première fois avec une adresse inconnue, ces commandes ne font que lister.
 
 ## Vérifier
 
