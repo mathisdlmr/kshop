@@ -1,3 +1,4 @@
+{{- if not .Values.emailFrom }}
 # Keeps the emails instead of sending them. Read them with a port-forward (README.md). Lost when the
 # pod restarts.
 apiVersion: apps/v1
@@ -35,3 +36,4 @@ spec:
   selector: { app.kubernetes.io/name: mailpit }
   ports:
     - { name: main, port: 1025, targetPort: main }
+{{- end }}

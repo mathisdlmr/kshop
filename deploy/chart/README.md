@@ -12,6 +12,7 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 | `secretsPath` | dossier des secrets dans Infisical |
 | `s3Endpoint` | adresse de Garage |
 | `otlpEndpoint` | où envoyer les traces ; facultative |
+| `emailFrom` | expéditeur des emails, par exemple `kshop <boutique@votre-domaine>`. Ils partent alors vraiment, par Resend. Facultative, Mailpit les garde sans elle ([ADR 0020](../../docs/adr/0020-vrais-emails-avec-resend.md)) |
 | `prometheusUrl` | où KEDA lit le travail en attente ; facultative, un pod par service sans elle |
 | `kafka.catalogPartitions` | nombre de `search` qui peuvent lire Kafka en même temps, 1 par défaut. Ne pas le changer sans supprimer le topic d'abord ([ADR 0018](../../docs/adr/0018-mise-a-l-echelle.md)) |
 
@@ -27,7 +28,7 @@ Tout ce qu'il faut à la boutique sur le cluster : les services, leur base, leur
 | `meilisearch.yaml` | l'index de la recherche |
 | `keycloak.yaml` | les comptes et la connexion |
 | `redis.yaml` | les paniers |
-| `mailpit.yaml` | les emails, gardés au lieu d'être envoyés |
+| `mailpit.yaml` | les emails, gardés au lieu d'être envoyés. Absent avec `emailFrom` |
 | `monitoring.yaml` | ce que Prometheus doit lire, les alertes et le tableau de bord |
 | `database.yaml` | PostgreSQL, une base et un utilisateur par service et pour Keycloak, les sauvegardes |
 | `importer.yaml` | l'importeur, qui ne démarre jamais seul |
@@ -54,7 +55,7 @@ Sous `secretsPath` :
 | `garage/importer/` | lecture et écriture sur `kshop-images` |
 | `garage/backups/` | lecture et écriture sur `kshop-pg-backups` |
 
-Chaque dossier contient `ACCESS_KEY_ID` et `SECRET_ACCESS_KEY`. S'y ajoutent trois mots de passe à inventer, par exemple avec `openssl rand -hex 32` : `keycloak/CLIENT_SECRET`, celui de la gateway auprès de Keycloak, et `keycloak/ADMIN_PASSWORD`, celui de l'administrateur. Keycloak enregistre les siens à son premier démarrage : les changer ensuite dans Infisical ne suffit pas. Le troisième est `meilisearch/MASTER_KEY`, partagé par Meilisearch et `search`. Les images Docker sont publiques, comme le dépôt : aucun jeton GitHub n'est nécessaire.
+Chaque dossier contient `ACCESS_KEY_ID` et `SECRET_ACCESS_KEY`. S'y ajoutent trois mots de passe à inventer, par exemple avec `openssl rand -hex 32` : `keycloak/CLIENT_SECRET`, celui de la gateway auprès de Keycloak, et `keycloak/ADMIN_PASSWORD`, celui de l'administrateur. Keycloak enregistre les siens à son premier démarrage : les changer ensuite dans Infisical ne suffit pas. Le troisième est `meilisearch/MASTER_KEY`, partagé par Meilisearch et `search`. Avec `emailFrom`, il faut aussi `resend/API_KEY`, une clé de [Resend](https://resend.com/) limitée à l'envoi. Les images Docker sont publiques, comme le dépôt : aucun jeton GitHub n'est nécessaire.
 
 Pour créer les buckets et les clés, avec la commande `garage` reliée au serveur :
 
@@ -93,17 +94,27 @@ EOF
 
 La personne doit se déconnecter puis se reconnecter. `keycloak/realm.json` n'est lu qu'une fois, quand le royaume n'existe pas encore. Un changement fait plus tard dans ce fichier est donc à refaire avec `kcadm`.
 
-Les emails envoyés se lisent sur http://localhost:8025 après cette commande :
+Sans `emailFrom`, les emails se lisent sur http://localhost:8025 après cette commande :
 
 ```sh
 kubectl -n kshop port-forward deploy/mailpit 8025
 ```
+
+Pour envoyer de vrais emails :
+
+1. Vérifier le domaine de l'expéditeur dans Resend, et créer une clé limitée à l'envoi.
+2. L'enregistrer dans Infisical, sous `resend/API_KEY`.
+3. Supprimer de Keycloak les comptes dont l'adresse n'existe pas, comme ceux en `@example.com` : trop d'emails refusés font bloquer le domaine.
+4. Donner `emailFrom` dans les values, puis passer une commande avec une adresse à soi.
+
+Si l'email n'arrive pas, `kubectl -n kshop logs deploy/notification` donne le code d'erreur de Resend.
 
 ## Vérifier
 
 ```sh
 helm lint deploy/chart -f deploy/chart/ci-values.yaml
 helm template kshop deploy/chart -f deploy/chart/ci-values.yaml
+helm template kshop deploy/chart -f deploy/chart/ci-values.yaml --set 'emailFrom=kshop <shop@example.com>'
 ```
 
 La CI compare ensuite le résultat aux schémas de Kubernetes et des opérateurs avec kubeconform.

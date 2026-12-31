@@ -8,7 +8,7 @@ Sur le cluster, les emails restent dans Mailpit. Personne ne les reçoit, et il 
 
 ## Choix
 
-- Le chart a deux modes. Avec `resend: false`, le défaut, Mailpit est installé et garde les emails. Avec `resend: true`, il n'est pas installé et `notification` envoie par Resend.
+- Une valeur du chart choisit, `emailFrom`. Vide, le défaut, Mailpit est installé et garde les emails. Avec un expéditeur, Mailpit n'est pas installé et `notification` envoie par Resend.
 - `notification` ne change pas. Il parle SMTP dans les deux cas, et `SMTP_URL` choisit le serveur.
 - `SMTP_URL` contient la clé de Resend. Elle vient d'Infisical, comme les autres secrets.
 - Mailpit reste en local et dans la CI. Les tests lisent les emails par son API, et un test ne doit écrire à personne.

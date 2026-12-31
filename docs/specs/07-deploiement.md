@@ -46,7 +46,7 @@ Strimzi arrive en M4. KEDA sera installé en M6.
 - Strimzi crée les règles réseau entre ses propres pods. Le chart lui donne seulement la liste des services qui peuvent utiliser Kafka.
 - Supprimer un `KafkaTopic` du chart supprime ses événements.
 - Keycloak est dans le chart de kshop, avec sa base dans le même PostgreSQL : il est sauvegardé avec le reste. Seules ses pages de connexion passent par l'Ingress (`/realms/kshop` et `/resources`). La boutique locale lit le même fichier de réglages (`deploy/chart/keycloak/realm.json`). Les deux comptes d'essai restent en local, car leurs mots de passe sont publics.
-- Redis écrit les paniers sur un disque de 1 Gio. Mailpit garde les emails en mémoire et les perd au redémarrage.
+- Redis écrit les paniers sur un disque de 1 Gio. Mailpit garde les emails en mémoire et les perd au redémarrage. Avec Resend, il n'est pas installé ([ADR 0020](../adr/0020-vrais-emails-avec-resend.md)).
 - Pas de `livenessProbe` : redémarrer un service ne répare pas une base en panne, et Kubernetes relance déjà un processus qui s'arrête.
 
 Chaque pod respecte le profil `restricted`. Keycloak est le seul à ne pas avoir un système de fichiers en lecture seule parmi les composants du chart, car il prépare ses fichiers au démarrage. Les pods de nos services ont en plus les réglages suivants : utilisateur non root, système de fichiers en lecture seule, aucune capability, `automountServiceAccountToken: false`. Il a des `requests` CPU et mémoire et une limite mémoire, sans limite CPU.
@@ -70,6 +70,7 @@ Un push sur ce dépôt déploie immédiatement. Ces changements sont donc prépa
 | Autoriser `search`, `collection` et `analytics` à joindre Alloy, `meilisearch/MASTER_KEY` dans Infisical, le nouveau tag | M4 |
 | Autoriser `auction` à joindre Alloy, le nouveau tag | M5 |
 | KEDA, le droit pour lui de lire Prometheus, `prometheusUrl` et `kafka.catalogPartitions` dans les values, le nouveau tag | M6 |
+| Domaine d'envoi vérifié chez Resend, `resend/API_KEY` dans Infisical, `emailFrom` et le nouveau tag dans les values | M7 |
 
 Le nom `auth.kshop.mdlmr.fr` ne marcherait pas : le certificat ne couvre qu'un niveau de sous-domaine.
 
