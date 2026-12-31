@@ -1,4 +1,4 @@
-"""Reads a Kafka topic, with the same rules as packages/go-kit/kafka.go (ADR 0015)."""
+"""Reads a Kafka topic that has one partition, like packages/go-kit/kafka.go (ADR 0015)."""
 
 import json
 import logging
