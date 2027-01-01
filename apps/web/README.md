@@ -6,7 +6,8 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 
 | Adresse | Contenu |
 |---|---|
-| `/?q=&category=&filter=rarity:Rare&sort=&page=` | bannière, recherche, filtres, extensions, grille de 24 cartes |
+| `/` | bannière avec quatre cartes au hasard, et toutes les extensions |
+| `/cards?q=&category=&filter=rarity:Rare&sort=&page=` | recherche, filtres, extensions, grille de 24 cartes |
 | `/products/:id` | fiche d'une carte, son stock, « Ajouter au panier » et les cartes souvent achetées avec elle |
 | `/cart` | le panier de la personne connectée, le choix du paiement et l'achat |
 | `/collection?category=&page=` | les cartes de la personne connectée, et sa progression par extension |
@@ -15,7 +16,7 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 | `/admin` | les chiffres de vente, pour le rôle `admin` seulement |
 | `/orders?page=` | les commandes de la personne connectée, la plus récente d'abord |
 
-Huit composants seulement s'exécutent dans le navigateur (`'use client'`) :
+Neuf composants seulement s'exécutent dans le navigateur (`'use client'`) :
 
 | Composant | Rôle |
 |---|---|
@@ -27,6 +28,7 @@ Huit composants seulement s'exécutent dans le navigateur (`'use client'`) :
 | `sale-form.tsx` | ouvrir une enchère ou remettre en vente, pour le rôle `admin` |
 | `closing-details.tsx` | la liste repliable des filtres |
 | `search-box.tsx` | le champ de recherche |
+| `fan.tsx` | les quatre cartes de la bannière, gardées pendant les mises à jour de la page |
 
 La quantité n'est jamais gardée dans le navigateur. Un clic l'enregistre dans `cart`, puis redemande la page : la ligne, le total et le compteur de l'en-tête viennent donc de la même réponse.
 

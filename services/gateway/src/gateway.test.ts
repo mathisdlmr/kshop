@@ -74,7 +74,7 @@ class FakeCatalog {
     return {
       products: [{ ...PRODUCT, saleMode: SaleMode.SALE_MODE_DIRECT, attributesJson }],
       total: 1,
-      categories: [{ name: 'first', productCount: 1 }],
+      categories: [{ name: 'first', productCount: 1, imageUrl: '/a.webp' }],
     };
   }
 }
@@ -413,7 +413,7 @@ test.each([
     body: {
       products: [{ ...PRODUCT, saleMode: 'direct', attributes: request, available: 3 }],
       total: 1,
-      categories: [{ name: 'first', productCount: 1 }],
+      categories: [{ name: 'first', productCount: 1, imageUrl: '/a.webp' }],
     },
   });
 });

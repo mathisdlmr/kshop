@@ -14,7 +14,7 @@ SQL
 trap 'docker compose exec -T postgres psql -q -U catalog -d catalog -c "DELETE FROM products WHERE sku = '\''smoke-test'\''"' EXIT
 
 # Browser -> web -> gateway -> catalog -> PostgreSQL.
-page=$(get '/?category=Smoke%20test')
+page=$(get '/cards?category=Smoke%20test')
 grep -q '1,23' <<<"$page" || { echo "FAIL the card is not on the page"; exit 1; }
 echo "ok the page shows the card"
 

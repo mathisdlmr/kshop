@@ -13,7 +13,7 @@ export function SearchBox() {
     field.current!.value = text;
   }, [text]);
   return (
-    <Form action="/" role="search" className="search">
+    <Form action="/cards" role="search" className="search">
       <Icon name="search" />
       <input
         ref={field}

@@ -37,6 +37,7 @@ export const config = {
     '/',
     '/admin',
     '/auctions/:path*',
+    '/cards',
     '/cart',
     '/collection',
     '/orders',

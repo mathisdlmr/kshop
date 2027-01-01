@@ -78,6 +78,8 @@ export interface Category {
   name: string;
   /** Number of visible products. */
   productCount: number;
+  /** The image of its first product. */
+  imageUrl: string;
 }
 
 export interface UpsertProductRequest {

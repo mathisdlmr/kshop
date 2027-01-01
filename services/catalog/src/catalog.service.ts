@@ -17,6 +17,12 @@ export interface ProductInput {
   attributesJson: string;
 }
 
+interface Category {
+  name: string;
+  productCount: number;
+  imageUrl: string;
+}
+
 const MAX_ITEMS = 100;
 
 @Injectable()
@@ -52,12 +58,11 @@ export class CatalogService implements OnApplicationShutdown {
         take: pageSize,
       }),
       this.prisma.product.count({ where }),
-      this.prisma.product.groupBy({
-        by: 'category',
-        where: visible,
-        _count: true,
-        orderBy: { category: 'asc' },
-      }),
+      // Prisma has no way to take the image of the first product of each group.
+      this.prisma.$queryRaw<Category[]>`
+        SELECT category AS name, count(*)::integer AS "productCount",
+               (array_agg(image_url ORDER BY sku))[1] AS "imageUrl"
+        FROM products WHERE sale_mode <> 'hidden' GROUP BY category ORDER BY category`,
     ]);
     return { products, total, categories };
   }
