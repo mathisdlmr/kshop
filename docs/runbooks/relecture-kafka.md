@@ -10,7 +10,7 @@
 | un log `message skipped: unreadable`, une fois le code corrigé | celui qui a écrit ce log |
 | une correction du code change ce que le service enregistre | ce service |
 
-Un service en retard n'en a pas besoin : il rattrape seul. Le retard est dans la colonne `LAG` de cette commande, une ligne par service :
+Un service en retard n'en a pas besoin : il rattrape seul. Le retard est dans la colonne `LAG` de cette commande, une ligne par partition :
 
 ```sh
 docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --all-groups --describe
@@ -51,7 +51,7 @@ Les commandes sont pour la boutique locale, lancée avec `docker compose --profi
 
    Si Kafka répond que le groupe n'est pas inactif, attendre quelques secondes et recommencer.
 
-4. **Redémarrer**, puis attendre que `LAG` soit à 0.
+4. **Redémarrer**, puis attendre que tous les `LAG` soient à 0.
 
    ```sh
    docker compose --profile shop start search      # si le code a changé : up -d --build search
@@ -95,6 +95,20 @@ docker compose exec postgres psql -U analytics -c 'TRUNCATE orders, sales, proce
 
 Les chiffres peuvent être plus élevés qu'avant si `pnpm test:e2e` a tourné. Il efface ses cartes des tables, pas de Kafka : la relecture les fait revenir.
 
+## Changer le nombre de partitions en local
+
+`catalog.events` a trois partitions depuis l'[ADR 0018](../adr/0018-mise-a-l-echelle.md). Un topic créé avant garde la sienne : tout marche, mais un second `search` n'a rien à lire. Pour le recréer :
+
+```sh
+docker compose --profile shop stop search catalog-relay
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic catalog.events
+./deploy/local/kafka-topics.sh
+docker compose --profile shop start search catalog-relay
+docker compose run --rm importer      # avec toutes les extensions déjà importées, sinon il en manquera dans Kafka
+```
+
+Il faut aussi arrêter `catalog-relay` : il ne reconnaît pas un topic recréé pendant qu'il tourne.
+
 ## Sur le cluster
 
 Les étapes sont les mêmes, avec une de plus : Argo CD relance tout service qu'on arrête à la main. Il faut donc le mettre en pause d'abord, et le réactiver à la fin. L'exemple est `search`. Lancer les commandes une par une, et ne redémarrer le service que si Kafka a affiché `NEW-OFFSET` : sinon, le groupe n'a pas bougé et l'index resterait presque vide.
@@ -115,6 +129,6 @@ kubectl -n kshop exec kafka-main-0 -- bin/kafka-consumer-groups.sh --bootstrap-s
 
 kubectl -n kshop scale deploy/search --replicas=1
 kubectl -n kshop exec kafka-main-0 -- bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
-  --group search --describe                                                           # LAG doit finir à 0
+  --group search --describe                                                           # tous les LAG doivent finir à 0
 kubectl -n argocd annotate application kshop argocd.argoproj.io/skip-reconcile-       # fin de la pause
 ```

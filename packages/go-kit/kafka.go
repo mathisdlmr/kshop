@@ -40,6 +40,9 @@ func NewReader(service, topic string, handle func(context.Context, Message) erro
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
 		// We say ourselves that a message is dealt with, once it is.
 		kgo.DisableAutoCommit(),
+		// Kafka shares the partitions between the readers of a group. A partition must not change hands
+		// while we deal with one of its messages: Run says when it can.
+		kgo.BlockRebalanceOnPoll(),
 		// Without it, a topic that does not exist gives no error.
 		kgo.KeepRetryableFetchErrors(),
 	}
@@ -60,13 +63,15 @@ func (r Reader) Run(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		if err != nil {
+		failed := err != nil
+		if failed {
 			slog.Warn("not reading messages, trying again", "topic", r.topic, "error", err)
-			pause(ctx, readerRetryDelay)
-			continue
+		} else if record != nil {
+			failed = !r.process(ctx, record)
 		}
-		if record != nil {
-			r.process(ctx, record)
+		r.client.AllowRebalance()
+		if failed {
+			pause(ctx, readerRetryDelay)
 		}
 	}
 }
@@ -76,6 +81,7 @@ func (r Reader) Run(ctx context.Context) {
 func (r Reader) close() {
 	ctx, cancel := context.WithTimeout(context.Background(), connectTimeout)
 	defer cancel()
+	r.client.AllowRebalance() // otherwise it cannot leave, and waits forever
 	if err := r.client.LeaveGroupContext(ctx); err != nil {
 		slog.Warn("could not leave the group", "topic", r.topic, "error", err)
 	}
@@ -99,26 +105,29 @@ func (r Reader) next(ctx context.Context) (*kgo.Record, error) {
 	return nil, r.client.Ping(pingCtx)
 }
 
-// process gives the message to the handler until it succeeds: the next ones wait, so their order is
-// kept. Only an unreadable message is skipped. It stays in Kafka, to be read again once the code is
-// fixed.
-func (r Reader) process(ctx context.Context, record *kgo.Record) {
-	for {
-		err := r.try(ctx, record)
-		if err == nil || errors.Is(err, ErrUnreadable) {
-			break
+// process gives the message to the handler, then tells Kafka. If one of them fails, the same message
+// will be read again: the next ones of its partition wait, so their order is kept. If the partition went to another reader in the
+// meantime, that one reads it. Only an unreadable message is skipped. It stays in Kafka, to be read
+// again once the code is fixed.
+func (r Reader) process(ctx context.Context, record *kgo.Record) (done bool) {
+	defer func() {
+		if !done {
+			r.client.SetOffsets(map[string]map[int32]kgo.EpochOffset{
+				record.Topic: {record.Partition: {Epoch: record.LeaderEpoch, Offset: record.Offset}},
+			})
 		}
-		pause(ctx, readerRetryDelay)
-		if ctx.Err() != nil {
-			return // not committed: it will be read again after the restart
-		}
+	}()
+	if err := r.try(ctx, record); err != nil && !errors.Is(err, ErrUnreadable) {
+		return false
 	}
 	commitCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), connectTimeout)
 	defer cancel()
 	if err := r.client.CommitRecords(commitCtx, record); err != nil {
-		slog.Warn("Kafka did not get our position, a restart would read this message again",
-			"topic", r.topic, "offset", record.Offset, "error", err)
+		slog.Warn("Kafka did not get our position, reading this message again",
+			"topic", r.topic, "partition", record.Partition, "offset", record.Offset, "error", err)
+		return false
 	}
+	return true
 }
 
 func (r Reader) try(ctx context.Context, record *kgo.Record) error {
@@ -141,7 +150,7 @@ func (r Reader) try(ctx context.Context, record *kgo.Record) error {
 		return nil
 	}
 	markFailed(span, err)
-	log := Log(ctx).With("message_id", message.ID, "type", message.Type, "topic", r.topic, "offset", record.Offset, "error", err)
+	log := Log(ctx).With("message_id", message.ID, "type", message.Type, "topic", r.topic, "partition", record.Partition, "offset", record.Offset, "error", err)
 	if errors.Is(err, ErrUnreadable) {
 		log.Error("message skipped: unreadable")
 	} else {
