@@ -51,3 +51,4 @@ Une page par décision : le problème, le choix, ce qu'on a appris. La dernière
 | [0014](adr/0014-connexion-par-la-gateway.md) | La gateway gère la connexion et garde le jeton dans un cookie | accepté |
 | [0015](adr/0015-lecteurs-kafka.md) | Un lecteur Kafka avance seulement quand il a fini | accepté |
 | [0016](adr/0016-encheres.md) | PostgreSQL arbitre les offres et la clôture des enchères | accepté |
+| [0017](adr/0017-relais-ou-debezium.md) | Garder `outbox-relay` plutôt que Debezium | proposé |

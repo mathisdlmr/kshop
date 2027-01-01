@@ -13,7 +13,7 @@ Enregistrer une commande puis publier un message sont deux écritures distinctes
 - Le relais publie avec `mandatory` et attend la confirmation avant de remplir `sent_at`.
 - Un message peut donc partir deux fois. Chaque consommateur enregistre l'`id` reçu dans `processed_messages`, dans la transaction de son traitement.
 
-Debezium, qui lit le journal de PostgreSQL, remplacera le relais en M6 pour comparer. Commencer par lui cacherait le mécanisme.
+Debezium, qui lit le journal de PostgreSQL, ferait le même travail que le relais. Commencer par lui cacherait le mécanisme. L'[ADR 0017](0017-relais-ou-debezium.md) compare les deux.
 
 ## Ce qu'on a appris
 
