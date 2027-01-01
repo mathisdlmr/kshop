@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import type { Auction, Order, Product } from './api';
+import { type Auction, getSuggestions, type Order, type Product } from './api';
 import { duration, getMinimum, getPrice, getSecondsLeft, getStanding } from './auction';
 import { getProblem, maxQuantity, oneLess } from './cart';
 import { cards, collectionUrl, date, euros, loginUrl, shopUrl } from './format';
@@ -146,4 +146,13 @@ test.each([
   ['CLOSED', false, false, undefined],
 ] as const)('%s auction, best offer %s, some offer %s: "%s"', (status, isMine, hasBid, label) => {
   expect(getStanding({ status, isMine } as Auction, hasBid)?.label).toBe(label);
+});
+
+test('suggests the products bought together, then similar ones, never the product itself', () => {
+  const products = (ids: string) => [...ids].map((id) => ({ id }) as Product);
+  const suggest = (bought: string, similar: string) =>
+    getSuggestions('x', products(bought), products(similar)).map(({ id }) => id);
+  expect(suggest('ab', 'xbcdefg')).toEqual(['a', 'b', 'c', 'd']);
+  expect(suggest('abcd', 'efg')).toEqual(['a', 'b', 'c', 'd']);
+  expect(suggest('', 'x')).toEqual([]);
 });

@@ -8,7 +8,7 @@
 |---|---|
 | Accueil | bannière avec quatre cartes au hasard, puis toutes les extensions |
 | Cartes (`/cards`) | filtres à gauche, grille de cartes |
-| Fiche | carte en grand, caractéristiques, encart d'achat, cartes souvent achetées avec elle |
+| Fiche | carte en grand, caractéristiques, encart d'achat, quatre suggestions |
 | Panier | lignes modifiables, récapitulatif, choix du paiement de test |
 | Commandes | une commande par bloc, avec ses trois étapes |
 | Collection | cartes possédées, progression par extension |
@@ -60,10 +60,11 @@ La maquette n'a pas de page pour la collection : elle la montre dans la boutique
 - Une commande confirmée arrive dans la collection un instant plus tard, par Kafka.
 - Trois éléments de la maquette sont absents : la progression sur les extensions de l'accueil, remplacée par cette page, la coche « Dans votre collection » et le filtre « Celles qui me manquent ». Les deux derniers demanderaient à `collection` et `search` de croiser leurs données à chaque page.
 
-## Cartes achetées ensemble
+## Suggestions sur la fiche
 
-- La fiche montre jusqu'à quatre cartes, les plus souvent achetées dans la même commande que celle-ci. La maquette montre à la place quatre cartes de la même extension, sous le titre « Pour continuer la série ».
-- Si personne n'a acheté la carte avec une autre, la section est absente. C'est aussi le cas si `analytics` ne répond pas.
+- La fiche montre jusqu'à quatre cartes. D'abord les plus souvent achetées dans la même commande que celle-ci, d'après `analytics`. S'il en manque, `search` complète avec des cartes de la même extension et avec le même badge.
+- Le titre est « Souvent achetées avec cette carte » si c'est vrai de toutes, sinon « Pour continuer la série », comme sur la maquette.
+- Si `analytics` ou `search` ne répond pas, l'autre suffit. Sans aucune carte à montrer, la section est absente.
 - À l'ouverture de la fiche, la section arrive après le reste, qui ne l'attend pas. Un changement de quantité, lui, l'attend : si `analytics` ne répond pas, le clic prend 2 secondes.
 
 ## Enchères
