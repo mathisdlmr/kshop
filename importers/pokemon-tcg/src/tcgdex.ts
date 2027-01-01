@@ -1,7 +1,7 @@
-import type { UpsertProductRequest } from '@kshop/contracts/catalog';
+import { type Card, type CardToLoad, getJson } from '@kshop/importer-kit';
 
 // The fields we read. Everything but the first four can be missing.
-export interface Card {
+export interface TcgdexCard {
   id: string;
   localId: string;
   name: string;
@@ -20,21 +20,21 @@ export interface Card {
 const TCGDEX = 'https://api.tcgdex.net/v2/fr';
 const POKEAPI = 'https://pokeapi.co/api/v2';
 
-async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-  if (!response.ok) throw new Error(`GET ${url}: HTTP ${response.status}`);
-  return (await response.json()) as T;
-}
-
-export async function getCardIds(setId: string) {
+export async function getCards(
+  setId: string,
+  generations: Map<number, number>,
+): Promise<CardToLoad[]> {
   const set = await getJson<{ cards: { id: string }[] }>(
     `${TCGDEX}/sets/${encodeURIComponent(setId)}`,
   );
-  return set.cards.map((card) => card.id);
+  return set.cards.map(({ id }) => ({
+    id,
+    load: async () => toCard(await getCard(id), generations),
+  }));
 }
 
-export function getCard(id: string) {
-  return getJson<Card>(`${TCGDEX}/cards/${encodeURIComponent(id)}`);
+function getCard(id: string) {
+  return getJson<TcgdexCard>(`${TCGDEX}/cards/${encodeURIComponent(id)}`);
 }
 
 // Every set, except those of the mobile game: these cards do not exist on paper.
@@ -73,23 +73,18 @@ const PRICE_BY_RARITY: Record<string, number> = {
 };
 const OTHER_PRICE_CENTS = 500;
 
-export function priceCents(card: Card) {
+export function priceCents(card: TcgdexCard) {
   const trend = card.pricing?.cardmarket?.trend;
   if (trend) return Math.max(MIN_PRICE_CENTS, Math.round(trend * 100));
   return PRICE_BY_RARITY[card.rarity ?? ''] ?? OTHER_PRICE_CENTS;
 }
 
-export function toProduct(
-  card: Card,
-  imageUrl: string,
-  generations: Map<number, number>,
-): Omit<UpsertProductRequest, 'saleMode'> {
-  return {
+export function toCard(card: TcgdexCard, generations: Map<number, number>): Card {
+  const product = {
     sku: card.id,
     name: card.name,
     description: card.description ?? '',
     priceCents: priceCents(card),
-    imageUrl,
     category: card.set.name,
     // JSON.stringify drops the keys that are undefined.
     attributesJson: JSON.stringify({
@@ -102,4 +97,5 @@ export function toProduct(
       generation: generations.get(card.dexId?.[0] ?? 0),
     }),
   };
+  return { product, image: card.image && `${card.image}/high.webp` };
 }

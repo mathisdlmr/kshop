@@ -1,9 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { download } from './images.js';
-import { type Card, getAllSetIds, getGenerations, priceCents, toProduct } from './tcgdex.js';
+import { getAllSetIds, getGenerations, priceCents, type TcgdexCard, toCard } from './tcgdex.js';
 
 // A made-up card with the shape of TCGdex: the repository contains no imported data.
-const CARD: Card = {
+const CARD: TcgdexCard = {
   id: 'xx01-007',
   localId: '007',
   name: 'Test',
@@ -16,17 +15,16 @@ const CARD: Card = {
   pricing: { cardmarket: { trend: 12.345 } },
 };
 const GENERATIONS = new Map([[25, 1]]);
-const WEBP = { headers: { 'content-type': 'image/webp' } };
-const webp = (body: string) => new Response(body, WEBP);
 
 test('turns a card into a product', () => {
-  const { attributesJson, ...product } = toProduct(CARD, '/api/images/x.webp', GENERATIONS);
-  expect(product).toEqual({
+  const { product, image } = toCard({ ...CARD, image: 'https://x.test/7' }, GENERATIONS);
+  const { attributesJson, ...fields } = product;
+  expect(image).toBe('https://x.test/7/high.webp');
+  expect(fields).toEqual({
     sku: 'xx01-007',
     name: 'Test',
     description: '',
     priceCents: 1235,
-    imageUrl: '/api/images/x.webp',
     category: 'Extension',
   });
   expect(JSON.parse(attributesJson)).toEqual({
@@ -40,8 +38,8 @@ test('turns a card into a product', () => {
 });
 
 test('a card without species has no generation', () => {
-  const { attributesJson } = toProduct({ ...CARD, dexId: undefined }, '', GENERATIONS);
-  expect(JSON.parse(attributesJson)).not.toHaveProperty('generation');
+  const { product } = toCard({ ...CARD, dexId: undefined }, GENERATIONS);
+  expect(JSON.parse(product.attributesJson)).not.toHaveProperty('generation');
 });
 
 test.each([
@@ -86,21 +84,4 @@ test('reads the generation of each species', async () => {
     [25, 1],
     [152, 2],
   ]);
-});
-
-test.each<[string, Response, RegExp]>([
-  ['an empty file', webp(''), /not an image/],
-  ['a web page', new Response('<html>'), /not an image/],
-  ['a server error', new Response('', { status: 500 }), /HTTP 500/],
-])('%s is not saved as an image', async (_name, response, message) => {
-  vi.stubGlobal('fetch', async () => response);
-  await expect(download('x')).rejects.toThrow(message);
-});
-
-test('downloads an image, or nothing if it does not exist', async () => {
-  vi.stubGlobal('fetch', async () => webp('abc'));
-  expect(await download('x')).toHaveLength(3);
-  // TCGdex answers 404 with the type of an image.
-  vi.stubGlobal('fetch', async () => new Response('x', { ...WEBP, status: 404 }));
-  expect(await download('x')).toBeUndefined();
 });

@@ -1,10 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { env } from '@kshop/nest-kit';
-import type { Card } from './tcgdex.js';
+import { USER_AGENT } from './json.js';
 
 const DEFAULT_KEY = 'default.webp';
-const DEFAULT_FILE = new URL('../../../themes/pokemon/default.webp', import.meta.url);
 
 export class Images {
   private readonly bucket = env('S3_BUCKET');
@@ -25,21 +24,21 @@ export class Images {
     },
   });
 
-  async copyDefault() {
-    await this.put(DEFAULT_KEY, await readFile(DEFAULT_FILE));
+  async copyDefault(file: URL) {
+    await this.put(DEFAULT_KEY, await readFile(file));
   }
 
   // Copies the image of the card if the bucket does not have it, and returns its path in the shop.
-  async copy(card: Card) {
-    const key = `${card.id}.webp`;
-    // The gateway serves only these names (ADR 0009). Two old cards, "?" and "!", do not match.
-    if (!card.image || !/^[A-Za-z0-9.-]+$/.test(key)) return path(DEFAULT_KEY);
+  async copy(sku: string, url?: string) {
+    const key = `${sku}.webp`;
+    // The gateway serves only these names (ADR 0009). A card whose number has another
+    // character gets the default image.
+    if (!url || !/^[A-Za-z0-9.-]+$/.test(key)) return path(DEFAULT_KEY);
     if (await this.exists(key)) return path(key);
 
-    const url = `${card.image}/high.webp`;
     const image = await download(url);
     if (!image) {
-      console.warn(`${card.id}: no image at ${url}, using the default one`);
+      console.warn(`${sku}: no image at ${url}, using the default one`);
       return path(DEFAULT_KEY);
     }
     await this.put(key, image);
@@ -65,7 +64,8 @@ export class Images {
 // Returns nothing if the image does not exist. Checks the content: a bad file would stay in the
 // bucket for ever, since an image that is already there is not downloaded again.
 export async function download(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  const headers = { 'User-Agent': USER_AGENT };
+  const response = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`GET ${url}: HTTP ${response.status}`);
   const type = response.headers.get('content-type');

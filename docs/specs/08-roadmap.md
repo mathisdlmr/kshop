@@ -188,7 +188,7 @@ Les mots « carte » et « extension » restent dans `web` : le second catalogue
 
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
-| [ ] | 6.5 Sortir de l'importeur ce qui ne dépend pas du jeu, dans `packages/importer-kit` : images, premier stock, boucle d'import | L'import de `me01` donne les mêmes produits qu'avant | |
+| [x] | 6.5 Sortir de l'importeur ce qui ne dépend pas du jeu, dans `packages/importer-kit` : images, premier stock, boucle d'import | L'import de `me01` donne les mêmes produits qu'avant | |
 | [ ] | 6.6 Importeur `magic` (Scryfall : cartes en français, prix de la version anglaise) et `themes/magic`. L'image `importer` contient les deux importeurs | Sur des bases vides, la boutique vend des cartes Magic. Aucun fichier modifié dans `services/`, `contracts/` et `apps/` | 6.5 |
 
 ### Lot D : fin du projet

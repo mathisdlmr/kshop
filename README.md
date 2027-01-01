@@ -64,7 +64,7 @@ Les contrats gRPC sont dans `contracts/proto`. Après une modification, `pnpm ge
 
 `contracts/events` contient un exemple de chaque message RabbitMQ. Les tests des services s'appuient dessus.
 
-Après une modification de `packages/nest-kit`, y compris par `git pull`, lancer `pnpm --filter @kshop/nest-kit build`. Sinon les services gardent l'ancienne version, sans erreur.
+Après une modification de `packages/nest-kit`, y compris par `git pull`, lancer `pnpm --filter @kshop/nest-kit build`. Sinon les services gardent l'ancienne version, sans erreur. De même pour `packages/importer-kit` et les importeurs.
 
 ## Déployer
 
