@@ -34,6 +34,9 @@ spec:
           image: {{ $image }}
           env:
             {{- include "kshop.env" $service.env | nindent 12 }}
+            {{- if $service.email }}
+            {{- include "kshop.emailEnv" $ | nindent 12 }}
+            {{- end }}
             {{- if $service.database }}
             {{- include "kshop.databaseEnv" (list $name $service) | nindent 12 }}
             {{- end }}

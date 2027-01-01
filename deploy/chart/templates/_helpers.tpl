@@ -53,6 +53,20 @@ operator of RabbitMQ writes the Secret. */}}
     secretKeyRef: { name: keycloak, key: CLIENT_SECRET }
 {{- end }}
 
+{{/* Where the emails go: to people through Resend, or to Mailpit, which keeps them. */}}
+{{- define "kshop.emailEnv" -}}
+{{- if .Values.emailFrom -}}
+- name: RESEND_API_KEY
+  valueFrom:
+    secretKeyRef: { name: resend, key: API_KEY }
+- { name: SMTP_URL, value: 'smtps://resend:$(RESEND_API_KEY)@smtp.resend.com:465' }
+- { name: EMAIL_FROM, value: {{ .Values.emailFrom | quote }} }
+{{- else -}}
+- { name: EMAIL_FROM, value: kshop <shop@example.com> }
+- { name: SMTP_URL, value: smtp://mailpit:1025 }
+{{- end }}
+{{- end }}
+
 {{/* The address of the bucket. The key comes from the Secret s3-<name> (templates/secrets.yaml). */}}
 {{- define "kshop.s3Env" -}}
 - { name: S3_ENDPOINT, value: {{ required "s3Endpoint is required" .Values.s3Endpoint | quote }} }

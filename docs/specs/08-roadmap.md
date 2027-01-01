@@ -10,6 +10,7 @@ Six jalons. Chacun introduit une grande notion et laisse une boutique qui foncti
 | M4 Lecteurs Kafka | Groupes de lecteurs, relecture, cohérence à terme | L'index de recherche, une fois supprimé, se reconstruit en relisant Kafka |
 | M5 Enchères | Concurrence et échéances | Deux offres identiques envoyées en même temps : une seule est acceptée |
 | M6 Plateforme | Exploitation et généricité | Un second catalogue fonctionne sans modifier un service |
+| M7 Dernières modifications | Donnée recalculable ou non | Les quatre issues ouvertes sont traitées |
 
 ## Règles
 
@@ -211,7 +212,7 @@ Les quatre issues ouvertes sur GitHub le 2026-12-31. Ce jalon part de M6 et n'aj
 | [x] | 7.3 Suggestions sur la fiche : si moins de quatre cartes ont été achetées avec elle, compléter avec la même extension et le même badge, par `search` | Une carte jamais vendue a jusqu'à quatre suggestions, sous un titre qui ne parle pas d'achats | #54 |
 | [x] | 7.4 Ajouter ses propres cartes ([ADR 0019](../adr/0019-cartes-ajoutees-a-la-main.md)) : contrat, `collection`, gateway | Une carte ajoutée apparaît dans la collection. Elle y est encore après une relecture de Kafka | #50 |
 | [x] | 7.5 Pages : bouton « Je l'ai » sur la fiche, et cartes manquantes d'une extension | Dans une extension, seules les cartes manquantes s'affichent. Un clic en retire une de la liste | #50 |
-| [ ] | 7.6 Vrais emails avec Resend dans le chart ([ADR 0020](../adr/0020-vrais-emails-avec-resend.md)), inactifs par défaut | Sans la valeur, le chart ne change pas. Avec, Mailpit disparaît et `SMTP_URL` vient d'un Secret | #45 |
+| [x] | 7.6 Vrais emails avec Resend dans le chart ([ADR 0020](../adr/0020-vrais-emails-avec-resend.md)), inactifs par défaut | Sans la valeur, le chart ne change pas. Avec, Mailpit disparaît et `SMTP_URL` vient d'un Secret | #45 |
 | [ ] | 7.7 Déploiement : nouveau tag, clé Resend dans Infisical | Une commande sur le cluster envoie un email dans une vraie boîte | |
 
 Dans l'ordre : 7.1 et 7.2 modifient les mêmes fichiers, et 7.5 a besoin de 7.4.
