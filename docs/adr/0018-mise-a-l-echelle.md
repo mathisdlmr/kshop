@@ -1,6 +1,6 @@
 # 0018 : KEDA ajoute des pods quand le travail s'accumule
 
-Statut : proposé (2026-12-31)
+Statut : accepté (2027-01-01)
 
 ## Problème
 

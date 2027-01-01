@@ -1,6 +1,6 @@
 # 0017 : garder outbox-relay plutôt que Debezium
 
-Statut : proposé (2026-12-31)
+Statut : accepté (2027-01-01)
 
 ## Problème
 
