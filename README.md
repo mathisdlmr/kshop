@@ -86,3 +86,5 @@ pnpm test:e2e                     # inscription, achat, enchère, puis recherche
 ```
 
 Le test ajoute deux cartes fictives et un compte, puis efface à la fin ses cartes, son enchère, ses commandes, leurs emails et son compte. Leurs événements restent dans Kafka. Il vide aussi le panier de `customer@example.com`. S'il est interrompu ou s'il échoue, il peut en rester. Ne pas acheter de carte pendant qu'il tourne : il compare aussi le contenu des files RabbitMQ avant et après.
+
+Les [tests de charge](tests/load/README.md) se lancent à la main, sur une boutique jetable.

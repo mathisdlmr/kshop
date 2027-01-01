@@ -170,8 +170,8 @@ La boutique est complète. Ce jalon la charge, la laisse s'agrandir seule, puis 
 
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
-| [ ] | 6.1 ADR 0017 : ce qu'aurait changé Debezium à la place d'`outbox-relay`. Comparaison seulement, rien n'est installé | ADR relu, l'ADR 0004 n'annonce plus de remplacement | |
-| [ ] | 6.2 Tests de charge k6 dans `tests/load`, sur une boutique jetable : visites, commandes, paiements lents (`test_slow`) | Le README donne les chiffres mesurés et nomme ce qui sature en premier | |
+| [x] | 6.1 ADR 0017 : ce qu'aurait changé Debezium à la place d'`outbox-relay`. Comparaison seulement, rien n'est installé | ADR relu, l'ADR 0004 n'annonce plus de remplacement | |
+| [x] | 6.2 Tests de charge k6 dans `tests/load`, sur une boutique jetable : visites, commandes, paiements lents (`test_slow`) | Le README donne les chiffres mesurés et nomme ce qui sature en premier | |
 
 ### Lot B : KEDA
 
