@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { Product } from '../lib/api';
 import { euros } from '../lib/format';
 import { maxQuantity } from '../lib/cart';
@@ -10,9 +11,10 @@ import { Stock } from './stock';
 interface Props {
   product: Product;
   quantity?: number; // in the cart; undefined without a cart
+  children?: ReactNode; // below the price
 }
 
-export function ProductTile({ product, quantity }: Props) {
+export function ProductTile({ product, quantity, children }: Props) {
   // By default Next.js loads every linked page in advance: 24 useless requests per page.
   const link = { href: `/products/${product.id}`, prefetch: false };
   return (
@@ -49,6 +51,7 @@ export function ProductTile({ product, quantity }: Props) {
           />
         )}
       </div>
+      {children}
     </article>
   );
 }

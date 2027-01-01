@@ -11,6 +11,7 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 | `/products/:id` | fiche d'une carte, son stock, « Ajouter au panier » et jusqu'à quatre suggestions : les cartes achetées avec elle, puis des cartes de la même extension |
 | `/cart` | le panier de la personne connectée, le choix du paiement et l'achat |
 | `/collection?category=&page=` | les cartes de la personne connectée, et sa progression par extension |
+| `/collection/missing?category=` | les cartes d'une extension que la personne connectée n'a pas |
 | `/auctions?page=` | les enchères en cours, puis terminées |
 | `/auctions/:id` | une enchère, ses meilleures offres et de quoi offrir |
 | `/admin` | les chiffres de vente, pour le rôle `admin` seulement |
@@ -20,7 +21,7 @@ Onze composants seulement s'exécutent dans le navigateur (`'use client'`) :
 
 | Composant | Rôle |
 |---|---|
-| `quantity.tsx` | « Ajouter », puis « − X + » |
+| `quantity.tsx` | « Ajouter », puis « − X + », pour le panier ou la collection |
 | `checkout-form.tsx` | l'achat |
 | `again-button.tsx` | « Remettre dans le panier » |
 | `auto-refresh.tsx` | actualise la page tant qu'une commande est en cours ou qu'une enchère affichée est ouverte |

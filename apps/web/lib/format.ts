@@ -47,6 +47,10 @@ export function collectionUrl(category: string, page = 1) {
   return `/collection${shopQuery({ category, page })}`;
 }
 
+export function missingUrl(category: string) {
+  return `/collection/missing${shopQuery({ category })}`;
+}
+
 // Where to log in, then come back to this page.
 export function loginUrl(page: string) {
   return `/api/auth/login?to=${encodeURIComponent(page)}`;

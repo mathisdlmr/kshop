@@ -402,6 +402,13 @@ footer {
   margin: 2px 10px 8px;
   accent-color: var(--primary);
 }
+.missing-cards {
+  padding-bottom: 64px;
+}
+.missing-cards h1 {
+  margin-bottom: 24px;
+  font-size: 30px;
+}
 .missing {
   margin-bottom: 20px;
 }
@@ -606,6 +613,13 @@ dd {
   color: #fff;
   font-weight: 700;
 }
+.qty.collection {
+  background: var(--soft);
+  color: var(--ink);
+}
+.qty.collection button:hover:not([aria-disabled='true']) {
+  background: var(--line);
+}
 .qty > * {
   flex: 1;
   display: flex;
@@ -623,15 +637,17 @@ dd {
   border: 0;
   background: none;
 }
-.qty button:hover:not([aria-disabled='true']) {
+.qty.cart button:hover:not([aria-disabled='true']) {
   background: color-mix(in srgb, var(--primary), black 20%);
 }
 .qty button[aria-disabled='true'] {
   opacity: 0.45;
 }
 .qty :focus-visible {
-  outline-color: var(--accent);
   outline-offset: -4px;
+}
+.qty.cart :focus-visible {
+  outline-color: var(--accent);
 }
 .pay {
   display: grid;
@@ -962,7 +978,7 @@ caption {
   margin-top: 16px;
   border-color: var(--line);
 }
-.offer h2 {
+:is(.offer, .buy) h2 {
   font-size: 18px;
 }
 .offer label {

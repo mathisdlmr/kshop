@@ -39,7 +39,7 @@ export const config = {
     '/auctions/:path*',
     '/cards',
     '/cart',
-    '/collection',
+    '/collection/:path*',
     '/orders',
     '/products/:path*',
     '/api/:path*',

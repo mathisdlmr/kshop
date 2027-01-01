@@ -2,6 +2,11 @@ import type { Product } from './api';
 import { loginUrl } from './format';
 
 const MAX_QUANTITY = 99; // the limit of SetItem and CreateOrder
+export const MAX_ADDED = 999; // the limit of SetAddedQuantity
+
+// Where a quantity is saved.
+const PATHS = { cart: '/api/cart/items', collection: '/api/collection' };
+export type Place = keyof typeof PATHS;
 
 export interface CartLine {
   productId: string;
@@ -31,8 +36,8 @@ export function getProblem({ product, quantity }: CartLine) {
 }
 
 // Runs in the browser. Returns the message to show, or '' if the quantity is saved.
-export async function saveQuantity(productId: string, quantity: number) {
-  const response = await fetch(`/api/cart/items/${productId}`, {
+export async function saveQuantity(place: Place, productId: string, quantity: number) {
+  const response = await fetch(`${PATHS[place]}/${productId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ quantity }),
@@ -44,6 +49,6 @@ export async function saveQuantity(productId: string, quantity: number) {
     window.location.assign(loginUrl(window.location.pathname + window.location.search));
   }
   if (response?.status === 409) return 'Le panier est plein : 100 cartes différentes au plus.';
-  // The cart may have changed all the same: the page shows its real content again.
+  // The quantity may have changed all the same: the page shows its real content again.
   return 'Pas de réponse. Vérifiez la quantité.';
 }

@@ -20,7 +20,7 @@ Publier les ajouts dans Kafka aurait aussi évité la perte. Il faudrait une out
 ## Conséquences
 
 - `collection` n'est plus une simple copie : sa base doit être sauvegardée. Elle l'est déjà, avec toutes les autres.
-- Les cartes manquantes d'une extension se calculent dans `web`, en comparant les cartes en vente et les cartes possédées. C'est une page à part, pour une extension à la fois, et non un filtre de la boutique : 3 ou 4 appels au plus pour 300 cartes.
+- Les cartes manquantes d'une extension se calculent dans `web`, en comparant les cartes en vente et les cartes possédées. C'est une page à part, pour une extension à la fois, et non un filtre de la boutique : 6 appels au plus pour 300 cartes.
 - Une carte que la boutique n'a jamais vendue ne peut pas être ajoutée.
 
 ## Ce qu'on a appris
