@@ -135,7 +135,7 @@ Côté Go, `HandleOnce` et `Send`, dans `packages/go-kit/messages.go`, font cett
 - En local, `deploy/local/kafka-topics.sh` crée `catalog.events` et `orders.events`. Sur le cluster, ce sont les `KafkaTopic` de `deploy/chart/templates/kafka.yaml`. Kafka refuse un topic inconnu : une faute dans un nom ne crée pas de topic vide.
 - Kafka envoie les messages d'une même clé dans la même partition, et chaque partition n'a qu'un lecteur par groupe. L'ordre des états d'un produit est donc gardé, même avec trois `search` ([ADR 0018](../adr/0018-mise-a-l-echelle.md)). Ne pas ajouter de partitions à un topic déjà rempli : le supprimer, le recréer, puis relancer l'import.
 - Un lecteur avance seulement quand il a fini de traiter le message ([ADR 0015](../adr/0015-lecteurs-kafka.md)). Pour les services Go, c'est `Reader`, dans `packages/go-kit/kafka.go`. Pour `analytics`, c'est `read_topic`, dans `services/analytics/reader.py`.
-- La conservation illimitée permet de reconstruire `collection` et `analytics` en relisant Kafka. La valeur par défaut est de 7 jours.
+- La conservation illimitée permet de reconstruire les achats de `collection` et `analytics` en relisant Kafka. La valeur par défaut est de 7 jours.
 - Un événement contient toutes les données utiles : le lecteur ne rappelle jamais le service d'origine.
 - L'email de l'utilisateur n'est jamais écrit dans Kafka, où rien ne s'efface.
 - Seuls `outbox-relay`, les services Go (franz-go) et `analytics` (Python) parlent à Kafka. On évite ainsi `kafkajs`.

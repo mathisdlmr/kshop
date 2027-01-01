@@ -117,6 +117,7 @@ const ORDER_JSON = {
 };
 // What the last call to order, collection or auction contained.
 let received: { request: object; user: unknown[] };
+let added: typeof received; // same, for setAddedQuantity
 const traceIds: Record<string, string> = {}; // by order id
 
 @Controller()
@@ -208,6 +209,15 @@ class FakeCollection {
   getCollection(request: object, metadata?: Metadata) {
     keep(request, metadata);
     return OWNED;
+  }
+  getOwnedQuantity(request: object, metadata?: Metadata) {
+    keep(request, metadata);
+    return { bought: 1, added: 2 };
+  }
+  setAddedQuantity(request: object, metadata?: Metadata) {
+    keep(request, metadata);
+    added = received; // getOwnedQuantity comes next
+    return {};
   }
 }
 
@@ -516,6 +526,20 @@ test('returns the collection of the user', async () => {
   expect(received).toEqual({ request: { category: 'first', page: 2, pageSize: 10 }, user });
 });
 
+test('adds a product to the collection, with the name and the image of catalog', async () => {
+  const user = [CUSTOMER.sub, CUSTOMER.email];
+  const copies = { status: 200, body: { bought: 1, added: 2 } };
+  expect(await get('/api/collection/known')).toEqual(copies);
+  expect(received).toEqual({ request: { productId: 'known' }, user });
+  const body = { quantity: 2, name: 'chosen by the browser' };
+  expect(await send('PUT', '/api/collection/known', body)).toEqual(copies);
+  const { name, imageUrl, category } = PRODUCT;
+  const request = { productId: 'known', name, imageUrl, category, quantity: 2 };
+  expect(added).toEqual({ request, user });
+  expect((await send('PUT', '/api/collection/NOT_FOUND', { quantity: 1 })).status).toBe(404);
+  expect((await send('PUT', '/api/collection/known', { quantity: '1' })).status).toBe(400);
+});
+
 test('buying, the cart, the orders and the collection need a login', async () => {
   user = undefined;
   const refused = { status: 401, body: { error: { code: 'UNAUTHENTICATED' } } };
@@ -523,6 +547,7 @@ test('buying, the cart, the orders and the collection need a login', async () =>
   expect(await get('/api/cart')).toMatchObject(refused);
   expect(await get('/api/orders')).toMatchObject(refused);
   expect(await get('/api/collection')).toMatchObject(refused);
+  expect(await send('PUT', '/api/collection/known', { quantity: 1 })).toMatchObject(refused);
   expect(await get('/api/orders/paid')).toMatchObject(refused);
   expect(await send('PUT', '/api/admin/stock/known', { available: 7 })).toMatchObject(refused);
   expect((await get('/api/products')).status).toBe(200);

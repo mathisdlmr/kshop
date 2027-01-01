@@ -2,11 +2,16 @@ syntax = "proto3";
 
 package kshop.collection.v1;
 
-// Knows which products each user owns, from the order.confirmed events of Kafka.
+// Knows which products each user owns: those of the order.confirmed events of Kafka, and those that
+// the user added by hand.
 // The user comes from the x-user-id metadata: a call without it fails with UNAUTHENTICATED.
 service CollectionService {
   // Returns the products of the user, sorted by category then name.
   rpc GetCollection(GetCollectionRequest) returns (GetCollectionResponse);
+  // Returns how many copies of a product the user owns. An unknown product gives 0.
+  rpc GetOwnedQuantity(GetOwnedQuantityRequest) returns (GetOwnedQuantityResponse);
+  // Replaces the number of copies added by hand. 0 removes them. It never changes the bought ones.
+  rpc SetAddedQuantity(SetAddedQuantityRequest) returns (SetAddedQuantityResponse);
 }
 
 message GetCollectionRequest {
@@ -26,12 +31,13 @@ message GetCollectionResponse {
   repeated OwnedCategory categories = 3;
 }
 
-// Name, image and category are those of the last purchase.
+// Name, image and category are those of the last time it was added by hand, or else bought.
 message OwnedProduct {
   string product_id = 1;
   string name = 2;
   string image_url = 3;
   string category = 4;
+  // Bought and added by hand.
   int32 quantity = 5;
 }
 
@@ -40,3 +46,25 @@ message OwnedCategory {
   // Number of different products. catalog knows how many exist.
   int32 owned_count = 2;
 }
+
+message GetOwnedQuantityRequest {
+  string product_id = 1;
+}
+
+message GetOwnedQuantityResponse {
+  int32 bought = 1;
+  int32 added = 2;
+}
+
+// Name, image and category come from catalog, through the gateway.
+message SetAddedQuantityRequest {
+  string product_id = 1;
+  // The three texts are required, unless the quantity is 0.
+  string name = 2;
+  string image_url = 3;
+  string category = 4;
+  // Between 0 and 999.
+  int32 quantity = 5;
+}
+
+message SetAddedQuantityResponse {}

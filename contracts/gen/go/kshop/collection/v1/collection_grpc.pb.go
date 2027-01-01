@@ -19,18 +19,25 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CollectionService_GetCollection_FullMethodName = "/kshop.collection.v1.CollectionService/GetCollection"
+	CollectionService_GetCollection_FullMethodName    = "/kshop.collection.v1.CollectionService/GetCollection"
+	CollectionService_GetOwnedQuantity_FullMethodName = "/kshop.collection.v1.CollectionService/GetOwnedQuantity"
+	CollectionService_SetAddedQuantity_FullMethodName = "/kshop.collection.v1.CollectionService/SetAddedQuantity"
 )
 
 // CollectionServiceClient is the client API for CollectionService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Knows which products each user owns, from the order.confirmed events of Kafka.
+// Knows which products each user owns: those of the order.confirmed events of Kafka, and those that
+// the user added by hand.
 // The user comes from the x-user-id metadata: a call without it fails with UNAUTHENTICATED.
 type CollectionServiceClient interface {
 	// Returns the products of the user, sorted by category then name.
 	GetCollection(ctx context.Context, in *GetCollectionRequest, opts ...grpc.CallOption) (*GetCollectionResponse, error)
+	// Returns how many copies of a product the user owns. An unknown product gives 0.
+	GetOwnedQuantity(ctx context.Context, in *GetOwnedQuantityRequest, opts ...grpc.CallOption) (*GetOwnedQuantityResponse, error)
+	// Replaces the number of copies added by hand. 0 removes them. It never changes the bought ones.
+	SetAddedQuantity(ctx context.Context, in *SetAddedQuantityRequest, opts ...grpc.CallOption) (*SetAddedQuantityResponse, error)
 }
 
 type collectionServiceClient struct {
@@ -51,15 +58,40 @@ func (c *collectionServiceClient) GetCollection(ctx context.Context, in *GetColl
 	return out, nil
 }
 
+func (c *collectionServiceClient) GetOwnedQuantity(ctx context.Context, in *GetOwnedQuantityRequest, opts ...grpc.CallOption) (*GetOwnedQuantityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetOwnedQuantityResponse)
+	err := c.cc.Invoke(ctx, CollectionService_GetOwnedQuantity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *collectionServiceClient) SetAddedQuantity(ctx context.Context, in *SetAddedQuantityRequest, opts ...grpc.CallOption) (*SetAddedQuantityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetAddedQuantityResponse)
+	err := c.cc.Invoke(ctx, CollectionService_SetAddedQuantity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CollectionServiceServer is the server API for CollectionService service.
 // All implementations must embed UnimplementedCollectionServiceServer
 // for forward compatibility.
 //
-// Knows which products each user owns, from the order.confirmed events of Kafka.
+// Knows which products each user owns: those of the order.confirmed events of Kafka, and those that
+// the user added by hand.
 // The user comes from the x-user-id metadata: a call without it fails with UNAUTHENTICATED.
 type CollectionServiceServer interface {
 	// Returns the products of the user, sorted by category then name.
 	GetCollection(context.Context, *GetCollectionRequest) (*GetCollectionResponse, error)
+	// Returns how many copies of a product the user owns. An unknown product gives 0.
+	GetOwnedQuantity(context.Context, *GetOwnedQuantityRequest) (*GetOwnedQuantityResponse, error)
+	// Replaces the number of copies added by hand. 0 removes them. It never changes the bought ones.
+	SetAddedQuantity(context.Context, *SetAddedQuantityRequest) (*SetAddedQuantityResponse, error)
 	mustEmbedUnimplementedCollectionServiceServer()
 }
 
@@ -72,6 +104,12 @@ type UnimplementedCollectionServiceServer struct{}
 
 func (UnimplementedCollectionServiceServer) GetCollection(context.Context, *GetCollectionRequest) (*GetCollectionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCollection not implemented")
+}
+func (UnimplementedCollectionServiceServer) GetOwnedQuantity(context.Context, *GetOwnedQuantityRequest) (*GetOwnedQuantityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOwnedQuantity not implemented")
+}
+func (UnimplementedCollectionServiceServer) SetAddedQuantity(context.Context, *SetAddedQuantityRequest) (*SetAddedQuantityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetAddedQuantity not implemented")
 }
 func (UnimplementedCollectionServiceServer) mustEmbedUnimplementedCollectionServiceServer() {}
 func (UnimplementedCollectionServiceServer) testEmbeddedByValue()                           {}
@@ -112,6 +150,42 @@ func _CollectionService_GetCollection_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CollectionService_GetOwnedQuantity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOwnedQuantityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CollectionServiceServer).GetOwnedQuantity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CollectionService_GetOwnedQuantity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CollectionServiceServer).GetOwnedQuantity(ctx, req.(*GetOwnedQuantityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CollectionService_SetAddedQuantity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetAddedQuantityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CollectionServiceServer).SetAddedQuantity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CollectionService_SetAddedQuantity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CollectionServiceServer).SetAddedQuantity(ctx, req.(*SetAddedQuantityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CollectionService_ServiceDesc is the grpc.ServiceDesc for CollectionService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -122,6 +196,14 @@ var CollectionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCollection",
 			Handler:    _CollectionService_GetCollection_Handler,
+		},
+		{
+			MethodName: "GetOwnedQuantity",
+			Handler:    _CollectionService_GetOwnedQuantity_Handler,
+		},
+		{
+			MethodName: "SetAddedQuantity",
+			Handler:    _CollectionService_SetAddedQuantity_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
