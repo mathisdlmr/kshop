@@ -15,7 +15,7 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 | `/admin` | les chiffres de vente, pour le rôle `admin` seulement |
 | `/orders?page=` | les commandes de la personne connectée, la plus récente d'abord |
 
-Sept composants seulement s'exécutent dans le navigateur (`'use client'`) :
+Huit composants seulement s'exécutent dans le navigateur (`'use client'`) :
 
 | Composant | Rôle |
 |---|---|
@@ -24,6 +24,7 @@ Sept composants seulement s'exécutent dans le navigateur (`'use client'`) :
 | `again-button.tsx` | « Remettre dans le panier » |
 | `auto-refresh.tsx` | actualise la page tant qu'une commande est en cours ou qu'une enchère affichée est ouverte |
 | `bid-form.tsx` | faire une offre |
+| `sale-form.tsx` | ouvrir une enchère ou remettre en vente, pour le rôle `admin` |
 | `closing-details.tsx` | la liste repliable des filtres |
 | `search-box.tsx` | le champ de recherche |
 

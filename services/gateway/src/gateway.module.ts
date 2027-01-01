@@ -19,6 +19,7 @@ import { ImagesController } from './images.controller.js';
 import { Keycloak } from './keycloak.js';
 import { OrdersController } from './orders.controller.js';
 import { ProductsController } from './products.controller.js';
+import { SalesController } from './sales.controller.js';
 import { StatsController } from './stats.controller.js';
 import { StockController } from './stock.controller.js';
 
@@ -32,6 +33,7 @@ import { StockController } from './stock.controller.js';
     CartController,
     CollectionController,
     OrdersController,
+    SalesController,
     StatsController,
     StockController,
   ],

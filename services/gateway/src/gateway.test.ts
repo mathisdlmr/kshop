@@ -36,6 +36,8 @@ const PRODUCT = {
   category: 'first',
 };
 
+const saleModes: object[] = []; // what each call to setSaleMode contained
+
 // A real gRPC server with fixed answers. The id chooses the answer.
 @Controller()
 @CatalogServiceControllerMethods()
@@ -62,7 +64,10 @@ class FakeCatalog {
     return { products: products.sort((a, b) => a.id.localeCompare(b.id)) };
   }
   upsertProduct() {}
-  setSaleMode() {}
+  setSaleMode(request: object) {
+    saleModes.push(request);
+    return {};
+  }
   // Sends the request back, to check what the gateway asked for.
   listProducts(request: object) {
     const attributesJson = JSON.stringify(request);
@@ -243,9 +248,16 @@ const AUCTION_JSON = { ...AUCTION, status: 'OPEN', endsAt: '2025-12-24T10:00:00.
 @Controller()
 @AuctionServiceControllerMethods()
 class FakeAuction {
-  createAuction() {}
-  listAuctions(request: object, metadata?: Metadata) {
+  createAuction(request: object, metadata?: Metadata) {
     keep(request, metadata);
+    return { auction: AUCTION };
+  }
+  listAuctions(request: { productId: string }, metadata?: Metadata) {
+    keep(request, metadata);
+    if (request.productId === 'closed') {
+      return { auctions: [{ ...AUCTION, status: AuctionStatus.AUCTION_STATUS_CLOSED }], total: 1 };
+    }
+    if (request.productId === 'never') return { auctions: [], total: 0 };
     return { auctions: [AUCTION], total: 1 };
   }
   getAuction(request: object, metadata?: Metadata) {
@@ -653,6 +665,42 @@ test('makes an offer for the user', async () => {
   }
   user = undefined;
   expect((await send('POST', path, { amountCents: 300 })).status).toBe(401);
+});
+
+test('an admin opens an auction, for some time', async () => {
+  const body = { productId: 'known', startCents: 100, durationSeconds: 60 };
+  expect((await send('POST', '/api/admin/auctions', body)).status).toBe(403);
+  user = ADMIN;
+  const answer = await send('POST', '/api/admin/auctions', body);
+  expect(answer).toEqual({ status: 201, body: AUCTION_JSON });
+  const { endsAt, ...request } = received.request as { endsAt: { seconds: number } };
+  expect(request).toEqual({ productId: 'known', startCents: 100 });
+  expect(Math.abs(endsAt.seconds - Date.now() / 1000 - 60)).toBeLessThan(5);
+  for (const wrong of [undefined, {}, { ...body, startCents: 1.5 }, { ...body, productId: 1 }]) {
+    expect((await send('POST', '/api/admin/auctions', wrong)).status).toBe(400);
+  }
+});
+
+test('an admin puts a card back on sale, unless it has an open auction', async () => {
+  const path = (id: string) => `/api/admin/products/${id}/sale-mode`;
+  expect((await send('PUT', path('closed'), { saleMode: 'direct' })).status).toBe(403);
+  user = ADMIN;
+  expect(await send('PUT', path('closed'), { saleMode: 'direct' })).toEqual({
+    status: 200,
+    body: { id: 'closed', saleMode: 'direct' },
+  });
+  expect((await send('PUT', path('never'), { saleMode: 'direct' })).status).toBe(200);
+  expect(await send('PUT', path('known'), { saleMode: 'direct' })).toMatchObject({
+    status: 409,
+    body: { error: { code: 'ALREADY_EXISTS' } },
+  });
+  for (const body of [undefined, {}, { saleMode: 'auction' }]) {
+    expect((await send('PUT', path('closed'), body)).status).toBe(400);
+  }
+  expect(saleModes).toEqual([
+    { id: 'closed', saleMode: SaleMode.SALE_MODE_DIRECT },
+    { id: 'never', saleMode: SaleMode.SALE_MODE_DIRECT },
+  ]);
 });
 
 test.each([

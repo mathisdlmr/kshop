@@ -136,6 +136,8 @@ Une commande contient `id`, `status`, `cancelReason` (vide si elle n'est pas ann
 
 `GET /api/auctions` accepte `page`, `pageSize` et `productId`, et répond `{ "auctions": [], "total": 0 }`. Une enchère contient `id`, `productId`, `name`, `imageUrl`, `category`, `status` (`OPEN` ou `CLOSED`), `startCents`, `bestCents` (0 sans offre), `isMine` (la meilleure offre est celle de la personne connectée) et `endsAt` (date ISO). `GET /api/auctions/:id` ajoute `bids`, les 10 meilleures offres (`amountCents`, `isMine`, `createdAt`). `POST /api/auctions/:id/bids` reçoit `{ "amountCents": 450 }` et répond un 201 avec l'enchère. Une offre trop basse ou trop tardive est un 409.
 
+`POST /api/admin/auctions` reçoit `{ "productId": "…", "startCents": 100, "durationSeconds": 86400 }` et répond un 201 avec l'enchère. La gateway calcule l'heure de fin : l'horloge du navigateur ne compte pas. `PUT /api/admin/products/:id/sale-mode` reçoit `{ "saleMode": "direct" }`, la seule valeur acceptée, et répond `{ "id": "…", "saleMode": "direct" }`.
+
 Si la connexion d'une personne ne fonctionne plus, les enchères lui sont montrées comme à un visiteur, sans erreur.
 
 Une erreur a toujours la même forme : `{ "error": { "code": "NOT_FOUND", "message": "..." } }`.

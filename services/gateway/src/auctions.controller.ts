@@ -70,7 +70,7 @@ function isWhole(value: unknown): value is number {
   return Number.isSafeInteger(value);
 }
 
-function toJson(auction: Auction) {
+export function toJson(auction: Auction) {
   return {
     ...auction,
     status: AuctionStatus[auction.status].replace('AUCTION_STATUS_', ''),
