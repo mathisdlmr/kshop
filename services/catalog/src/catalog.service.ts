@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
+import type { Category } from '@kshop/contracts/catalog';
 import { checkIds, invalid, refuse, traceparent } from '@kshop/nest-kit';
 import { Injectable, OnApplicationShutdown } from '@nestjs/common';
 import { Prisma, PrismaClient, type Product } from './generated/prisma/client.js';
@@ -15,12 +16,6 @@ export interface ProductInput {
   category: string;
   saleMode?: SaleMode;
   attributesJson: string;
-}
-
-interface Category {
-  name: string;
-  productCount: number;
-  imageUrl: string;
 }
 
 const MAX_ITEMS = 100;

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ClosingDetails } from '../../components/closing-details';
 import { Pagination } from '../../components/pagination';
 import { ProductTile } from '../../components/product-tile';
+import { Section } from '../../components/section';
 import { findCart, getShop, getValues, isSearch, PAGE_SIZE, type Shop } from '../../lib/api';
 import { cards, type ShopParams, shopUrl } from '../../lib/format';
 import { getTheme, type Theme } from '../../lib/theme';
@@ -123,12 +124,16 @@ function Filters({ shop, params, labels }: FiltersProps) {
           Effacer la recherche et les filtres
         </Link>
       )}
+      {/* Each section starts open if the page uses one of its values. */}
       {labels.map(({ key, label }) => {
         const values = getValues(shop.facets, key, filters);
         if (values.length === 0) return null;
         return (
-          <nav key={key} aria-label={label}>
-            <h3>{label}</h3>
+          <Section
+            key={key}
+            label={label}
+            open={filters.some((filter) => filter.startsWith(`${key}:`))}
+          >
             <ul>
               {values.map(({ value, productCount }) => (
                 <li key={value}>
@@ -142,11 +147,10 @@ function Filters({ shop, params, labels }: FiltersProps) {
                 </li>
               ))}
             </ul>
-          </nav>
+          </Section>
         );
       })}
-      <nav aria-label="Extensions">
-        <h3>Extension</h3>
+      <Section label="Extension" open={!!category}>
         <Link href={url({ category: '' })} aria-current={category ? undefined : 'true'}>
           Toutes les extensions
         </Link>
@@ -164,7 +168,7 @@ function Filters({ shop, params, labels }: FiltersProps) {
             </li>
           ))}
         </ul>
-      </nav>
+      </Section>
     </ClosingDetails>
   );
 }

@@ -8,8 +8,8 @@ export function Fan({ images }: { images: string[] }) {
   const [kept] = useState(images);
   return (
     <div className="fan">
-      {kept.map((image) => (
-        <img key={image} src={image} width="600" height="825" alt="" />
+      {kept.map((image, index) => (
+        <img key={index} src={image} width="600" height="825" alt="" />
       ))}
     </div>
   );

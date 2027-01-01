@@ -6,6 +6,8 @@
 /* The header stays on screen: keep what gets the focus below it. */
 html {
   scroll-padding-top: 80px;
+  /* Seen when a phone scrolls past the top or the bottom of the page. */
+  background: var(--primary);
 }
 body {
   margin: 0;
@@ -145,8 +147,20 @@ header button {
 .logo + .nav {
   margin-right: auto;
 }
-.email {
-  font-size: 14px;
+#account {
+  position: fixed;
+  inset: 72px max(16px, 50vw - 640px) auto auto; /* under its button */
+  padding: 18px;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px #0004;
+  color: var(--ink);
+}
+#account p {
+  margin-bottom: 14px;
+}
+#account .btn {
+  width: 100%;
 }
 .search {
   position: relative;
@@ -171,9 +185,13 @@ header button {
   font: inherit;
   color: inherit;
 }
-@media (max-width: 1400px) {
-  .email {
-    display: none;
+/* Only the icons stay visible, to leave room for the search. */
+@media (max-width: 1200px) {
+  .nav .text {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
   }
 }
 @media (max-width: 820px) {
@@ -198,23 +216,22 @@ header button {
     padding: 0 10px;
     white-space: nowrap;
   }
-  /* Only the icons stay visible. */
-  .nav .text {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    overflow: hidden;
-  }
 }
 .nav:hover {
   background: color-mix(in srgb, var(--primary), black 20%);
 }
-.nav.basket {
+.nav[href='/cart'] {
   background: var(--accent);
   color: var(--ink);
 }
-.nav.basket:hover {
+.nav[href='/cart']:hover {
   background: color-mix(in srgb, var(--accent), white 30%);
+}
+/* Last, so that it also wins on the cart. */
+.nav[aria-current],
+.nav[aria-current]:hover {
+  background: #fff;
+  color: var(--primary);
 }
 .nav b {
   min-width: 24px;
@@ -228,6 +245,9 @@ header button {
 }
 header :focus-visible {
   outline-color: var(--accent);
+}
+#account :focus-visible {
+  outline-color: var(--ink);
 }
 .logo {
   font-size: 30px;
@@ -338,14 +358,21 @@ footer {
   align-items: start;
   padding-block: 28px 64px;
 }
-.catalogue :is(h1, h2) {
+.catalogue h1 {
   margin-bottom: 18px;
   font-size: 30px;
 }
-.filters h3 {
-  margin: 18px 0 6px;
-  padding-inline: 10px;
+.filters details {
+  border-bottom: 2px solid var(--line);
+}
+.filters details summary {
+  padding: 12px 10px;
   font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.filters details nav {
+  padding-bottom: 12px;
 }
 .filters a {
   display: flex;
@@ -984,7 +1011,7 @@ caption {
   }
 }
 @media (min-width: 821px) {
-  .filters summary {
+  .filters > summary {
     display: none;
   }
   .filters::details-content {
@@ -1034,7 +1061,7 @@ caption {
     border: 2px solid var(--line);
     border-radius: 12px;
   }
-  .filters summary {
+  .filters > summary {
     padding: 12px 16px;
     font-weight: 700;
     cursor: pointer;
@@ -1044,7 +1071,8 @@ caption {
     padding: 0 6px 6px;
   }
   /* The list of categories, which can be long. */
-  .filters nav:last-child {
+  .filters :last-child > nav,
+  .filters > nav:last-child {
     max-height: 60vh;
     overflow-y: auto;
   }
