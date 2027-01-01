@@ -43,6 +43,10 @@ afterAll(async () => {
     // The email of an order names it one level deeper.
     sql(database, `DELETE FROM outbox WHERE payload#>>'{data,params,order_id}' IN (${ids})`);
   }
+  const auctions = `SELECT id FROM auctions WHERE product_id IN (${cards})`;
+  sql('auction', `DELETE FROM bids WHERE auction_id IN (${auctions})`);
+  sql('auction', `DELETE FROM auctions WHERE product_id IN (${cards})`);
+  sql('auction', `DELETE FROM outbox WHERE payload->'data'->>'product_id' IN (${cards})`);
   sql('order', `DELETE FROM order_lines WHERE product_id IN (${cards})`);
   sql('order', `DELETE FROM orders WHERE id::text IN (${ids})`);
   sql('payment', `DELETE FROM payments WHERE order_id::text IN (${ids})`);
@@ -156,6 +160,62 @@ test('a declined payment cancels the order and gives the cards back', async () =
   const id = await buy(2, 'test_declined');
   await waitForOrder(id, { status: 'CANCELLED', payment: { status: 'FAILED' } });
   await waitForStock({ available: 5, reserved: 0 });
+});
+
+test('the best offer of an auction becomes one order', async () => {
+  const auction = { productId, startCents: 100, durationSeconds: 3600 };
+  await expect(call('POST', '/admin/auctions', auction)).rejects.toThrow('403');
+  const { id } = await call('POST', '/admin/auctions', auction, admin);
+  // Nobody can buy the card directly any more, nor put it back on sale.
+  await expect(buy(1, 'test_success')).rejects.toThrow('409');
+  const directly = () =>
+    call('PUT', `/admin/products/${productId}/sale-mode`, { saleMode: 'direct' }, admin);
+  await expect(directly()).rejects.toThrow('409');
+
+  const offer = (amountCents: number, cookie: string) =>
+    call('POST', `/auctions/${id}/bids`, { amountCents }, cookie);
+  await expect(offer(99, customer)).rejects.toThrow('409');
+  await offer(150, customer);
+  // The same price at the same time: only one is accepted.
+  const offers = await Promise.allSettled([offer(300, customer), offer(300, admin)]);
+  const refused = offers.filter((result) => result.status === 'rejected');
+  expect(refused.map(({ reason }) => String(reason))).toEqual([expect.stringContaining('409')]);
+  const [winner, loser] = offers[0].status === 'fulfilled' ? [customer, admin] : [admin, customer];
+
+  sql('auction', `UPDATE auctions SET ends_at = now() WHERE id = '${id}'`); // no need to wait an hour
+  const order = await vi.waitFor(async () => {
+    const [last] = await ordersOf(winner);
+    expect(last).toMatchObject({ status: 'CONFIRMED', totalCents: 300 });
+    return last;
+  }, WAIT);
+  expect(await call('GET', `/auctions/${id}`, undefined, winner)).toMatchObject({
+    status: 'CLOSED',
+    bestCents: 300,
+    isMine: true,
+  });
+  await expect(offer(400, loser)).rejects.toThrow('409');
+  await waitForStock({ available: 4, reserved: 0 });
+
+  // As if the relay of auction had stopped before marking the message as sent.
+  const mine = `payload->'data'->>'product_id' = '${productId}'`;
+  expect(sql('auction', `SELECT count(*) FROM outbox WHERE ${mine}`)).toBe('1');
+  sql('auction', `UPDATE outbox SET sent_at = NULL WHERE ${mine}`);
+  const unsent = `SELECT count(*) FROM outbox WHERE sent_at IS NULL AND ${mine}`;
+  await vi.waitFor(() => expect(sql('auction', unsent)).toBe('0'), WAIT);
+  await sleep(2_000); // the time to create a second order, if it did
+  expect(await ordersOf(winner)).toEqual([order]);
+  expect(await ordersOf(loser)).toEqual([]);
+  await directly();
+  expect(await call('GET', `/products/${productId}`)).toMatchObject({ saleMode: 'direct' });
+
+  // Those of 3 euros: the other tests buy the same card at another price.
+  async function ordersOf(cookie: string) {
+    const { orders } = await call('GET', '/orders', undefined, cookie);
+    return orders.filter(
+      ({ totalCents, lines }: { totalCents: number; lines: { productId: string }[] }) =>
+        totalCents === 300 && lines[0].productId === productId,
+    );
+  }
 });
 
 test('messages received twice change nothing', async () => {

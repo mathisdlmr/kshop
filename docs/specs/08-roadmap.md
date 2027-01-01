@@ -157,7 +157,7 @@ En parallèle : 4.9 avec 4.5 à 4.8, dans son dossier. Les commandes antérieure
 
 | | Tâche | Résultat visible | Dépend de |
 |---|---|---|---|
-| [ ] | 5.8 Scénario d'enchère dans `tests/e2e` | `pnpm test:e2e` passe | 5.7 |
+| [x] | 5.8 Scénario d'enchère dans `tests/e2e` | `pnpm test:e2e` passe | 5.7 |
 | [ ] | 5.9 Déploiement : `auction`, son relais, nouveau tag dans `k3s-project` | Critère de fin du jalon, vérifié sur le cluster | 5.8 |
 | [ ] | 5.10 Bilan M5, « Ce qu'on a appris » de l'ADR 0016 | `docs/bilan.md` à jour | 5.9 |
 
