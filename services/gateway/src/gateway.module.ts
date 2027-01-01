@@ -1,4 +1,5 @@
 import { ANALYTICS_SERVICE_NAME } from '@kshop/contracts/analytics';
+import { AUCTION_SERVICE_NAME } from '@kshop/contracts/auction';
 import { CART_SERVICE_NAME } from '@kshop/contracts/cart';
 import { CATALOG_SERVICE_NAME } from '@kshop/contracts/catalog';
 import { COLLECTION_SERVICE_NAME } from '@kshop/contracts/collection';
@@ -9,6 +10,7 @@ import { SEARCH_SERVICE_NAME } from '@kshop/contracts/search';
 import { grpcClient, tracing } from '@kshop/nest-kit';
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { AuctionsController } from './auctions.controller.js';
 import { AuthController } from './auth.controller.js';
 import { CartController } from './cart.controller.js';
 import { CollectionController } from './collection.controller.js';
@@ -23,6 +25,7 @@ import { StockController } from './stock.controller.js';
 @Module({
   imports: [tracing('gateway')],
   controllers: [
+    AuctionsController,
     AuthController,
     ProductsController,
     ImagesController,
@@ -36,6 +39,7 @@ import { StockController } from './stock.controller.js';
     Keycloak,
     { provide: APP_FILTER, useClass: ErrorFilter },
     grpcClient('analytics', ANALYTICS_SERVICE_NAME),
+    grpcClient('auction', AUCTION_SERVICE_NAME),
     grpcClient('cart', CART_SERVICE_NAME),
     grpcClient('catalog', CATALOG_SERVICE_NAME),
     grpcClient('collection', COLLECTION_SERVICE_NAME),

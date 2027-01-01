@@ -49,6 +49,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
             <Link className="logo" href="/">
               {name}
             </Link>
+            <Link className="nav" href="/auctions">
+              <Icon name="gavel" />
+              <span className="text">Enchères</span>
+            </Link>
             <SearchBox />
             {user ? (
               <nav aria-label="Compte">

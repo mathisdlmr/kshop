@@ -1,6 +1,7 @@
 // Drawn on a grid of 24, from the mockup.
 const PATHS = {
   orders: 'M12 3l8.5 4.5v9L12 21l-8.5-4.5v-9zM3.5 7.5 12 12l8.5-4.5M12 12v9M7.7 5.3l8.5 4.5',
+  gavel: 'M9 8l5-5 6 6-5 5zM12 11l-8 8M13 21h8',
   collection: 'M4 7h11v14H4zM8 7V3h12v14h-5',
   sales: 'M4 20h16M7 16v-5M12 16V5M17 16V9',
   basket: 'M3 9h18l-2 11H5zM8 9l3-6M16 9l-3-6M9.5 13v3.5M14.5 13v3.5',

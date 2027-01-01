@@ -32,12 +32,12 @@ export function dropTokens(response: Response) {
   response.clearCookie('refresh_token', COOKIE);
 }
 
-export type UserRequest = Request & { user: User };
+export type UserRequest = Request & { user?: User };
 
 // @UseGuards(UserGuard): the route answers 401 to a visitor who is not logged in.
 @Injectable()
 export class UserGuard implements CanActivate {
-  private readonly logger = new Logger('session');
+  protected readonly logger = new Logger('session');
 
   constructor(@Inject(Keycloak) private readonly keycloak: Keycloak) {}
 
@@ -68,21 +68,37 @@ export class UserGuard implements CanActivate {
   }
 }
 
+// @UseGuards(OptionalUserGuard): the route is open to everyone, but knows who is logged in. When the
+// login does not work, the visitor is like any other.
+@Injectable()
+export class OptionalUserGuard extends UserGuard {
+  override async canActivate(context: ExecutionContext) {
+    const { access_token, refresh_token } = readCookies(context.switchToHttp().getRequest());
+    if (!access_token && !refresh_token) return true;
+    return super.canActivate(context).catch((error) => {
+      this.logger.warn(`visitor not identified: ${error}`);
+      return true;
+    });
+  }
+}
+
 // @UseGuards(AdminGuard): also answers 403 to a user without the "admin" role.
 @Injectable()
 export class AdminGuard extends UserGuard {
   override async canActivate(context: ExecutionContext) {
     await super.canActivate(context);
     const { user } = context.switchToHttp().getRequest<UserRequest>();
-    if (!user.isAdmin) throw new ForbiddenException('only for admins');
+    if (!user?.isAdmin) throw new ForbiddenException('only for admins');
     return true;
   }
 }
 
-// @UserMetadata() gives a route who the user is, ready to be sent to a service.
+// @UserMetadata() gives a route who the user is, ready to be sent to a service. Empty for a visitor
+// who is not logged in.
 export const UserMetadata = createParamDecorator((_data: unknown, context: ExecutionContext) => {
   const { user } = context.switchToHttp().getRequest<UserRequest>();
   const metadata = new Metadata();
+  if (!user) return metadata;
   metadata.set('x-user-id', user.id);
   metadata.set('x-user-email', user.email);
   return metadata;

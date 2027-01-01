@@ -20,13 +20,16 @@ La seule entrée du navigateur : elle reçoit le REST sur `/api/*` et appelle le
 | `POST /api/checkout` | `CreateOrder` d'`order`, puis `ClearCart` de `cart` |
 | `GET /api/orders?page=1&pageSize=24` | `ListOrders` d'`order` |
 | `GET /api/orders/:id` | `GetOrder` d'`order`, puis `GetPayment` de `payment` |
+| `GET /api/auctions?productId=&page=1&pageSize=24` | `ListAuctions` d'`auction` |
+| `GET /api/auctions/:id` | `GetAuction` d'`auction` |
+| `POST /api/auctions/:id/bids` | `PlaceBid` d'`auction` |
 | `GET /api/admin/stats` | `GetSalesStats` d'`analytics` |
 | `PUT /api/admin/stock/:productId` | `SetStock` d'`inventory` |
 | `GET /api/images/:key` | le bucket S3 ([ADR 0009](../../docs/adr/0009-images-servies-par-la-gateway.md)) |
 
 Les corps et les réponses sont décrits dans la [spec 01](../../docs/specs/01-architecture.md#routes-rest-de-la-gateway).
 
-L'achat, le panier, les commandes et la collection demandent d'être connecté (401 sinon). La route `admin` demande le rôle `admin` (403 sinon). Les produits et les images sont ouverts à tous.
+L'achat, le panier, les commandes et la collection demandent d'être connecté (401 sinon). La route `admin` demande le rôle `admin` (403 sinon). Les produits et les images sont ouverts à tous. Les enchères aussi, mais `OptionalUserGuard` transmet l'identité si elle est connue, pour que chacun reconnaisse ses offres. Offrir demande d'être connecté.
 
 ## Connexion
 
@@ -67,6 +70,7 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 | `src/session.ts` | cookies, routes réservées aux personnes connectées ou aux admins |
 | `src/products.controller.ts` | routes des produits et de la recherche |
 | `src/cart.controller.ts` | routes du panier |
+| `src/auctions.controller.ts` | enchères et offres |
 | `src/orders.controller.ts` | achat et commandes |
 | `src/collection.controller.ts` | cartes possédées |
 | `src/stats.controller.ts` | chiffres de vente, pour les admins |
@@ -78,7 +82,7 @@ La gateway vérifie seulement le type des valeurs, par exemple que `page` est un
 
 | Variable | Rôle |
 |---|---|
-| `ANALYTICS_GRPC_URL`, `CART_GRPC_URL`, `CATALOG_GRPC_URL`, `COLLECTION_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL`, `SEARCH_GRPC_URL` | adresses gRPC des services |
+| `ANALYTICS_GRPC_URL`, `AUCTION_GRPC_URL`, `CART_GRPC_URL`, `CATALOG_GRPC_URL`, `COLLECTION_GRPC_URL`, `INVENTORY_GRPC_URL`, `ORDER_GRPC_URL`, `PAYMENT_GRPC_URL`, `SEARCH_GRPC_URL` | adresses gRPC des services |
 | `KEYCLOAK_URL` | adresse du realm pour le navigateur, écrite aussi dans les jetons |
 | `KEYCLOAK_INTERNAL_URL` | adresse du même realm pour la gateway |
 | `KEYCLOAK_CLIENT_SECRET` | mot de passe de la gateway auprès de Keycloak |

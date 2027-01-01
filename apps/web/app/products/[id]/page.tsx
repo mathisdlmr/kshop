@@ -5,7 +5,16 @@ import { Badge } from '../../../components/badge';
 import { ProductTile } from '../../../components/product-tile';
 import { Quantity } from '../../../components/quantity';
 import { Stock } from '../../../components/stock';
-import { findCart, findRecommendations, getProduct, getUser, type Product } from '../../../lib/api';
+import { TimeLeft } from '../../../components/time-left';
+import {
+  findCart,
+  findOpenAuction,
+  findRecommendations,
+  getProduct,
+  getUser,
+  type Product,
+} from '../../../lib/api';
+import { getPrice } from '../../../lib/auction';
 import { maxQuantity } from '../../../lib/cart';
 import { euros, loginUrl, shopUrl } from '../../../lib/format';
 import { getDetails, getTheme } from '../../../lib/theme';
@@ -49,7 +58,11 @@ export default async function ProductPage({ params }: Props) {
             </dl>
           </div>
           <div className="buy">
-            <span className="price">{euros(product.priceCents)}</span>
+            {product.saleMode === 'auction' ? (
+              <AuctionLink productId={product.id} />
+            ) : (
+              <span className="price">{euros(product.priceCents)}</span>
+            )}
             {product.saleMode === 'hidden' && <p>Cette carte n’est plus en vente.</p>}
             {product.saleMode === 'direct' && <Purchase product={product} />}
           </div>
@@ -81,6 +94,33 @@ async function BoughtTogether({ id }: { id: string }) {
         </div>
       </div>
     </section>
+  );
+}
+
+// After its auction, a card is not for sale until an admin decides.
+async function AuctionLink({ productId }: { productId: string }) {
+  const auction = await findOpenAuction(productId);
+  // Also when auction does not answer: this must stay true.
+  if (!auction) {
+    return (
+      <>
+        <p>Cette carte n’est pas en vente directe pour le moment.</p>
+        <Link href="/auctions">Voir les enchères</Link>
+      </>
+    );
+  }
+  const { label, cents } = getPrice(auction);
+  return (
+    <>
+      <TimeLeft auction={auction} />
+      <div>
+        <small>{label}</small>
+        <div className="price">{euros(cents)}</div>
+      </div>
+      <Link className="btn" href={`/auctions/${auction.id}`}>
+        Voir l’enchère
+      </Link>
+    </>
   );
 }
 

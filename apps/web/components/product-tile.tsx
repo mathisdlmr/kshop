@@ -3,6 +3,7 @@ import type { Product } from '../lib/api';
 import { euros } from '../lib/format';
 import { maxQuantity } from '../lib/cart';
 import { Badge } from './badge';
+import { Icon } from './icon';
 import { Quantity } from './quantity';
 import { Stock } from './stock';
 
@@ -27,12 +28,19 @@ export function ProductTile({ product, quantity }: Props) {
         <Link {...link}>{product.name}</Link>
       </h3>
       <small>{product.category}</small>
-      {product.available !== null && product.available < 2 && (
+      {product.saleMode !== 'auction' && product.available !== null && product.available < 2 && (
         <Stock available={product.available} />
       )}
       <div className="foot">
-        <span className="price">{euros(product.priceCents)}</span>
-        {quantity !== undefined && (
+        {product.saleMode === 'auction' ? (
+          <span className="left">
+            <Icon name="gavel" />
+            Aux enchères
+          </span>
+        ) : (
+          <span className="price">{euros(product.priceCents)}</span>
+        )}
+        {product.saleMode !== 'auction' && quantity !== undefined && (
           <Quantity
             productId={product.id}
             name={product.name}

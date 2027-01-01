@@ -10,17 +10,20 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 | `/products/:id` | fiche d'une carte, son stock, « Ajouter au panier » et les cartes souvent achetées avec elle |
 | `/cart` | le panier de la personne connectée, le choix du paiement et l'achat |
 | `/collection?category=&page=` | les cartes de la personne connectée, et sa progression par extension |
+| `/auctions?page=` | les enchères en cours, puis terminées |
+| `/auctions/:id` | une enchère, ses meilleures offres et de quoi offrir |
 | `/admin` | les chiffres de vente, pour le rôle `admin` seulement |
 | `/orders?page=` | les commandes de la personne connectée, la plus récente d'abord |
 
-Six composants seulement s'exécutent dans le navigateur (`'use client'`) :
+Sept composants seulement s'exécutent dans le navigateur (`'use client'`) :
 
 | Composant | Rôle |
 |---|---|
 | `quantity.tsx` | « Ajouter », puis « − X + » |
 | `checkout-form.tsx` | l'achat |
 | `again-button.tsx` | « Remettre dans le panier » |
-| `auto-refresh.tsx` | actualise la page tant qu'une commande est en cours |
+| `auto-refresh.tsx` | actualise la page tant qu'une commande est en cours ou qu'une enchère affichée est ouverte |
+| `bid-form.tsx` | faire une offre |
 | `closing-details.tsx` | la liste repliable des filtres |
 | `search-box.tsx` | le champ de recherche |
 
@@ -41,6 +44,7 @@ L'apparence suit la [spec 09](../../docs/specs/09-interface.md). Le nom, l'accro
 | `lib/api.ts` | appels à la gateway |
 | `lib/cart.ts` | quantité permise, lignes à corriger, enregistrement d'une quantité |
 | `lib/order.ts` | ce qu'on affiche pour chaque statut de commande |
+| `lib/auction.ts` | prix, temps restant et situation du visiteur dans une enchère |
 | `lib/theme.ts` | lecture du thème |
 | `lib/format.ts` | prix, nombres, dates et adresses |
 

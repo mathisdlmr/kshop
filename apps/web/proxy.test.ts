@@ -1,6 +1,7 @@
+import { readdirSync } from 'node:fs';
 import { NextRequest } from 'next/server';
 import { afterEach, expect, test, vi } from 'vitest';
-import { proxy } from './proxy';
+import { config, proxy } from './proxy';
 
 vi.stubEnv('GATEWAY_URL', 'http://gateway');
 afterEach(() => vi.unstubAllGlobals());
@@ -33,4 +34,12 @@ test('shows the page even if the gateway is down', async () => {
     throw new TypeError('fetch failed');
   });
   expect((await visit('/', 'refresh_token=old')).status).toBe(200);
+});
+
+test('every page renews the session', () => {
+  const folders = readdirSync('app', { withFileTypes: true }).filter((entry) =>
+    entry.isDirectory(),
+  );
+  const pages = folders.map(({ name }) => name).filter((name) => name !== 'healthz');
+  expect(config.matcher.map((path) => path.split('/')[1])).toEqual(expect.arrayContaining(pages));
 });

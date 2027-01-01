@@ -4,7 +4,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const CLIENT_ID = 'gateway';
-const TIMEOUT_MS = 5_000;
+const TIMEOUT_MS = 3_000; // less than the 5 seconds that web gives to the gateway
 
 export interface Tokens {
   access_token: string; // proves who the user is, for 5 minutes

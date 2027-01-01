@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import type { Order, Product } from './api';
+import type { Auction, Order, Product } from './api';
+import { duration, getMinimum, getPrice, getSecondsLeft, getStanding } from './auction';
 import { getProblem, maxQuantity, oneLess } from './cart';
 import { cards, collectionUrl, date, euros, loginUrl, shopUrl } from './format';
 import { getProgress, isOpen } from './order';
@@ -110,4 +111,39 @@ test('"−" never empties a line because the stock is unknown', () => {
 test('a card that left the catalog blocks the cart', () => {
   expect(maxQuantity(undefined)).toBe(0);
   expect(getProblem({ productId: '1', quantity: 1 })).toBe('N’est plus en vente');
+});
+
+test('an auction shows its price, the lowest offer and the time left', () => {
+  const open = { status: 'OPEN', startCents: 100, bestCents: 0 } as Auction;
+  expect(getPrice(open)).toEqual({ label: 'Mise à prix', cents: 100 });
+  expect(getMinimum(open)).toBe(100);
+  expect(getPrice({ ...open, bestCents: 250 })).toEqual({ label: 'Meilleure offre', cents: 250 });
+  expect(getMinimum({ ...open, bestCents: 250 })).toBe(251);
+  const closed: Auction = { ...open, status: 'CLOSED' };
+  expect(getPrice({ ...closed, bestCents: 250 }).label).toBe('Vendue');
+  expect(getPrice(closed).label).toBe('Mise à prix');
+
+  const end = { ...open, endsAt: '2026-12-24T10:00:00.000Z' };
+  expect(getSecondsLeft(end, Date.parse('2026-12-24T09:59:17.500Z'))).toBe(42);
+  expect(getSecondsLeft(end, Date.parse('2026-12-24T10:00:01.000Z'))).toBe(0);
+});
+
+test.each([
+  [6 * 86_400 + 59, '6 jours'],
+  [86_400 + 3 * 3_600, '1 jour 3 h'],
+  [2 * 3_600 + 14 * 60 + 5, '2 h 14 min'],
+  [65, '1 min 5 s'],
+  [42, '42 s'],
+  [0, '0 s'],
+])('%i seconds is "%s"', (seconds, text) => expect(duration(seconds)).toBe(text));
+
+test.each([
+  ['OPEN', true, true, 'Vous êtes en tête'],
+  ['OPEN', false, true, 'Votre offre a été dépassée'],
+  ['OPEN', false, false, undefined],
+  ['CLOSED', true, true, 'La carte est à vous'],
+  ['CLOSED', false, true, 'Quelqu’un a offert davantage'],
+  ['CLOSED', false, false, undefined],
+] as const)('%s auction, best offer %s, some offer %s: "%s"', (status, isMine, hasBid, label) => {
+  expect(getStanding({ status, isMine } as Auction, hasBid)?.label).toBe(label);
 });
