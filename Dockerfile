@@ -19,7 +19,8 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
   pnpm --filter @kshop/notification deploy --prod --legacy /out/notification && \
   pnpm --filter @kshop/auction deploy --prod --legacy /out/auction && \
   pnpm --filter @kshop/gateway deploy --prod --legacy /out/gateway && \
-  pnpm --filter @kshop/importer-pokemon-tcg deploy --prod --legacy /out/importer
+  pnpm --filter @kshop/importer-pokemon-tcg deploy --prod --legacy /out/importers/pokemon-tcg && \
+  pnpm --filter @kshop/importer-magic deploy --prod --legacy /out/importers/magic
 # Prisma downloads its migration engine on first use, but the final image is read-only: do it now.
 RUN pnpm --filter @kshop/catalog exec prisma version && \
   cp /root/.cache/prisma/master/*/*/schema-engine /out/catalog/ && \
@@ -74,10 +75,10 @@ CMD ["node", "dist/main.js"]
 
 # The importer and web read themes/ two folders above their own, as in the repository.
 FROM runtime AS importer
-WORKDIR /app/importers/pokemon-tcg
 COPY themes /app/themes
-COPY --from=build /out/importer .
-# Set names or --all can follow.
+COPY --from=build /out/importers /app/importers
+# The working directory chooses the importer. Set names or --all can follow.
+WORKDIR /app/importers/pokemon-tcg
 ENTRYPOINT ["node", "dist/main.js"]
 
 FROM runtime AS web

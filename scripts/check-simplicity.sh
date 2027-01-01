@@ -28,10 +28,10 @@ for service in services/*/; do
   [ -f "$service/README.md" ] || fail "$service has no README.md"
 done
 
-# The shop must work with another catalogue: only importers/ and themes/ know this word.
+# The shop must work with another catalogue: only importers/ and themes/ know these words.
 for dir in services packages contracts apps; do
   [ -d "$dir" ] || continue
-  if grep -rniE 'pok(e|é)mon' "$dir" --exclude-dir={node_modules,.venv,dist,.next} ||
+  if grep -rniE 'pok(e|é)mon|scryfall' "$dir" --exclude-dir={node_modules,.venv,dist,.next} ||
     find "$dir" \( -name node_modules -o -name .venv -o -name dist -o -name .next \) -prune -o -iname '*pokemon*' -print | grep .; then
     fail "the theme leaks into $dir/ (lines above)"
   fi

@@ -20,6 +20,8 @@ Chaque service se lance d'après son README, par exemple [catalog](services/cata
 
 ## Lancer toute la boutique en conteneurs
 
+Pour une boutique de cartes Magic, à côté de celle-ci, voir [importers/magic](importers/magic/README.md).
+
 Mêmes images et mêmes restrictions que sur le cluster (utilisateur non root, disque en lecture seule). Arrêter d'abord les services lancés à la main, car les ports sont les mêmes.
 
 ```sh

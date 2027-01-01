@@ -1,0 +1,70 @@
+{
+  "name": "kshop",
+  "title": "La carte qui manque à votre deck est ici",
+  "tagline": "Choisissez une extension, comparez les raretés, complétez à l’unité.",
+  "colors": {
+    "primary": "#8A3B12",
+    "accent": "#E3B04B",
+    "ink": "#1D1A16",
+    "muted": "#665A4C",
+    "soft": "#F3ECE1",
+    "line": "#DDD0BD"
+  },
+  "badge": {
+    "key": "rarity",
+    "values": {
+      "Commune": {
+        "shape": "circle",
+        "tone": "neutral"
+      },
+      "Peu commune": {
+        "shape": "circle",
+        "tone": "neutral"
+      },
+      "Rare": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Rare mythique": {
+        "shape": "star",
+        "tone": "accent"
+      },
+      "Spéciale": {
+        "shape": "star",
+        "tone": "accent"
+      }
+    }
+  },
+  "filters": [
+    {
+      "key": "rarity",
+      "label": "Rareté"
+    },
+    {
+      "key": "colors",
+      "label": "Couleur"
+    }
+  ],
+  "details": [
+    {
+      "key": "number",
+      "label": "Numéro"
+    },
+    {
+      "key": "card_type",
+      "label": "Type"
+    },
+    {
+      "key": "colors",
+      "label": "Couleur"
+    },
+    {
+      "key": "strength",
+      "label": "Force/Endurance"
+    },
+    {
+      "key": "illustrator",
+      "label": "Illustration"
+    }
+  ]
+}
