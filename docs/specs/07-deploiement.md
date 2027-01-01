@@ -25,6 +25,7 @@ Strimzi arrive en M4. KEDA sera installé en M6.
 - Argo CD suit le chart de `main`, mais le tag des images est figé dans `k3s-project`. Un nouveau service entre donc dans le chart avec la PR qui change ce tag, sinon le cluster demande une image qui n'existe pas. Ordre pour M2 : installer l'opérateur RabbitMQ, attendre que son Application soit `Healthy`, fusionner le chart, puis changer le tag. Entre les deux dernières étapes, les nouveaux pods attendent leur image et l'ancienne version continue de répondre. Il reste ensuite à relancer l'import, qui donne un stock aux cartes déjà présentes.
 - Ordre pour M3 : Cloudflare Access sur l'adresse de Keycloak, les deux secrets dans Infisical, le chart, puis une PR dans `k3s-project` avec `authHostname` et le nouveau tag. Tant que `authHostname` manque, Argo CD refuse le nouveau chart et laisse tourner l'ancienne version.
 - Ordre pour M4 : installer Strimzi et attendre que son Application soit `Healthy`, ajouter `meilisearch/MASTER_KEY` dans Infisical, fusionner le chart, changer le tag, puis relancer l'import. Entre la fusion du chart et le nouveau tag, `catalog-relay` tourne avec l'ancienne image et cherche une table qui n'existe pas encore : il l'écrit dans ses logs, sans conséquence. Les produits créés avant M4 n'ont jamais été publiés dans Kafka : sans cet import, la recherche reste vide.
+- Ordre pour M5, une fois M4 en place : fusionner le chart, puis la PR de `k3s-project` avec le nouveau tag et le droit pour `auction` de joindre Alloy. Entre les deux, `auction` attend son image et la boutique continue avec l'ancienne version. `auction-relay` démarre et écrit dans ses logs que la table `outbox` manque, sans conséquence. Il n'y a ni opérateur ni secret à ajouter.
 - Kafka a un seul nœud. Redémarré pendant l'arrivée de 10 produits, il les avait tous transmis à la recherche 30 secondes plus tard (mesuré le 2026-12-29 dans un cluster d'essai). Les événements attendent dans l'outbox.
 - Strimzi crée les règles réseau entre ses propres pods. Le chart lui donne seulement la liste des services qui peuvent utiliser Kafka.
 - Supprimer un `KafkaTopic` du chart supprime ses événements.
@@ -51,6 +52,7 @@ Un push sur ce dépôt déploie immédiatement. Ces changements sont donc prépa
 | Autoriser `cart` et `notification` à joindre Alloy | M3 |
 | Strimzi, et le droit pour le projet Argo CD `infra` d'écrire dans le namespace `kshop` (le chart de l'opérateur y crée ses permissions) | M4 |
 | Autoriser `search`, `collection` et `analytics` à joindre Alloy, `meilisearch/MASTER_KEY` dans Infisical, le nouveau tag | M4 |
+| Autoriser `auction` à joindre Alloy, le nouveau tag | M5 |
 
 Le nom `auth.kshop.mdlmr.fr` ne marcherait pas : le certificat ne couvre qu'un niveau de sous-domaine.
 
@@ -118,4 +120,4 @@ GitHub Actions, sur chaque PR : lint, vérification des types, tests, `buf lint`
 
 Les images sont construites à chaque fois, sur les PR comme sur `main` : une construction cassée se voit avant la fusion. La CI démarre ensuite toute la boutique avec ces images, lance `scripts/smoke-test.sh` et `pnpm test:e2e`, puis Trivy, qui échoue sur une faille grave ayant un correctif. Sur `main` seulement, les images sont publiées sur GHCR avec le SHA du commit comme tag. Elles ont donc toutes le même tag, mis à jour dans les values par une PR dans `k3s-project`.
 
-Le `Dockerfile` de la racine a une étape par image : `catalog`, `order`, `cart`, `notification`, `gateway`, `web` et `importer` en TypeScript, `inventory`, `payment`, `search`, `collection` et `outbox-relay` en Go, `analytics` en Python. Les images de `catalog`, d'`order` et de `notification` contiennent aussi la commande de migration de Prisma, ce qui les rend deux fois plus grosses que les autres.
+Le `Dockerfile` de la racine a une étape par image : `catalog`, `order`, `cart`, `notification`, `auction`, `gateway`, `web` et `importer` en TypeScript, `inventory`, `payment`, `search`, `collection` et `outbox-relay` en Go, `analytics` en Python. Les images de `catalog`, d'`order`, de `notification` et d'`auction` contiennent aussi la commande de migration de Prisma, ce qui les rend deux fois plus grosses que les autres.
