@@ -200,6 +200,22 @@ Les mots « carte » et « extension » restent dans `web` : le second catalogue
 
 En parallèle : 6.1, 6.2, 6.3 et 6.5.
 
+## M7 : dernières modifications
+
+Les quatre issues ouvertes sur GitHub le 2026-12-31. Ce jalon part de M6 et n'ajoute aucun service.
+
+| | Tâche | Résultat visible | Issue |
+|---|---|---|---|
+| [ ] | 7.1 Page d'accueil : la bannière, quatre cartes au hasard et toutes les extensions, avec une image chacune (champ `image_url` ajouté à `ListProducts`). La grille passe sur `/cards` | Un clic sur une extension ouvre ses cartes. La bannière n'est que sur l'accueil. Les quatre cartes changent à chaque visite, mais pas pendant le suivi d'une commande | #44 |
+| [ ] | 7.2 En-tête : menu « Compte », page ouverte mise en évidence. Filtres dans trois volets. Couleur au-delà du haut et du bas de la page | Les mêmes gestes au clavier, sur téléphone et sur un grand écran | #44 |
+| [ ] | 7.3 Suggestions sur la fiche : si moins de quatre cartes ont été achetées avec elle, compléter avec la même extension et le même badge, par `search` | Une carte jamais vendue a quatre suggestions, sous un titre qui ne parle pas d'achats | #54 |
+| [ ] | 7.4 Ajouter ses propres cartes ([ADR 0019](../adr/0019-cartes-ajoutees-a-la-main.md)) : contrat, `collection`, gateway | Une carte ajoutée apparaît dans la collection. Elle y est encore après une relecture de Kafka | #50 |
+| [ ] | 7.5 Pages : bouton « Je l'ai » sur la fiche, et cartes manquantes d'une extension | Dans une extension, seules les cartes manquantes s'affichent. Un clic en retire une de la liste | #50 |
+| [ ] | 7.6 Vrais emails avec Resend dans le chart ([ADR 0020](../adr/0020-vrais-emails-avec-resend.md)), inactifs par défaut | Sans la valeur, le chart ne change pas. Avec, Mailpit disparaît et `SMTP_URL` vient d'un Secret | #45 |
+| [ ] | 7.7 Déploiement : nouveau tag, clé Resend dans Infisical | Une commande sur le cluster envoie un email dans une vraie boîte | |
+
+Dans l'ordre : 7.1 et 7.2 modifient les mêmes fichiers, et 7.5 a besoin de 7.4.
+
 ## Bilan
 
 `docs/bilan.md` est complété par la dernière tâche de chaque jalon. Il est écrit par la personne qui apprend, à partir d'une ébauche. Trois parties :
