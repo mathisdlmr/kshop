@@ -1,0 +1,22 @@
+{{- if .Values.prometheusUrl }}
+# KEDA changes the number of pods of the services that have a "scale" (docs/adr/0018-mise-a-l-echelle.md).
+{{- range $name, $service := .Values.services }}
+{{- with $service.scale }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $name }}
+spec:
+  scaleTargetRef: { name: {{ $name }} }
+  minReplicaCount: 1 # never 0: the gateway also calls these services
+  maxReplicaCount: 3
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: {{ $.Values.prometheusUrl }}
+        query: {{ .query }}
+        threshold: {{ .perPod | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
