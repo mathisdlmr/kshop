@@ -38,7 +38,7 @@ La pagination manque à la maquette, qui n'a que dix cartes. Elle se place sous 
 
 La maquette réunit la bannière et la grille sur une seule page. Elles sont séparées depuis M7 : la bannière disparaissait dès qu'on triait les cartes.
 
-- Chaque extension est un lien vers ses cartes, avec son logo. Celles qui n'en ont pas restent dans les filtres de la page des cartes. Si aucune n'a de logo, comme avec les thèmes `magic` et `arcmage`, l'accueil les montre toutes, avec l'image de leur première carte.
+- Chaque extension est un lien vers ses cartes, avec son logo. Celles qui n'en ont pas restent dans les filtres de la page des cartes. Le minimum de 50 cartes vient de l'importeur, avec `--all` : une petite extension importée par son identifiant apparaît donc si elle a un logo. Si aucune n'a de logo, comme avec les thèmes `magic` et `arcmage`, l'accueil les montre toutes, avec l'image de leur première carte.
 - Les quatre cartes de la bannière changent à chaque visite. Un thème qui ne choisit aucune rareté les accepte toutes. `search` les trouve : s'il ne répond pas, la bannière n'a pas de carte. Pendant le suivi d'une commande, la page se met à jour toutes les 1,5 seconde : `web` garde alors les quatre premières choisies.
 - Depuis l'en-tête, une recherche ouvre la page des cartes.
 

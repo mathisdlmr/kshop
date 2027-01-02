@@ -1,6 +1,6 @@
 # Importeur pokemon-tcg
 
-Un script lancé à la main. Il lit les cartes sur TCGdex, copie leurs images dans le bucket S3, puis les envoie à `catalog` en gRPC. Une carte sans stock enregistré en reçoit 5 dans `inventory`. On peut le relancer sans risque : le `sku` évite les doublons, une image déjà copiée n'est pas téléchargée de nouveau, une carte masquée le reste et un stock déjà fixé ne change pas.
+Un script lancé à la main. Il lit les cartes sur TCGdex, copie leurs images et le logo de chaque extension dans le bucket S3, puis les envoie à `catalog` en gRPC. Une carte sans stock enregistré en reçoit 5 dans `inventory`. On peut le relancer sans risque : le `sku` évite les doublons, une image déjà copiée n'est pas téléchargée de nouveau, une carte masquée le reste et un stock déjà fixé ne change pas.
 
 La correspondance entre une carte et un produit est dans la [spec 06](../../docs/specs/06-catalogue-et-themes.md#correspondance).
 
@@ -49,10 +49,13 @@ Chiffres relevés le 2026-12-23 : 188 extensions papier en français, soit 20 23
      -c 'SELECT category, count(*) FROM products GROUP BY 1 ORDER BY 2 DESC'
    ```
 
+Dès qu'une extension a un logo, l'accueil ne montre que celles qui en ont un. Après la mise à jour qui ajoute les logos, réimporter donc toutes les extensions de la boutique.
+
 En cas d'interruption, relancer la même commande : elle repart du début, mais va plus vite car les images sont déjà là.
 
 ### Ce qui manquera
 
+- Le logo de 12 des 127 extensions, dont le Set de Base (relevé le 2027-01-02). Elles n'apparaissent pas sur l'accueil, mais restent dans les filtres.
 - Les images d'environ 1 870 cartes, que TCGdex n'a pas en français (relevé le 2026-12-29). Elles reçoivent l'image par défaut. Cela touche 15 extensions entières.
 - Un prix Cardmarket pour environ 4 % des cartes. Elles reçoivent un prix fixe selon leur rareté.
 

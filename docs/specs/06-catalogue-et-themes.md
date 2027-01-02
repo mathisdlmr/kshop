@@ -14,7 +14,7 @@ Les services ne connaissent que des produits : `id`, `sku`, `name`, `description
 
 Un script TypeScript lancé à la demande. Il lit TCGdex, copie les images, puis appelle `UpsertProduct` (M1) et `SetStock` (M2). La boutique n'appelle jamais TCGdex pendant une requête. Relancer l'import met à jour les produits sans créer de doublon, grâce au `sku`.
 
-Ce qui ne dépend pas du jeu est dans `packages/importer-kit` : la boucle sur les extensions, les images et le premier stock. Un importeur donne seulement ses extensions, ses cartes, et la traduction d'une carte en produit (interface `Source`, dans `src/import.ts`).
+Ce qui ne dépend pas du jeu est dans `packages/importer-kit` : la boucle sur les extensions, les images et le premier stock. Un importeur donne seulement ses extensions, ses cartes, et la traduction d'une carte en produit et, s'il en a, les logos de ses extensions (interface `Source`, dans `src/import.ts`).
 
 Extensions importées au départ, soit 576 cartes :
 

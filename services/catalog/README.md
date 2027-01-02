@@ -29,7 +29,7 @@ Chaque `UpsertProduct` ou `SetSaleMode` annonce le produit entier, `product.upse
 | `src/catalog.module.ts` | connexion à la base |
 | `src/catalog.controller.ts` | traduit les messages gRPC |
 | `src/catalog.service.ts` | validation et requêtes |
-| `prisma/` | tables `products` et `outbox`, et leurs migrations |
+| `prisma/` | tables `products`, `categories` et `outbox`, et leurs migrations |
 
 ## Variables
 

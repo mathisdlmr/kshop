@@ -66,7 +66,7 @@ export async function runImport(source: Source) {
   }
 
   if (failedSets.length) {
-    console.error(`some cards failed, import these sets again: ${failedSets.join(' ')}`);
+    console.error(`some cards or logos failed, import these sets again: ${failedSets.join(' ')}`);
     process.exitCode = 1;
   }
   console.log(`visible products: ${before} before, ${await countProducts()} now`);
