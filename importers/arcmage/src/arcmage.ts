@@ -63,7 +63,6 @@ const TYPES: Record<string, string> = {
   Event: 'Événement',
   Magic: 'Magie',
   Enchantment: 'Enchantement',
-  Equipment: 'Équipement',
 };
 
 export function toCard(card: ArcmageCard): Card {
@@ -82,7 +81,8 @@ export function toCard(card: ArcmageCard): Card {
       card_type: TYPES[card.type.name] ?? card.type.name,
       subtype: card.subType,
       cost: card.cost,
-      strength: card.attack && `${card.attack}/${card.defense}`,
+      // A city only has a defense.
+      strength: card.defense && `${card.attack ?? '-'}/${card.defense}`,
       // The licence asks to name the author of the picture.
       illustrator: card.artist,
       source: card.artworkLicensor,
