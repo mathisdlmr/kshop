@@ -14,7 +14,7 @@ Les services ne connaissent que des produits : `id`, `sku`, `name`, `description
 
 Un script TypeScript lancé à la demande. Il lit TCGdex, copie les images, puis appelle `UpsertProduct` (M1) et `SetStock` (M2). La boutique n'appelle jamais TCGdex pendant une requête. Relancer l'import met à jour les produits sans créer de doublon, grâce au `sku`.
 
-Ce qui ne dépend pas du jeu est dans `packages/importer-kit` : la boucle sur les extensions, les images et le premier stock. Un importeur donne seulement ses extensions, ses cartes, et la traduction d'une carte en produit (interface `Source`, dans `src/import.ts`).
+Ce qui ne dépend pas du jeu est dans `packages/importer-kit` : la boucle sur les extensions, les images et le premier stock. Un importeur donne seulement ses extensions, ses cartes, et la traduction d'une carte en produit et, s'il en a, les logos de ses extensions (interface `Source`, dans `src/import.ts`).
 
 Extensions importées au départ, soit 576 cartes :
 
@@ -56,6 +56,8 @@ Si `trend` manque, appliquer un prix par rareté, avec une petite table dans l'i
 ### Images
 
 L'importeur télécharge `<image>/high.webp` (environ 70 Ko) et l'écrit dans le bucket `kshop-images` sous la clé `<sku>.webp`. Une image déjà présente n'est pas téléchargée de nouveau. Une carte sans champ `image` reçoit `/api/images/default.webp`, tout comme les deux cartes Zarbi dont l'identifiant contient `!` ou `?`, que la gateway ne sert pas ([ADR 0009](../adr/0009-images-servies-par-la-gateway.md)). L'importeur copie ce fichier dans le bucket depuis `themes/pokemon/default.webp`.
+
+Après les cartes d'une extension, l'importeur copie son logo (`<logo>.webp`) sous la clé `logo-<extension>.webp`, puis appelle `SetCategoryLogo`. Relevé le 2027-01-02 : 116 des 127 extensions d'au moins 50 cartes annoncent un logo, et celui de `me05` est introuvable. TCGdex n'a pas de visuel de booster pour les extensions papier.
 
 ### Génération
 

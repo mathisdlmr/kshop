@@ -46,6 +46,11 @@ CREATE TABLE products (
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX products_category ON products (category);
+
+CREATE TABLE categories (      -- M7, seulement celles qui ont un logo
+  name     text PRIMARY KEY,   -- products.category
+  logo_url text NOT NULL
+);
 ```
 
 `catalog` a une table `outbox` depuis M4.

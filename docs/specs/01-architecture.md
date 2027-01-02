@@ -59,9 +59,10 @@ Les services NestJS chargent les `.proto` au démarrage avec `longs: Number` et 
 |---|---|---|---|
 | `catalog` | `GetProduct` | `id` | un produit, ou `NOT_FOUND` |
 | | `GetProducts` | liste d'`id` (100 au plus) | les produits trouvés, même masqués, sans erreur pour les absents |
-| | `ListProducts` | `category?`, `page`, `page_size` (100 au plus) | produits visibles, `total`, `categories` (toutes celles qui ont un produit visible, avec leur nombre de produits et l'image du premier) |
+| | `ListProducts` | `category?`, `page`, `page_size` (100 au plus) | produits visibles, `total`, `categories` (toutes celles qui ont un produit visible, avec leur nombre de produits, l'image du premier et leur logo s'il existe) |
 | | `UpsertProduct` | un produit sans `id`, identifié par `sku`. `sale_mode` est facultatif : `direct` à la création, inchangé à la mise à jour | le produit avec son `id` |
 | | `SetSaleMode` | `id`, `sale_mode` | le produit. Ne change que le mode de vente |
+| | `SetCategoryLogo` | `category`, `logo_url` | rien. Remplace le logo de la catégorie |
 | `order` | `CreateOrder` | `idempotency_key`, lignes (`product_id`, `quantity`), `payment_method` | la commande `PENDING` |
 | | `GetOrder` | `id` | la commande et ses lignes. `NOT_FOUND` si elle est à quelqu'un d'autre |
 | | `ListOrders` | `page`, `page_size` (100 au plus) | les commandes de l'utilisateur, la plus récente d'abord, et `total` |

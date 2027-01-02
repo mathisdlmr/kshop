@@ -4,6 +4,7 @@ import { env } from '@kshop/nest-kit';
 import { USER_AGENT } from './json.js';
 
 const DEFAULT_KEY = 'default.webp';
+export const DEFAULT_IMAGE = path(DEFAULT_KEY);
 
 export class Images {
   private readonly bucket = env('S3_BUCKET');
@@ -28,18 +29,19 @@ export class Images {
     await this.put(DEFAULT_KEY, await readFile(file));
   }
 
-  // Copies the image of the card if the bucket does not have it, and returns its path in the shop.
-  async copy(sku: string, url?: string) {
-    const key = `${sku}.webp`;
+  // Copies the image if the bucket does not have it, and returns its path in the shop, or nothing
+  // if there is no image.
+  async copy(name: string, url?: string) {
+    const key = `${name}.webp`;
     // The gateway serves only these names (ADR 0009). A card whose number has another
-    // character gets the default image.
-    if (!url || !/^[A-Za-z0-9.-]+$/.test(key)) return path(DEFAULT_KEY);
+    // character has no image.
+    if (!url || !/^[A-Za-z0-9.-]+$/.test(key)) return undefined;
     if (await this.exists(key)) return path(key);
 
     const image = await download(url);
     if (!image) {
-      console.warn(`${sku}: no image at ${url}, using the default one`);
-      return path(DEFAULT_KEY);
+      console.warn(`${name}: no image at ${url}`);
+      return undefined;
     }
     await this.put(key, image);
     return path(key);

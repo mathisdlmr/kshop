@@ -13,6 +13,7 @@ Contrat : [catalog.proto](../../contracts/proto/kshop/catalog/v1/catalog.proto).
 | `ListProducts` | une page de produits visibles, le total et les catégories |
 | `UpsertProduct` | crée le produit, ou met à jour celui qui a le même `sku` |
 | `SetSaleMode` | vente directe, enchères ou masqué, sans toucher au reste |
+| `SetCategoryLogo` | donne son logo à une catégorie, ou le remplace |
 
 Une requête mal formée donne `INVALID_ARGUMENT`. Le service ne reçoit aucun message.
 
@@ -28,7 +29,7 @@ Chaque `UpsertProduct` ou `SetSaleMode` annonce le produit entier, `product.upse
 | `src/catalog.module.ts` | connexion à la base |
 | `src/catalog.controller.ts` | traduit les messages gRPC |
 | `src/catalog.service.ts` | validation et requêtes |
-| `prisma/` | tables `products` et `outbox`, et leurs migrations |
+| `prisma/` | tables `products`, `categories` et `outbox`, et leurs migrations |
 
 ## Variables
 

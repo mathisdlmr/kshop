@@ -20,7 +20,14 @@ export interface Product {
 interface ProductPage {
   products: Product[];
   total: number;
-  categories: { name: string; productCount: number; imageUrl: string }[];
+  categories: Category[];
+}
+
+export interface Category {
+  name: string;
+  productCount: number;
+  imageUrl: string; // of its first product
+  logoUrl: string; // empty without logo
 }
 
 // The values of an attribute, with their number of products.
@@ -220,6 +227,12 @@ export function getStats() {
 // Every category of the shop, with its number of products.
 export async function getCategories() {
   return (await get<ProductPage>('/api/products?pageSize=1')).categories;
+}
+
+// The categories with a logo. Some catalogues have no logo at all: then every category.
+export function getHomeCategories(categories: Category[]) {
+  const withLogo = categories.filter(({ logoUrl }) => logoUrl);
+  return withLogo.length ? withLogo : categories;
 }
 
 export function getCollection(category: string, page: number) {
