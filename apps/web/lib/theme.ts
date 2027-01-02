@@ -13,6 +13,7 @@ export interface Theme {
   name: string;
   title: string;
   tagline: string;
+  credits?: { text: string; url: string }[]; // for the cards whose licence asks to name the authors
   colors: Record<string, string>;
   badge: { key: string; values: Record<string, BadgeStyle> };
   details: { key: string; label: string }[];

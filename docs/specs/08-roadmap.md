@@ -215,6 +215,7 @@ Les quatre issues ouvertes sur GitHub le 2026-12-31. Ce jalon part de M6 et n'aj
 | [x] | 7.6 Vrais emails avec Resend dans le chart ([ADR 0020](../adr/0020-vrais-emails-avec-resend.md)), inactifs par défaut | Sans la valeur, le chart ne change pas. Avec, Mailpit disparaît et `SMTP_URL` vient d'un Secret | #45 |
 | [ ] | 7.7 Déploiement : nouveau tag, clé Resend dans Infisical | Une commande sur le cluster envoie un email dans une vraie boîte | |
 | [x] | 7.8 Bannière de l'accueil : seulement les raretés choisies par le thème. Dans `pokemon`, à partir de Double rare | Aucune carte commune ou Rare dans la bannière, même après plusieurs visites | |
+| [x] | 7.9 Importeur `arcmage`, un jeu sous licence libre, et `themes/arcmage`. Le pied de page cite le jeu et sa licence | Sur des bases vides, la boutique vend 448 cartes, et chaque fiche nomme l'illustrateur | |
 
 Dans l'ordre : 7.1 et 7.2 modifient les mêmes fichiers, et 7.5 a besoin de 7.4.
 

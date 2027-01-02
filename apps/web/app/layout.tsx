@@ -35,7 +35,7 @@ async function countOpenOrders() {
 }
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const { name, colors } = await getTheme();
+  const { name, colors, credits = [] } = await getTheme();
   const user = await getUser();
   const cart = await findCart();
   const inCart = [...(cart?.values() ?? [])].reduce((sum, quantity) => sum + quantity, 0);
@@ -98,7 +98,14 @@ export default async function Layout({ children }: { children: ReactNode }) {
         </header>
         <main>{children}</main>
         <footer>
-          <div className="wrap">Boutique de démonstration : rien n’est vraiment en vente.</div>
+          <div className="wrap">
+            <p>Boutique de démonstration : rien n’est vraiment en vente.</p>
+            {credits.map(({ text, url }) => (
+              <p key={url}>
+                <a href={url}>{text}</a>
+              </p>
+            ))}
+          </div>
         </footer>
       </body>
     </html>

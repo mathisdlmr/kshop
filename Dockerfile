@@ -20,7 +20,8 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
   pnpm --filter @kshop/auction deploy --prod --legacy /out/auction && \
   pnpm --filter @kshop/gateway deploy --prod --legacy /out/gateway && \
   pnpm --filter @kshop/importer-pokemon-tcg deploy --prod --legacy /out/importers/pokemon-tcg && \
-  pnpm --filter @kshop/importer-magic deploy --prod --legacy /out/importers/magic
+  pnpm --filter @kshop/importer-magic deploy --prod --legacy /out/importers/magic && \
+  pnpm --filter @kshop/importer-arcmage deploy --prod --legacy /out/importers/arcmage
 # Prisma downloads its migration engine on first use, but the final image is read-only: do it now.
 RUN pnpm --filter @kshop/catalog exec prisma version && \
   cp /root/.cache/prisma/master/*/*/schema-engine /out/catalog/ && \

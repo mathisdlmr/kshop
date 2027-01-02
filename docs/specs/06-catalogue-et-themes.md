@@ -81,19 +81,45 @@ Source : `https://api.scryfall.com`, une recherche par extension et par langue, 
 
 L'image vient de `image_uris.display` (webp, environ 60 Ko). Pour une carte à deux faces, seule la première est montrée.
 
+## Importeur `importers/arcmage`
+
+Le troisième catalogue, celui d'un jeu libre. Son [README](../../importers/arcmage/README.md) explique comment remplir une boutique vide.
+
+Source : `https://aminduna.arcmage.org/api/CardSearch`, 50 cartes par page au plus. L'importeur lit toutes les pages, puis garde les cartes terminées (`Release Candidate`) en anglais. Relevé le 2027-01-02 : 448 cartes dans 5 séries, toutes avec une image. En français, il n'y a que 95 cartes, dans une seule série.
+
+| Champ | Valeur |
+|---|---|
+| `sku` | `arc-` et l'identifiant de la carte, par exemple `arc-33` |
+| `name` | `name` |
+| `description` | `ruleText`, puis `flavorText` |
+| `category` | `serie` |
+| `price_cents` | inventé, car ces cartes ne se vendent pas à l'unité : 1 € par point de coût, 2 € si le coût n'est pas un nombre |
+| `attributes` | `faction`, `card_type`, `subtype`, `cost`, `strength`, `illustrator`, `source` (d'où vient l'illustration) |
+
+Le jeu n'a pas de rareté : le badge montre la faction. L'image est `webp` (environ 120 Ko).
+
+La réponse contient aussi l'adresse email de l'auteur de chaque carte. L'importeur ne la lit pas et ne l'enregistre pas.
+
 ## Droits
 
-La licence MIT de TCGdex ne couvre ni les illustrations ni la marque Pokémon. Les images de Scryfall appartiennent aussi à leur éditeur. La boutique reste donc privée ([ADR 0010](../adr/0010-acces-prive.md)). Le dépôt est public : aucune image de carte ni donnée importée n'y est commitée.
+La licence MIT de TCGdex ne couvre ni les illustrations ni la marque Pokémon. Les images de Scryfall appartiennent aussi à leur éditeur. La boutique reste donc privée ([ADR 0010](../adr/0010-acces-prive.md)).
+
+Les cartes d'Arcmage sont sous [licence CC BY-SA 4.0](https://arcmage.org/license/). On peut les montrer au public, à condition de nommer les auteurs et la licence. La fiche d'une carte donne donc l'illustrateur et la source, et le pied de page renvoie vers le jeu et la licence. Le logo d'Arcmage a une autre licence, qui interdit de le modifier : le thème ne l'utilise pas, ni le dos des cartes où il figure.
+
+Une boutique publique doit être vide au départ. Dans celle qui contient les cartes Pokémon, changer de thème et d'importeur laisserait leurs fiches et leurs images en ligne.
+
+Le dépôt est public : aucune image de carte ni donnée importée n'y est commitée.
 
 ## Thèmes
 
-Deux thèmes existent, `pokemon` et `magic`. La boutique déployée utilise le premier.
+Trois thèmes existent : `pokemon`, `magic` et `arcmage`. La boutique déployée utilise le premier.
 
 - Le mot « pokemon » est interdit dans `services/`, `packages/`, `contracts/` et `apps/`. `web` et l'importeur le reçoivent de la configuration (`THEME=pokemon`).
 - Un thème est un dossier `themes/<nom>/` avec `theme.json` (nom et textes de la boutique, couleurs, badge, caractéristiques de la fiche, filtres) et `default.webp`.
 - Un filtre indique une clé d'`attributes` et son libellé, par exemple `{ "key": "rarity", "label": "Rareté" }`. `web` n'a aucune connaissance de ces clés. Les valeurs à proposer et leur nombre de cartes viennent de `search`.
 - Le badge indique une clé d'`attributes`, puis la forme et le ton de chaque valeur. `web` fournit les formes (`circle`, `diamond`, `star`) et les tons (`neutral`, `primary`, `accent`), décrits dans [09-interface](09-interface.md#badges). Avec `"banner": true`, les cartes qui ont cette valeur peuvent apparaître dans la bannière de l'accueil. Si aucune valeur ne l'a, toutes les cartes le peuvent. Dans le thème `pokemon`, ce sont les raretés à partir de Double rare et leurs équivalents plus anciens (V, VMAX, LV.X, etc.).
 - `details` donne les `attributes` affichés sur la fiche, dans l'ordre, avec leur libellé. Un attribut absent de la carte n'est pas affiché.
+- `credits` (facultatif) donne des liens pour le pied de page, quand la licence des cartes le demande.
 - `web` choisit le thème avec la variable `THEME`.
 
 ```json
