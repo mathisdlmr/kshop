@@ -47,8 +47,8 @@ test.each([undefined, '', 'X'])('a card of cost %j has a price too', (cost) => {
   expect(toCard({ ...CARD, cost }).product.priceCents).toBe(200);
 });
 
-test('a city has a defense but no attack', () => {
-  const { product } = toCard({ ...CARD, attack: undefined });
+test.each([undefined, ''])('a city has a defense but no attack (%j)', (attack) => {
+  const { product } = toCard({ ...CARD, attack });
   expect(JSON.parse(product.attributesJson).strength).toBe('-/2');
 });
 

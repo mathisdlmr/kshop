@@ -82,7 +82,7 @@ export function toCard(card: ArcmageCard): Card {
       subtype: card.subType,
       cost: card.cost,
       // A city only has a defense.
-      strength: card.defense && `${card.attack ?? '-'}/${card.defense}`,
+      strength: card.defense && `${card.attack || '-'}/${card.defense}`,
       // The licence asks to name the author of the picture.
       illustrator: card.artist,
       source: card.artworkLicensor,
