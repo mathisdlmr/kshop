@@ -1,0 +1,88 @@
+{
+  "name": "kshop",
+  "title": "Des cartes libres, à jouer et à partager",
+  "tagline": "Choisissez une série, une faction, et complétez votre deck à l’unité.",
+  "credits": [
+    {
+      "text": "Cartes du jeu libre Arcmage",
+      "url": "https://arcmage.org"
+    },
+    {
+      "text": "Licence CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/deed.fr"
+    }
+  ],
+  "colors": {
+    "primary": "#14532D",
+    "accent": "#F2B84B",
+    "ink": "#0F1F17",
+    "muted": "#4B6055",
+    "soft": "#E8F2EC",
+    "line": "#C9DDD1"
+  },
+  "badge": {
+    "key": "faction",
+    "values": {
+      "Gaian": {
+        "shape": "circle",
+        "tone": "primary"
+      },
+      "House of Nobles": {
+        "shape": "star",
+        "tone": "primary"
+      },
+      "Dark Legion": {
+        "shape": "diamond",
+        "tone": "primary"
+      },
+      "Red Banner": {
+        "shape": "diamond",
+        "tone": "accent"
+      },
+      "The Empire": {
+        "shape": "star",
+        "tone": "accent"
+      }
+    }
+  },
+  "filters": [
+    {
+      "key": "faction",
+      "label": "Faction"
+    },
+    {
+      "key": "card_type",
+      "label": "Type"
+    }
+  ],
+  "details": [
+    {
+      "key": "faction",
+      "label": "Faction"
+    },
+    {
+      "key": "card_type",
+      "label": "Type"
+    },
+    {
+      "key": "subtype",
+      "label": "Sous-type"
+    },
+    {
+      "key": "cost",
+      "label": "Coût"
+    },
+    {
+      "key": "strength",
+      "label": "Attaque/Défense"
+    },
+    {
+      "key": "illustrator",
+      "label": "Illustration"
+    },
+    {
+      "key": "source",
+      "label": "Source de l’illustration"
+    }
+  ]
+}

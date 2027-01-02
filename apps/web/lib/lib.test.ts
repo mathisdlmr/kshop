@@ -53,6 +53,7 @@ test.each(readdirSync('../../themes'))('the theme %s is complete', (name) => {
     expect(['circle', 'diamond', 'star']).toContain(shape);
     expect(['neutral', 'primary', 'accent']).toContain(tone);
   }
+  for (const { text, url } of theme.credits ?? []) expect(text && new URL(url)).toBeTruthy();
   for (const { key, label } of [...theme.details, ...theme.filters])
     expect(key && label).toBeTruthy();
 });

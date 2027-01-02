@@ -168,7 +168,7 @@ services/<nom>/      un dossier par service, plus outbox-relay
 contracts/proto/     contrats gRPC
 contracts/gen/       code généré (TypeScript, Go, Python), commité
 contracts/events/    un exemple JSON par message
-importers/           pokemon-tcg et magic, un par catalogue
+importers/           pokemon-tcg, magic et arcmage, un par catalogue
 themes/              nom, couleurs, filtres, badges
 packages/            nest-kit et go-kit pour les services, importer-kit pour les importeurs
 deploy/              chart Helm et fichiers de configuration de l'infrastructure
