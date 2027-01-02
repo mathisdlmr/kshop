@@ -27,6 +27,14 @@ model Product {
   @@map("products")
 }
 
+// Only the categories with a logo. The others exist by their products.
+model Category {
+  name    String @id
+  logoUrl String @map("logo_url")
+
+  @@map("categories")
+}
+
 // Read by outbox-relay (docs/specs/02-messages.md).
 model Outbox {
   id          String    @id @db.Uuid

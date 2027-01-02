@@ -20,6 +20,9 @@ service CatalogService {
   // Changes how a product is sold, and nothing else. A repeated call only announces the product again.
   // Fails with NOT_FOUND if the product does not exist.
   rpc SetSaleMode(SetSaleModeRequest) returns (SetSaleModeResponse);
+
+  // Gives a category its logo, or replaces it. The category can still be without product.
+  rpc SetCategoryLogo(SetCategoryLogoRequest) returns (SetCategoryLogoResponse);
 }
 
 enum SaleMode {
@@ -88,6 +91,8 @@ message Category {
   int32 product_count = 2;
   // The image of its first product.
   string image_url = 3;
+  // Empty: it has no logo.
+  string logo_url = 4;
 }
 
 message UpsertProductRequest {
@@ -118,3 +123,11 @@ message SetSaleModeRequest {
 message SetSaleModeResponse {
   Product product = 1;
 }
+
+message SetCategoryLogoRequest {
+  string category = 1;
+  // Path relative to the shop, like the images of the products.
+  string logo_url = 2;
+}
+
+message SetCategoryLogoResponse {}

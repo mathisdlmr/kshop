@@ -24,13 +24,22 @@ export async function getCards(
   setId: string,
   generations: Map<number, number>,
 ): Promise<CardToLoad[]> {
-  const set = await getJson<{ cards: { id: string }[] }>(
-    `${TCGDEX}/sets/${encodeURIComponent(setId)}`,
-  );
-  return set.cards.map(({ id }) => ({
+  return (await getSet(setId)).cards.map(({ id }) => ({
     id,
     load: async () => toCard(await getCard(id), generations),
   }));
+}
+
+// A few sets have no logo.
+export async function getLogo(setId: string) {
+  const { name, logo } = await getSet(setId);
+  return { category: name, url: logo && `${logo}.webp` };
+}
+
+function getSet(id: string) {
+  return getJson<{ name: string; logo?: string; cards: { id: string }[] }>(
+    `${TCGDEX}/sets/${encodeURIComponent(id)}`,
+  );
 }
 
 function getCard(id: string) {

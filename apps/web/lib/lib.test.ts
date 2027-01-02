@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { type Auction, getSuggestions, type Order, type Product } from './api';
+import { type Auction, getHomeCategories, getSuggestions, type Order, type Product } from './api';
 import { duration, getMinimum, getPrice, getSecondsLeft, getStanding } from './auction';
 import { getProblem, maxQuantity, oneLess } from './cart';
 import { cards, collectionUrl, date, euros, loginUrl, missingUrl, shopUrl } from './format';
@@ -165,4 +165,16 @@ test('the banner only takes the badges chosen by the theme', () => {
     Iron: { shape: 'circle', tone: 'neutral' },
   } as const;
   expect(getBannerFilters({ ...THEME, badge: { key: 'grade', values } })).toEqual(['grade:Gold']);
+});
+
+test('the home page shows the categories with a logo, or all if there is no logo', () => {
+  const category = (name: string, logoUrl: string) => ({
+    name,
+    logoUrl,
+    productCount: 1,
+    imageUrl: '/a.webp',
+  });
+  const [a, b] = [category('A', '/logo.webp'), category('B', '')];
+  expect(getHomeCategories([a, b])).toEqual([a]);
+  expect(getHomeCategories([b])).toEqual([b]);
 });

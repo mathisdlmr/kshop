@@ -1,5 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { getAllSetIds, getGenerations, priceCents, type TcgdexCard, toCard } from './tcgdex.js';
+import {
+  getAllSetIds,
+  getGenerations,
+  getLogo,
+  priceCents,
+  type TcgdexCard,
+  toCard,
+} from './tcgdex.js';
 
 // A made-up card with the shape of TCGdex: the repository contains no imported data.
 const CARD: TcgdexCard = {
@@ -84,4 +91,13 @@ test('reads the generation of each species', async () => {
     [25, 1],
     [152, 2],
   ]);
+});
+
+test('a set has a logo, or not', async () => {
+  fakeFetch({
+    '/sets/a': { name: 'A', logo: 'https://x.test/a/logo' },
+    '/sets/b': { name: 'B' },
+  });
+  expect(await getLogo('a')).toEqual({ category: 'A', url: 'https://x.test/a/logo.webp' });
+  expect(await getLogo('b')).toEqual({ category: 'B', url: undefined });
 });

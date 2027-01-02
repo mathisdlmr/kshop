@@ -80,6 +80,8 @@ export interface Category {
   productCount: number;
   /** The image of its first product. */
   imageUrl: string;
+  /** Empty: it has no logo. */
+  logoUrl: string;
 }
 
 export interface UpsertProductRequest {
@@ -113,6 +115,15 @@ export interface SetSaleModeResponse {
   product: Product | undefined;
 }
 
+export interface SetCategoryLogoRequest {
+  category: string;
+  /** Path relative to the shop, like the images of the products. */
+  logoUrl: string;
+}
+
+export interface SetCategoryLogoResponse {
+}
+
 export const KSHOP_CATALOG_V1_PACKAGE_NAME = "kshop.catalog.v1";
 
 /** Owns the products: names, prices, images and categories. Stock belongs to inventory. */
@@ -143,6 +154,10 @@ export interface CatalogServiceClient {
    */
 
   setSaleMode(request: SetSaleModeRequest, metadata?: Metadata): Observable<SetSaleModeResponse>;
+
+  /** Gives a category its logo, or replaces it. The category can still be without product. */
+
+  setCategoryLogo(request: SetCategoryLogoRequest, metadata?: Metadata): Observable<SetCategoryLogoResponse>;
 }
 
 /** Owns the products: names, prices, images and categories. Stock belongs to inventory. */
@@ -193,11 +208,26 @@ export interface CatalogServiceController {
     metadata?: Metadata,
     call?: ServerUnaryCall<SetSaleModeRequest, SetSaleModeResponse>,
   ): Promise<SetSaleModeResponse> | Observable<SetSaleModeResponse> | SetSaleModeResponse;
+
+  /** Gives a category its logo, or replaces it. The category can still be without product. */
+
+  setCategoryLogo(
+    request: SetCategoryLogoRequest,
+    metadata?: Metadata,
+    call?: ServerUnaryCall<SetCategoryLogoRequest, SetCategoryLogoResponse>,
+  ): Promise<SetCategoryLogoResponse> | Observable<SetCategoryLogoResponse> | SetCategoryLogoResponse;
 }
 
 export function CatalogServiceControllerMethods() {
   return function (constructor: Function) {
-    const grpcMethods: string[] = ["getProduct", "getProducts", "listProducts", "upsertProduct", "setSaleMode"];
+    const grpcMethods: string[] = [
+      "getProduct",
+      "getProducts",
+      "listProducts",
+      "upsertProduct",
+      "setSaleMode",
+      "setCategoryLogo",
+    ];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
       GrpcMethod("CatalogService", method)(constructor.prototype[method], method, descriptor);

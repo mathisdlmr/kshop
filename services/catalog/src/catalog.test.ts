@@ -40,7 +40,7 @@ afterAll(async () => {
   await postgres?.stop();
 });
 
-beforeEach(() => app.get(PrismaClient).$executeRaw`TRUNCATE products, outbox`);
+beforeEach(() => app.get(PrismaClient).$executeRaw`TRUNCATE products, categories, outbox`);
 
 async function upsert(fields: Partial<UpsertProductRequest> = {}) {
   const request: UpsertProductRequest = {
@@ -201,4 +201,20 @@ test.each<[string, () => Promise<unknown>]>([
   ['attributes that are not an object', () => upsert({ attributesJson: '[1]' })],
 ])('%s is INVALID_ARGUMENT', async (_name, call) => {
   await expect(call()).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+});
+
+test('a category has the logo it was given last', async () => {
+  const setLogo = (category: string, logoUrl: string) =>
+    firstValueFrom(catalog.setCategoryLogo({ category, logoUrl }));
+  await setLogo('first', '/old.webp');
+  await setLogo('first', '/new.webp');
+  await setLogo('without product', '/other.webp');
+  await upsert();
+  await upsert({ sku: 'b-1', category: 'second' });
+  const { categories } = await list();
+  expect(categories).toMatchObject([
+    { name: 'first', productCount: 1, logoUrl: '/new.webp' },
+    { name: 'second', productCount: 1, logoUrl: '' },
+  ]);
+  await expect(setLogo('first', '')).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
 });

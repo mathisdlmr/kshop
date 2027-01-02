@@ -9,7 +9,7 @@ import { INVENTORY_SERVICE_NAME, type InventoryServiceClient } from '@kshop/cont
 import { env, grpcOptions } from '@kshop/nest-kit';
 import { ClientGrpcProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-import { Images } from './images.js';
+import { DEFAULT_IMAGE, Images } from './images.js';
 import { setFirstStock } from './stock.js';
 
 // What an importer knows about its game. The rest of the import is the same for every game.
@@ -18,6 +18,8 @@ export interface Source {
   defaultImage: URL; // the file for the cards without image
   getAllSetIds(): Promise<string[]>;
   getCards(setId: string): Promise<CardToLoad[]>;
+  // Only for a source with logos. The home page shows the sets that have one.
+  getLogo?(setId: string): Promise<{ category: string; url?: string }>;
 }
 
 // A card is loaded at the last moment: with some sources, it is one more request.
@@ -98,16 +100,31 @@ export async function runImport(source: Source) {
       }
     }
     await Promise.all(Array.from({ length: PARALLEL_CARDS }, worker));
+    try {
+      await importLogo(setId);
+    } catch (error) {
+      console.error(`${setId}, logo: ${reason(error)}`);
+      failed++;
+    }
     return { imported, failed };
   }
 
   async function importCard({ product, image }: Card) {
-    const imageUrl = await images.copy(product.sku, image);
+    const imageUrl = (await images.copy(product.sku, image)) ?? DEFAULT_IMAGE;
     // No sale mode: a hidden product stays hidden (ADR 0011).
     const response = await firstValueFrom(
       catalog.upsertProduct({ ...product, imageUrl, saleMode: SaleMode.SALE_MODE_UNSPECIFIED }),
     );
     await setFirstStock(inventory, response.product!.id);
+  }
+
+  async function importLogo(setId: string) {
+    const logo = await source.getLogo?.(setId);
+    if (!logo) return;
+    const logoUrl = await images.copy(`logo-${setId}`, logo.url);
+    if (logoUrl) {
+      await firstValueFrom(catalog.setCategoryLogo({ category: logo.category, logoUrl }));
+    }
   }
 
   async function countProducts() {

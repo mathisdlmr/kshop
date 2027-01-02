@@ -335,6 +335,10 @@ footer {
   border-radius: 14px;
   background: var(--soft);
 }
+.sets .set-logo {
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+}
 .sets li a:hover img {
   background: var(--line);
 }

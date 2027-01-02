@@ -6,6 +6,7 @@ import {
   ListProductsRequest,
   Product as ProductMessage,
   SaleMode as SaleModeMessage,
+  SetCategoryLogoRequest,
   SetSaleModeRequest,
   UpsertProductRequest,
 } from '@kshop/contracts/catalog';
@@ -48,6 +49,11 @@ export class CatalogController implements CatalogServiceController {
     const mode = SALE_MODES[saleMode];
     if (!mode) throw invalid(`product ${id}: unknown sale_mode ${saleMode}`);
     return { product: toMessage(await this.catalog.setSaleMode(id, mode)) };
+  }
+
+  async setCategoryLogo({ category, logoUrl }: SetCategoryLogoRequest) {
+    await this.catalog.setCategoryLogo(category, logoUrl);
+    return {};
   }
 }
 

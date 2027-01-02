@@ -56,8 +56,10 @@ export class CatalogService implements OnApplicationShutdown {
       // Prisma has no way to take the image of the first product of each group.
       this.prisma.$queryRaw<Category[]>`
         SELECT category AS name, count(*)::integer AS "productCount",
-               (array_agg(image_url ORDER BY sku))[1] AS "imageUrl"
-        FROM products WHERE sale_mode <> 'hidden' GROUP BY category ORDER BY category`,
+               (array_agg(image_url ORDER BY sku))[1] AS "imageUrl",
+               coalesce(logo_url, '') AS "logoUrl"
+        FROM products LEFT JOIN categories ON categories.name = category
+        WHERE sale_mode <> 'hidden' GROUP BY category, logo_url ORDER BY category`,
     ]);
     return { products, total, categories };
   }
@@ -93,6 +95,12 @@ export class CatalogService implements OnApplicationShutdown {
       await announce(tx, product);
       return product;
     });
+  }
+
+  async setCategoryLogo(name: string, logoUrl: string) {
+    if (!name || !logoUrl) throw invalid(`category "${name}": name and logo_url are required`);
+    const data = { logoUrl };
+    await this.prisma.category.upsert({ where: { name }, create: { name, ...data }, update: data });
   }
 
   async checkDatabase() {

@@ -19,11 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CatalogService_GetProduct_FullMethodName    = "/kshop.catalog.v1.CatalogService/GetProduct"
-	CatalogService_GetProducts_FullMethodName   = "/kshop.catalog.v1.CatalogService/GetProducts"
-	CatalogService_ListProducts_FullMethodName  = "/kshop.catalog.v1.CatalogService/ListProducts"
-	CatalogService_UpsertProduct_FullMethodName = "/kshop.catalog.v1.CatalogService/UpsertProduct"
-	CatalogService_SetSaleMode_FullMethodName   = "/kshop.catalog.v1.CatalogService/SetSaleMode"
+	CatalogService_GetProduct_FullMethodName      = "/kshop.catalog.v1.CatalogService/GetProduct"
+	CatalogService_GetProducts_FullMethodName     = "/kshop.catalog.v1.CatalogService/GetProducts"
+	CatalogService_ListProducts_FullMethodName    = "/kshop.catalog.v1.CatalogService/ListProducts"
+	CatalogService_UpsertProduct_FullMethodName   = "/kshop.catalog.v1.CatalogService/UpsertProduct"
+	CatalogService_SetSaleMode_FullMethodName     = "/kshop.catalog.v1.CatalogService/SetSaleMode"
+	CatalogService_SetCategoryLogo_FullMethodName = "/kshop.catalog.v1.CatalogService/SetCategoryLogo"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -44,6 +45,8 @@ type CatalogServiceClient interface {
 	// Changes how a product is sold, and nothing else. A repeated call only announces the product again.
 	// Fails with NOT_FOUND if the product does not exist.
 	SetSaleMode(ctx context.Context, in *SetSaleModeRequest, opts ...grpc.CallOption) (*SetSaleModeResponse, error)
+	// Gives a category its logo, or replaces it. The category can still be without product.
+	SetCategoryLogo(ctx context.Context, in *SetCategoryLogoRequest, opts ...grpc.CallOption) (*SetCategoryLogoResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -104,6 +107,16 @@ func (c *catalogServiceClient) SetSaleMode(ctx context.Context, in *SetSaleModeR
 	return out, nil
 }
 
+func (c *catalogServiceClient) SetCategoryLogo(ctx context.Context, in *SetCategoryLogoRequest, opts ...grpc.CallOption) (*SetCategoryLogoResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetCategoryLogoResponse)
+	err := c.cc.Invoke(ctx, CatalogService_SetCategoryLogo_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -122,6 +135,8 @@ type CatalogServiceServer interface {
 	// Changes how a product is sold, and nothing else. A repeated call only announces the product again.
 	// Fails with NOT_FOUND if the product does not exist.
 	SetSaleMode(context.Context, *SetSaleModeRequest) (*SetSaleModeResponse, error)
+	// Gives a category its logo, or replaces it. The category can still be without product.
+	SetCategoryLogo(context.Context, *SetCategoryLogoRequest) (*SetCategoryLogoResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -146,6 +161,9 @@ func (UnimplementedCatalogServiceServer) UpsertProduct(context.Context, *UpsertP
 }
 func (UnimplementedCatalogServiceServer) SetSaleMode(context.Context, *SetSaleModeRequest) (*SetSaleModeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetSaleMode not implemented")
+}
+func (UnimplementedCatalogServiceServer) SetCategoryLogo(context.Context, *SetCategoryLogoRequest) (*SetCategoryLogoResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetCategoryLogo not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -258,6 +276,24 @@ func _CatalogService_SetSaleMode_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_SetCategoryLogo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetCategoryLogoRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).SetCategoryLogo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_SetCategoryLogo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).SetCategoryLogo(ctx, req.(*SetCategoryLogoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -284,6 +320,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetSaleMode",
 			Handler:    _CatalogService_SetSaleMode_Handler,
+		},
+		{
+			MethodName: "SetCategoryLogo",
+			Handler:    _CatalogService_SetCategoryLogo_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

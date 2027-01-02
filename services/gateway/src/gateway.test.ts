@@ -64,6 +64,7 @@ class FakeCatalog {
     return { products: products.sort((a, b) => a.id.localeCompare(b.id)) };
   }
   upsertProduct() {}
+  setCategoryLogo() {}
   setSaleMode(request: object) {
     saleModes.push(request);
     return {};
@@ -74,7 +75,7 @@ class FakeCatalog {
     return {
       products: [{ ...PRODUCT, saleMode: SaleMode.SALE_MODE_DIRECT, attributesJson }],
       total: 1,
-      categories: [{ name: 'first', productCount: 1, imageUrl: '/a.webp' }],
+      categories: [{ name: 'first', productCount: 1, imageUrl: '/a.webp', logoUrl: '/logo.webp' }],
     };
   }
 }
@@ -423,7 +424,7 @@ test.each([
     body: {
       products: [{ ...PRODUCT, saleMode: 'direct', attributes: request, available: 3 }],
       total: 1,
-      categories: [{ name: 'first', productCount: 1, imageUrl: '/a.webp' }],
+      categories: [{ name: 'first', productCount: 1, imageUrl: '/a.webp', logoUrl: '/logo.webp' }],
     },
   });
 });

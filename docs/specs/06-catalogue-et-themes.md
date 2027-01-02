@@ -57,6 +57,8 @@ Si `trend` manque, appliquer un prix par rareté, avec une petite table dans l'i
 
 L'importeur télécharge `<image>/high.webp` (environ 70 Ko) et l'écrit dans le bucket `kshop-images` sous la clé `<sku>.webp`. Une image déjà présente n'est pas téléchargée de nouveau. Une carte sans champ `image` reçoit `/api/images/default.webp`, tout comme les deux cartes Zarbi dont l'identifiant contient `!` ou `?`, que la gateway ne sert pas ([ADR 0009](../adr/0009-images-servies-par-la-gateway.md)). L'importeur copie ce fichier dans le bucket depuis `themes/pokemon/default.webp`.
 
+Après les cartes d'une extension, l'importeur copie son logo (`<logo>.webp`) sous la clé `logo-<extension>.webp`, puis appelle `SetCategoryLogo`. Relevé le 2027-01-02 : 116 des 127 extensions d'au moins 50 cartes annoncent un logo, et celui de `me05` est introuvable. TCGdex n'a pas de visuel de booster pour les extensions papier.
+
 ### Génération
 
 Une carte n'a pas de génération. On la déduit de `dexId[0]` avec `https://pokeapi.co/api/v2/generation/<n>`, qui donne toutes les espèces d'une génération : une dizaine d'appels au début de l'import, quel que soit le nombre de cartes. Les cartes Dresseur et Énergie n'ont pas de `dexId` et n'ont donc pas de génération.
