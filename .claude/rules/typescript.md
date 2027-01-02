@@ -3,6 +3,7 @@ paths:
   - "apps/**"
   - "services/**/*.ts"
   - "packages/nest-kit/**"
+  - "packages/importer-kit/**"
   - "importers/**"
   - "tests/**"
 ---

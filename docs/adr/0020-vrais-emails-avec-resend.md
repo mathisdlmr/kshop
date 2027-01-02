@@ -1,6 +1,6 @@
 # 0020 : de vrais emails avec Resend, Mailpit pour les essais
 
-Statut : proposé (2026-12-31)
+Statut : accepté (2027-01-01)
 
 ## Problème
 

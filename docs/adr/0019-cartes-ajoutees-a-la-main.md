@@ -1,6 +1,6 @@
 # 0019 : les cartes ajoutées à la main ont leur propre table
 
-Statut : proposé (2026-12-31)
+Statut : accepté (2027-01-01)
 
 ## Problème
 
