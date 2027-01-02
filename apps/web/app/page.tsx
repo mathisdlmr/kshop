@@ -1,21 +1,24 @@
 import Link from 'next/link';
 import { Fan } from '../components/fan';
-import { getHome } from '../lib/api';
+import { findBanner, getCategories } from '../lib/api';
 import { cards, shopUrl } from '../lib/format';
-import { getTheme } from '../lib/theme';
+import { getBannerFilters, getTheme } from '../lib/theme';
 
 export default async function HomePage() {
-  const { title, tagline } = await getTheme();
-  const { products, categories } = await getHome();
+  const theme = await getTheme();
+  const [categories, banner] = await Promise.all([
+    getCategories(),
+    findBanner(getBannerFilters(theme)),
+  ]);
   return (
     <>
       <div className="hero">
         <div className="wrap">
           <div>
-            <h1>{title}</h1>
-            <p>{tagline}</p>
+            <h1>{theme.title}</h1>
+            <p>{theme.tagline}</p>
           </div>
-          <Fan images={products.map(({ imageUrl }) => imageUrl)} />
+          <Fan images={banner.map(({ imageUrl }) => imageUrl)} />
         </div>
       </div>
       <div className="wrap sets">

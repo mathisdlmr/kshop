@@ -5,6 +5,7 @@ import { cache } from 'react';
 export interface BadgeStyle {
   shape: 'circle' | 'diamond' | 'star';
   tone: 'neutral' | 'primary' | 'accent';
+  banner?: boolean;
 }
 
 // The content of themes/<name>/theme.json, described in docs/specs/06-catalogue-et-themes.md.
@@ -25,6 +26,13 @@ export const getTheme = cache(async (): Promise<Theme> => {
   const file = path.join(process.cwd(), '../../themes', name, 'theme.json');
   return JSON.parse(await readFile(file, 'utf8'));
 });
+
+// Only the products with one of these badges go in the banner. No filter: any product can.
+export function getBannerFilters({ badge }: Theme) {
+  return Object.entries(badge.values)
+    .filter(([, { banner }]) => banner)
+    .map(([value]) => `${badge.key}:${value}`);
+}
 
 type Attributes = Record<string, unknown>;
 

@@ -108,15 +108,21 @@ export function isSearch({ q, filters, sort }: ShopParams) {
   return q !== '' || filters.length > 0 || sort !== '';
 }
 
-// Every category, and four products chosen at random.
-export async function getHome() {
-  const { total, categories } = await get<ProductPage>('/api/products?pageSize=1');
-  const pages = new Set<number>();
-  while (pages.size < Math.min(4, total)) pages.add(1 + Math.floor(Math.random() * total));
-  const found = await Promise.all(
-    [...pages].map((page) => get<ProductPage>(`/api/products?page=${page}&pageSize=1`)),
-  );
-  return { categories, products: found.flatMap(({ products }) => products) };
+// Four products of the banner, chosen at random. Without search, the page is shown without them.
+export async function findBanner(filters: string[]) {
+  const find = (page: number) =>
+    get<{ products: Product[]; total: number }>(
+      `/api/search${shopQuery({ filters, page }) || '?'}&pageSize=1`,
+    );
+  try {
+    const { total } = await find(1);
+    const pages = new Set<number>();
+    while (pages.size < Math.min(4, total)) pages.add(1 + Math.floor(Math.random() * total));
+    return (await Promise.all([...pages].map(find))).flatMap(({ products }) => products);
+  } catch (error) {
+    console.warn('page shown without the banner:', error);
+    return [];
+  }
 }
 
 // The products come from catalog, or from search once the visitor asks for something. Without

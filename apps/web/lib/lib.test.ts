@@ -5,7 +5,7 @@ import { duration, getMinimum, getPrice, getSecondsLeft, getStanding } from './a
 import { getProblem, maxQuantity, oneLess } from './cart';
 import { cards, collectionUrl, date, euros, loginUrl, missingUrl, shopUrl } from './format';
 import { getProgress, isOpen } from './order';
-import { getBadge, getDetails, type Theme } from './theme';
+import { getBadge, getBannerFilters, getDetails, type Theme } from './theme';
 
 const THEME: Theme = {
   name: '',
@@ -156,4 +156,12 @@ test('suggests the products bought together, then similar ones, never the produc
   expect(suggest('ab', 'xbcdefg')).toEqual(['a', 'b', 'c', 'd']);
   expect(suggest('abcd', 'efg')).toEqual(['a', 'b', 'c', 'd']);
   expect(suggest('', 'x')).toEqual([]);
+});
+
+test('the banner only takes the badges chosen by the theme', () => {
+  const values = {
+    Gold: { shape: 'star', tone: 'accent', banner: true },
+    Iron: { shape: 'circle', tone: 'neutral' },
+  } as const;
+  expect(getBannerFilters({ ...THEME, badge: { key: 'grade', values } })).toEqual(['grade:Gold']);
 });

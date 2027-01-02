@@ -43,71 +43,88 @@
       },
       "Double rare": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Ultra Rare": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Illustration rare": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Holo Rare V": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Holo Rare VMAX": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Holo Rare VSTAR": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Radieux Rare": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Rare Holo LV.X": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Rare Prime": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Rare Noir Blanc": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Shiny rare": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Shiny rare V": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Dresseur Full Art": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "HIGH-TECH rare": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Futuristic Rare": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Mega Attack Rare": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Magnifique": {
         "shape": "diamond",
-        "tone": "primary"
+        "tone": "primary",
+        "banner": true
       },
       "Collection Classique": {
         "shape": "diamond",
@@ -115,39 +132,48 @@
       },
       "LÉGENDE": {
         "shape": "star",
-        "tone": "accent"
+        "tone": "accent",
+        "banner": true
       },
       "Illustration spéciale rare": {
         "shape": "star",
-        "tone": "accent"
+        "tone": "accent",
+        "banner": true
       },
       "Hyper rare": {
         "shape": "star",
-        "tone": "accent"
+        "tone": "accent",
+        "banner": true
       },
       "Méga Hyper Rare": {
         "shape": "star",
-        "tone": "accent"
+        "tone": "accent",
+        "banner": true
       },
       "Magnifique rare": {
         "shape": "star",
-        "tone": "accent"
+        "tone": "accent",
+        "banner": true
       },
       "Chromatique ultra rare": {
         "shape": "star",
-        "tone": "accent"
+        "tone": "accent",
+        "banner": true
       },
       "Shiny rare VMAX": {
         "shape": "star",
-        "tone": "accent"
+        "tone": "accent",
+        "banner": true
       },
       "RGB Rare": {
         "shape": "star",
-        "tone": "accent"
+        "tone": "accent",
+        "banner": true
       },
       "Pikachu Rare": {
         "shape": "star",
-        "tone": "accent"
+        "tone": "accent",
+        "banner": true
       }
     }
   },

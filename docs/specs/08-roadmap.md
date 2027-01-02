@@ -214,6 +214,7 @@ Les quatre issues ouvertes sur GitHub le 2026-12-31. Ce jalon part de M6 et n'aj
 | [x] | 7.5 Pages : bouton « Je l'ai » sur la fiche, et cartes manquantes d'une extension | Dans une extension, seules les cartes manquantes s'affichent. Un clic en retire une de la liste | #50 |
 | [x] | 7.6 Vrais emails avec Resend dans le chart ([ADR 0020](../adr/0020-vrais-emails-avec-resend.md)), inactifs par défaut | Sans la valeur, le chart ne change pas. Avec, Mailpit disparaît et `SMTP_URL` vient d'un Secret | #45 |
 | [ ] | 7.7 Déploiement : nouveau tag, clé Resend dans Infisical | Une commande sur le cluster envoie un email dans une vraie boîte | |
+| [x] | 7.8 Bannière de l'accueil : seulement les raretés choisies par le thème. Dans `pokemon`, à partir de Double rare | Aucune carte commune ou Rare dans la bannière, même après plusieurs visites | |
 
 Dans l'ordre : 7.1 et 7.2 modifient les mêmes fichiers, et 7.5 a besoin de 7.4.
 
