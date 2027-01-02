@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import {
+  findBanner,
   findCart,
   findRecommendations,
   getCart,
@@ -138,4 +139,20 @@ test('an empty cart asks for no product', async () => {
   expect(fetch).not.toHaveBeenCalled();
   await getProductsById(['1', '2']);
   expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/by-ids\?ids=1,2$/), expect.anything());
+});
+
+test('the banner has four different products, all with a chosen badge', async () => {
+  const fetch = vi.fn(async (url: string) => {
+    const page = new URL(url, 'http://gateway').searchParams.get('page') ?? '1';
+    return Response.json({ products: [{ id: page }], total: 5 });
+  });
+  vi.stubGlobal('fetch', fetch);
+  const products = await findBanner(['rarity:Rare']);
+  expect(new Set(products.map(({ id }) => id)).size).toBe(4);
+  for (const [url] of fetch.mock.calls) expect(url).toContain('filter=rarity%3ARare');
+});
+
+test('the banner is empty without search', async () => {
+  vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
+  expect(await findBanner([])).toEqual([]);
 });
