@@ -6,7 +6,7 @@ La boutique, en Next.js. Le serveur demande les produits et les commandes à la 
 
 | Adresse | Contenu |
 |---|---|
-| `/` | bannière avec quatre cartes au hasard, et toutes les extensions |
+| `/` | bannière avec quatre cartes au hasard, parmi les raretés que le thème choisit, et toutes les extensions |
 | `/cards?q=&category=&filter=rarity:Rare&sort=&page=` | recherche, filtres, extensions, grille de 24 cartes |
 | `/products/:id` | fiche d'une carte, son stock, « Ajouter au panier » et jusqu'à quatre suggestions : les cartes achetées avec elle, puis des cartes de la même extension |
 | `/cart` | le panier de la personne connectée, le choix du paiement et l'achat |
